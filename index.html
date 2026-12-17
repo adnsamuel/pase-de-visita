@@ -403,8 +403,8 @@ function defaultState(){return{v:2,deviceId:uid(),player:null,pet:null,xp:0,days
 function load(){try{const r=localStorage.getItem(KEY);if(r){const d=JSON.parse(r);const def=defaultState();return Object.assign(def,d,{settings:Object.assign(def.settings,d.settings||{}),lab:d.lab||{samples:[]}});}}catch(e){console.warn(e);}return defaultState();}
 let S=load();
 let saveT=null;
-function persist(){try{localStorage.setItem(KEY,JSON.stringify(S));}catch(e){toast('⚠️ No se pudo guardar: '+esc(e.message),'red');}}
-function save(){invalidate();S.savedAt=Date.now();clearTimeout(saveT);saveT=setTimeout(persist,150);if(typeof cloudSoon==='function')cloudSoon();}
+function persist(){if(VISIT)return;try{localStorage.setItem(KEY,JSON.stringify(S));}catch(e){toast('⚠️ No se pudo guardar: '+esc(e.message),'red');}}
+function save(){invalidate();if(VISIT)return;S.savedAt=Date.now();clearTimeout(saveT);saveT=setTimeout(persist,150);if(typeof cloudSoon==='function')cloudSoon();}
 window.addEventListener('beforeunload',persist);
 document.addEventListener('visibilitychange',()=>{if(document.hidden){persist();if(typeof cloudPush==='function'&&cloudT){clearTimeout(cloudT);cloudT=null;cloudPush();}}});
 
@@ -506,7 +506,7 @@ function refreshCache(){
   const gLeft=Math.max(0,S.settings.newPerDay-(S.newDays[tk]||0));
   let gl=gLeft;for(const s of S.subjects){const x=subj.get(s.id);if(!x.exam){const q=Math.min(x.nw,gl);gl-=q;totalPlan+=q;x.qF=q;}}
   cache={topic,subj,ward,due:totalDue,plan:totalPlan,cons:constancy(),dirty:false,at:now};
-  if(typeof mapC!=='undefined'&&S.subjects.map(s=>s.ward+':'+themeKey(s)).join('|')!==mapSig)renderMap();
+  if(typeof mapC!=='undefined'&&mapKey()!==mapSig)renderMap();if(VISIT)visitPatch();
   if(typeof objs!=='undefined'&&objs.length)updateDoors();
 }
 const topicAt=(w,i)=>cache.ward[w]?.[i]||null;
@@ -621,18 +621,18 @@ function renderMap(){
   mapC.width=MW*T;mapC.height=MH*T;const m=mapC.getContext('2d');
   m.fillStyle='#1a1c2c';m.fillRect(0,0,mapC.width,mapC.height);
   const wfl=WARDS.map((_,w)=>themeOf(subjOfWard(w)).floor);
-  mapSig=S.subjects.map(s=>s.ward+':'+themeKey(s)).join('|');
+  mapSig=mapKey();const CU=CUSTOM(),PW=(PARED[CU.pared]||PARED.hospital).c,HF=(SUELO[CU.pasillo]||SUELO.menta).c||SUELO.menta.c,LF=(SUELO[CU.lobby]||SUELO.arena).c||SUELO.arena.c;for(const w in CU.salas){const so=SUELO[CU.salas[w]];if(so&&so.c)wfl[w]=so.c;}
   for(let y=0;y<MH;y++)for(let x=0;x<MW;x++){
     const t=gt(x,y),X=x*T,Y=y*T;
     if(t===WD){const w=wardOfTile(x,y),fl=w>=0?wfl[w]:THEMES.general.floor;
       m.fillStyle=((x+y)&1)?fl[0]:fl[1];m.fillRect(X,Y,T,T);m.fillStyle=shade(fl[1],-14);m.fillRect(X,Y+15,T,1);m.fillRect(X+15,Y,1,T);}
-    else if(t===HL){m.fillStyle='#c3d1d8';m.fillRect(X,Y,T,T);m.fillStyle='#b2c2ca';m.fillRect(X,Y+15,T,1);m.fillRect(X+15,Y,1,T);if(y===15){m.fillStyle='#8fd0c0';m.fillRect(X,Y-1,T,2);}}
-    else if(t===LB){m.fillStyle=((x+y)&1)?'#eadfc4':'#ddd0b0';m.fillRect(X,Y,T,T);}
+    else if(t===HL){m.fillStyle=((x+y)&1)?HF[0]:HF[1];m.fillRect(X,Y,T,T);m.fillStyle=shade(HF[1],-12);m.fillRect(X,Y+15,T,1);m.fillRect(X+15,Y,1,T);if(y===15){m.fillStyle='#8fd0c0';m.fillRect(X,Y-1,T,2);}}
+    else if(t===LB){m.fillStyle=((x+y)&1)?LF[0]:LF[1];m.fillRect(X,Y,T,T);}
     else if(t===WL){
       const b=gt(x,y+1);
-      if(b!==WL&&b!==V){m.fillStyle='#7fa4b3';m.fillRect(X,Y,T,T);m.fillStyle='#93b8c6';m.fillRect(X,Y,T,3);m.fillStyle='#5d8191';m.fillRect(X,Y+12,T,4);m.fillStyle='#6f95a5';m.fillRect(X+15,Y+3,1,9);
+      if(b!==WL&&b!==V){m.fillStyle=PW[0];m.fillRect(X,Y,T,T);m.fillStyle=PW[1];m.fillRect(X,Y,T,3);m.fillStyle=PW[2];m.fillRect(X,Y+12,T,4);m.fillStyle=PW[3];m.fillRect(X+15,Y+3,1,9);
         if(b===HL&&x%4===0&&y===17){m.fillStyle='#bfe6f5';m.fillRect(X+3,Y+4,10,6);m.fillStyle='#e8f7fd';m.fillRect(X+4,Y+5,3,2);} }
-      else{m.fillStyle='#2f4858';m.fillRect(X,Y,T,T);m.fillStyle='#3b5a6c';m.fillRect(X,Y,T,1);}
+      else{m.fillStyle=PW[4];m.fillRect(X,Y,T,T);m.fillStyle=PW[5];m.fillRect(X,Y,T,1);}
     }
   }
 }
@@ -1058,7 +1058,7 @@ function findNear(){
     if(d<26&&d<bd)best={o:PET_OBJ,lab:'Hablar con '+S.pet.name};}
   return best;
 }
-function interact(){if(near){if(guide&&guide.obj===near.o&&!guide.tid)guide=null;near.o.act();}}
+function interact(){if(near&&VISIT){toast('👀 Estás de visita: puedes pasear y mirar, pero no tocar nada. «🏠 Volver a mi hospital» para regresar.');return;}if(near){if(guide&&guide.obj===near.o&&!guide.tid)guide=null;near.o.act();}}
 let ZOOM=4;
 function setZoom(z){ZOOM=clamp(z,2,8);S.settings.zoom=ZOOM;save();resize();}
 document.addEventListener('keydown',e=>{
@@ -1108,7 +1108,7 @@ function update(dt){
       toast(guide.bed?`🛏️ Llegaste con «${esc(guide.label)}». Presiona <b>E</b> frente a la cama para atenderlo.`:guide.tid?`🖥️ «${esc(guide.label)}» no tiene cama libre: presiona <b>E</b> en la estación para atenderlo.`:`📍 Llegaste a «${esc(guide.label)}». Presiona <b>E</b> para interactuar.`,'gold');}
   }
   updatePet(dt);
-  try{updateChaos(dt);}catch(e){}
+  try{updateChaos(dt);}catch(e){}if(DEC.on){let w=-1;for(let i=0;i<NW;i++)if(inWard(i))w=i;if(w!==DEC.w)decBar();}
 }
 function petMove(tx,ty,sp,dt){const dx=tx-pet.x,dy=ty-pet.y,d=Math.hypot(dx,dy);if(d<.5)return true;const st=Math.min(d,sp*dt);pet.x+=dx/d*st;pet.y+=dy/d*st;
   pet.dir=Math.abs(dx)>Math.abs(dy)?(dx<0?2:3):(dy<0?1:0);pet.moving=true;pet.anim+=dt*9;return d<=st+.5;}
@@ -1206,7 +1206,7 @@ function chaosOfSubj(s){const ss=cache.subj.get(s.id);if(!ss)return{v:0,why:[]};
   let v=100*clamp((.4*dueS+.35*pace+.15*red+.1*idle)*urg,0,1);
   if(!act.length&&!ss.exam)v=0; // materia vacía y sin examen: no hay de qué atrasarse
   return{v:Math.round(v),why,noExam:!ss.exam};}
-function chaosRecalc(){if(!S.player)return;refreshCache();const vals=[];CH.ward={};CH.subj={};
+function chaosRecalc(){if(!S.player)return;refreshCache();if(VISIT){visitChaos();return;}const vals=[];CH.ward={};CH.subj={};
   for(const s of S.subjects){if(s.ward<0)continue;const c=chaosOfSubj(s);let v=c.v;if(CH.force!=null)v=CH.force;
     CH.subj[s.id]=Object.assign(c,{v,lvl:chaosLevel(v)});CH.ward[s.ward]=CH.subj[s.id];vals.push(v);}
   const avg=vals.length?vals.reduce((a,b)=>a+b,0)/vals.length:0,mx=vals.length?Math.max(...vals):0;
@@ -1260,10 +1260,125 @@ function updateChaos(dt){CH.t-=dt;if(CH.t<=0){CH.t=2;chaosRecalc();}
   CH.alarmT-=dt;if(CH.alarmT<=0){CH.alarmT=CH.lvl>=4?2.2:4;if(!ui.open&&!sess)chaosAlarm();}
   // al entrar a un servicio sin fecha de examen, el adscrito la pide (una vez por sesión)
   let iw=-1;for(let w=0;w<NW;w++)if(inWard(w))iw=w;
-  if(iw!==CH.inW){CH.inW=iw;const s=iw>=0&&subjOfWard(iw);
+  if(iw!==CH.inW&&!VISIT){CH.inW=iw;const s=iw>=0&&subjOfWard(iw);
     if(s&&!examsOf(s).length&&!CH.asked[s.id]){CH.asked[s.id]=1;toast(`👩‍⚕️ ${esc(docOf(s,iw).name)}: «¿Cuándo es tu primer parcial de ${esc(s.name)}? Ponlo en la estación de enfermería → Exámenes. Sin fecha no puedo saber si vas a tiempo.»`,'gold');}
     else if(s&&CH.ward[iw]&&CH.ward[iw].lvl>=2&&!CH.said[s.id]){CH.said[s.id]=1;const c=CH.ward[iw];toast(`${CHAOS_LV[c.lvl][1]} ${esc(s.name)} está en <b>${CHAOS_LV[c.lvl][2]}</b> (${c.v}/100): ${esc(c.why.slice(0,2).join(' · '))}. Cada repaso calma el servicio.`);}}}
 function chaosChip(){const l=CH.lvl,[_,ic,nm]=CHAOS_LV[l];return `<div class=chip title="Estado de alerta del piso según qué tan atrasado vas (repasos vencidos, ritmo para tus exámenes, temas en rojo y días sin estudiar). Es solo decorativo: cada repaso lo baja.">${ic} Piso: ${nm} · ${CH.floor}/100</div>`;}
+// ---------- 🎨 personalización del hospital (S.custom): tema, hora, luz, colores, música, adornos y salas
+const PARED={hospital:{n:'Azul hospital',c:['#7fa4b3','#93b8c6','#5d8191','#6f95a5','#2f4858','#3b5a6c']},verde:{n:'Verde quirófano',c:['#7fb39a','#93c6ad','#5d9179','#6fa58b','#2f5846','#3b6c56']},
+  durazno:{n:'Durazno',c:['#d9a07f','#e6b796','#b07a5d','#c48c6f','#5a3a2f','#6c4a3b']},lila:{n:'Lila',c:['#a493c4','#b8a9d6','#7d6c9e','#8f7eb0','#3d3058','#4b3c6c']},
+  madera:{n:'Madera',c:['#a0703f','#b8885a','#7a5230','#8c6038','#3e2a18','#4d3420']},gris:{n:'Gris moderno',c:['#9aa3ad','#b4bcc4','#737c86','#858e98','#2e333a','#3b4148']},
+  rosa:{n:'Rosa',c:['#d98fa8','#e6a8bd','#b06a83','#c47c95','#5a2f3e','#6c3b4b']},noche:{n:'Azul noche',c:['#3b4a7a','#4d5d92','#2a3660','#34416e','#151a30','#1e2440']}};
+const SUELO={auto:{n:'Según el servicio'},menta:{n:'Menta',c:['#c3d1d8','#b9c8cf']},arena:{n:'Arena',c:['#eadfc4','#ddd0b0']},blanco:{n:'Blanco',c:['#eef2f4','#e3e9ec']},
+  marmol:{n:'Mármol',c:['#e7e3ea','#d8d3dc']},madera:{n:'Duela',c:['#c8955f','#b98654']},ajedrez:{n:'Ajedrez',c:['#f2f2f2','#3d4250']},azul:{n:'Azul cielo',c:['#cfe3f3','#bcd5ea']},
+  rosa:{n:'Rosa',c:['#f6dbe3','#eccbd5']},lila:{n:'Lila',c:['#e4dcf2','#d6cbe9']},cesped:{n:'Pasto',c:['#7ec850','#6ab83e']},playa:{n:'Arena de playa',c:['#f3dfa2','#e8d08a']},noche:{n:'Noche',c:['#3a3f5c','#323652']}};
+const HORAS={auto:'🕰️ Según la hora real',amanecer:'🌅 Amanecer',dia:'☀️ Día',tarde:'🌇 Atardecer',noche:'🌙 Noche'};
+const LUCES={normal:'💡 Normal',tenue:'🕯️ Tenue',brillante:'🔆 Brillante',calida:'🟠 Cálida',fria:'🔵 Fría',neon:'🌈 Neón'};
+const MUSICAS={tranquila:{n:'🎵 Tranquila',bpm:76,prog:[[57,60,64],[53,57,60],[48,52,55],[55,59,62]]},alegre:{n:'🎶 Alegre',bpm:112,prog:[[60,64,67],[55,59,62],[57,60,64],[53,57,60]]},
+  lofi:{n:'☕ Lo-fi',bpm:66,prog:[[50,53,57],[55,59,62],[48,52,55],[57,60,64]]},nocturna:{n:'🌙 Nocturna',bpm:58,prog:[[45,48,52],[41,45,48],[43,47,50],[40,44,47]]},
+  fiesta:{n:'🪩 Fiesta',bpm:128,prog:[[57,60,64],[55,59,62],[53,57,60],[55,59,62]]},ninguna:{n:'🔇 Sin música'}};
+const TEMAS={clasico:{n:'🏥 Clásico',pared:'hospital',pasillo:'menta',lobby:'arena',luz:'normal',musica:'tranquila'},moderno:{n:'🏙️ Moderno',pared:'gris',pasillo:'blanco',lobby:'marmol',luz:'fria',musica:'lofi'},
+  campestre:{n:'🌾 Campestre',pared:'madera',pasillo:'madera',lobby:'cesped',luz:'calida',musica:'alegre'},futurista:{n:'🚀 Futurista',pared:'noche',pasillo:'noche',lobby:'azul',luz:'neon',musica:'fiesta'},
+  navidad:{n:'🎄 Navideño',pared:'verde',pasillo:'blanco',lobby:'ajedrez',luz:'calida',musica:'alegre'},halloween:{n:'🎃 Halloween',pared:'lila',pasillo:'noche',lobby:'ajedrez',luz:'tenue',musica:'nocturna'},
+  playa:{n:'🏖️ Playa',pared:'durazno',pasillo:'playa',lobby:'playa',luz:'brillante',musica:'alegre'},rosa:{n:'🌸 Pastel',pared:'rosa',pasillo:'rosa',lobby:'lila',luz:'brillante',musica:'tranquila'}};
+const DECOS={planta:'🪴 Planta',flores:'🌷 Flores',arbol:'🌳 Árbol',pino:'🎄 Pino navideño',calabaza:'🎃 Calabaza',alfombra:'🟥 Alfombra',lampara:'💡 Lámpara',sillon:'🛋️ Sillón',
+  banca:'🪑 Banca',cafe:'☕ Cafetera',agua:'🚰 Garrafón',maquina:'🥤 Máquina de dulces',pecera:'🐠 Pecera',estatua:'🗿 Estatua',esqueleto:'💀 Esqueleto',globos:'🎈 Globos',gato:'🐈 Gato',cono:'⚠️ Cono'};
+const CU_DEF={tema:'clasico',hora:'auto',luz:'normal',pared:'hospital',pasillo:'menta',lobby:'arena',musica:'tranquila',decos:[],salas:{}};
+function CUSTOM(){const c=S.custom||(S.custom={});for(const k in CU_DEF)if(c[k]===undefined)c[k]=JSON.parse(JSON.stringify(CU_DEF[k]));return c;}
+const mapKey=()=>{const c=CUSTOM();return S.subjects.map(s=>s.ward+':'+themeKey(s)).join('|')+'#'+[c.pared,c.pasillo,c.lobby,JSON.stringify(c.salas)].join(',');};
+function setCustom(k,v){if(VISIT)return;const c=CUSTOM();c[k]=v;if(k==='tema'&&TEMAS[v])for(const f of['pared','pasillo','lobby','luz','musica'])c[f]=TEMAS[v][f];
+  if(k==='musica')MUS.step=0;save();renderMap();if(homeOn)renderHome();if(DEC.on)decBar();}
+function hourMode(){const h=CUSTOM().hora;if(HORAS[h]&&h!=='auto')return h;const d=new Date(),x=d.getHours()+d.getMinutes()/60;return x<6||x>=20?'noche':x<8?'amanecer':x<17.5?'dia':'tarde';}
+// adorno de 16x16 (base abajo) en la casilla tx,ty
+function drawDecoItem(c,d){const X=d.x*T,Y=d.y*T,R=(a,b,w,h,col)=>{c.fillStyle=col;c.fillRect(X+a,Y+b,w,h);},t=tAnim;
+  switch(d.k){
+  case'planta':R(5,11,6,5,'#a0522d');R(5,11,6,1,'#7a3e22');R(3,4,10,7,'#3e8948');R(5,1,3,4,'#63c74d');R(9,2,3,4,'#63c74d');break;
+  case'flores':R(4,11,8,5,'#e8e2c8');R(4,11,8,1,'#b9b09a');R(5,6,6,5,'#3e8948');R(4,4,3,3,'#e43b44');R(9,3,3,3,'#fee761');R(7,6,2,2,'#f4b6c2');break;
+  case'arbol':R(7,9,3,7,'#7a3e22');R(2,-6,13,10,'#2e8b57');R(4,-9,9,5,'#3e8948');R(3,0,11,5,'#3e8948');R(6,-7,3,2,'#63c74d');break;
+  case'pino':R(7,12,3,4,'#7a3e22');for(let i=0;i<5;i++)R(7-i*1.5,-5+i*3.4,3+i*3,4,'#2e8b57');R(7,-8,2,2,'#fee761');
+    for(let i=0;i<6;i++){c.fillStyle=['#e43b44','#fee761','#41a6f6'][(i+Math.floor(t*2))%3];c.fillRect(X+3+(i*5)%11,Y-2+i*2.3,2,2);}break;
+  case'calabaza':R(2,8,12,8,'#f77622');R(4,7,8,9,'#ff9a3c');R(7,5,2,3,'#3e8948');if(Math.floor(t*3)%2){R(4,10,2,2,'#fee761');R(10,10,2,2,'#fee761');R(5,13,6,1,'#fee761');}else{R(4,10,2,2,'#7a3e22');R(10,10,2,2,'#7a3e22');}break;
+  case'lampara':R(7,5,2,10,'#5a6988');R(5,15,6,1,'#3d4250');R(3,0,10,6,'#fee761');R(4,1,8,4,'#fff3a6');break;
+  case'sillon':R(1,6,14,9,'#b13e53');R(1,4,14,4,'#8b2e40');R(0,7,2,8,'#8b2e40');R(14,7,2,8,'#8b2e40');R(3,9,10,3,'#c95a6c');break;
+  case'banca':R(1,8,14,3,'#a0703f');R(1,5,14,2,'#8c6038');R(2,11,2,5,'#5a3a2f');R(12,11,2,5,'#5a3a2f');break;
+  case'cafe':R(3,3,10,13,'#3d4250');R(4,4,8,4,'#e43b44');R(6,10,4,4,'#c2c3c7');R(7,11,2,2,'#7a3e22');if(Math.floor(t*2)%2)R(7,-1-((t*8)%3),1,3,'#ffffff88');break;
+  case'agua':R(4,9,8,7,'#e8e8e8');R(4,1,8,9,'#7ec8f0');R(5,2,2,7,'#bfe6f5');R(6,0,4,2,'#2f6db5');R(6,12,2,2,'#2f6db5');break;
+  case'maquina':R(2,0,12,16,'#e43b44');R(3,2,7,10,'#1a1c2c');for(let i=0;i<3;i++)for(let j=0;j<2;j++)R(4+j*3,3+i*3,2,2,['#fee761','#63c74d','#41a6f6'][i]);R(11,3,2,6,'#c2c3c7');R(3,13,7,2,'#333c57');break;
+  case'pecera':R(2,10,12,6,'#5a3a2f');R(1,3,14,8,'#7ec8f0bb');R(1,3,14,1,'#bfe6f5');{const fx=3+Math.abs(((t*6)%16)-8);R(fx,6,3,2,'#f77622');R(fx+(((t*6)%16)<8?3:-1),6,1,2,'#f77622');}R(10,8,1,3,'#3e8948');break;
+  case'estatua':R(3,12,10,4,'#8a94a0');R(5,4,6,8,'#c2c3c7');R(6,0,4,4,'#c2c3c7');R(4,5,1,4,'#a9b3bd');R(11,5,1,4,'#a9b3bd');break;
+  case'esqueleto':R(7,13,2,3,'#5a6988');R(4,15,8,1,'#5a6988');R(6,-4,4,4,'#f4f4f4');R(7,-3,1,1,'#1a1c2c');R(9,-3,1,1,'#1a1c2c');R(7,0,2,8,'#f4f4f4');for(let i=0;i<3;i++)R(5,1+i*2,6,1,'#f4f4f4');R(4,1,1,6,'#f4f4f4');R(11,1,1,6,'#f4f4f4');R(6,8,1,5,'#f4f4f4');R(9,8,1,5,'#f4f4f4');break;
+  case'globos':{const b=Math.round(Math.sin(t*2)*1.5);R(7,4+b,1,12,'#c2c3c7');R(3,-6+b,5,6,'#e43b44');R(8,-8+b,5,6,'#41a6f6');R(6,-3+b,4,5,'#fee761');}break;
+  case'gato':{const tl=Math.floor(t*2)%2;R(4,9,8,6,'#5a5a5a');R(10,6,5,5,'#5a5a5a');R(10,4,2,2,'#5a5a5a');R(13,4,2,2,'#5a5a5a');R(11,8,1,1,'#fee761');R(13,8,1,1,'#fee761');R(1,tl?6:8,3,2,'#5a5a5a');R(3,8,1,3,'#5a5a5a');}break;
+  case'cono':R(3,14,10,2,'#e43b44');R(5,6,6,8,'#f77622');R(6,2,4,4,'#f77622');R(5,9,6,2,'#f4f4f4');break;}}
+function drawRug(c,d){const X=d.x*T,Y=d.y*T;c.fillStyle='#b13e53';c.fillRect(X-8,Y+1,32,14);c.fillStyle='#e8a0a8';c.fillRect(X-6,Y+3,28,10);c.fillStyle='#b13e53';c.fillRect(X-2,Y+6,20,4);c.fillStyle='#fee761';for(let i=0;i<8;i++)c.fillRect(X-8+i*4,Y+15,2,2);}
+// luz del ambiente: hora del día + tipo de luz + lámparas encendidas de noche
+function drawLight(c,x,y,w,h){const cu=CUSTOM(),hm=hourMode(),L=cu.luz;
+  const op=(mode,col,a)=>{c.globalCompositeOperation=mode;c.globalAlpha=a;c.fillStyle=col;c.fillRect(x,y,w,h);};
+  if(hm==='amanecer')op('multiply','#ffc59a',.35);else if(hm==='tarde')op('multiply','#ff9a5a',.4);else if(hm==='noche')op('multiply','#1b2558',.62);
+  if(L==='tenue')op('multiply','#4a4f66',.4);else if(L==='brillante')op('screen','#ffffff',.14);else if(L==='calida')op('overlay','#ffb060',.28);else if(L==='fria')op('overlay','#7ab8ff',.28);
+  else if(L==='neon')op('screen',`hsl(${(tAnim*50)%360},90%,55%)`,.13+.05*Math.sin(tAnim*3));
+  if(hm==='noche'||L==='tenue'){c.globalCompositeOperation='lighter';
+    const glow=(gx,gy,r,col,a)=>{const gr=c.createRadialGradient(gx,gy,2,gx,gy,r);gr.addColorStop(0,col);gr.addColorStop(1,'#0000');c.globalAlpha=a;c.fillStyle=gr;c.fillRect(gx-r,gy-r,r*2,r*2);};
+    for(const d of cu.decos)if(d.k==='lampara'||d.k==='pino'||d.k==='calabaza')glow(d.x*T+8,d.y*T+3,d.k==='lampara'?56:28,d.k==='lampara'?'#ffd98a':'#ff9a3c',.55);
+    glow(P.x,P.y-8,34,'#9fb4ff',.25);}
+  c.globalCompositeOperation='source-over';c.globalAlpha=1;}
+// ---------- 🛠️ modo decorar: clic en el piso para poner o quitar adornos; dentro de un servicio, cambia su piso y su mobiliario
+const DEC={on:false,sel:'planta',w:-2};
+function startDecor(){if(VISIT)return;hideHome();if(ui.open)closeModal();DEC.on=true;DEC.w=-2;decBar();toast('🛠️ Modo decorar: elige un adorno abajo y haz clic en el piso para ponerlo (clic sobre uno para quitarlo). Camina como siempre.','gold');}
+function custHTML(){const c=CUSTOM(),FL=Object.fromEntries(Object.entries(SUELO).filter(([k])=>k!=='auto'));
+  const row=(k,obj,lab)=>`<h3>${lab}</h3><div class=row style="flex-wrap:wrap">${Object.entries(obj).map(([v,x])=>`<button class="b mini opt ${c[k]===v?'on':''}" onclick="setCustom('${k}','${v}')">${typeof x==='string'?x:x.n}</button>`).join('')}</div>`;
+  return `<h3 style="margin-top:18px">🎨 Personaliza tu hospital</h3><div class=tip>Así lo ven tus compañeros cuando te visitan. El tema cambia de golpe paredes, pisos, luz y música; luego ajusta lo que quieras.</div>`
+    +row('tema',TEMAS,'Tema')+row('hora',HORAS,'Hora del día')+row('luz',LUCES,'Iluminación')+row('musica',MUSICAS,'Música')+row('pared',PARED,'Paredes')+row('pasillo',FL,'Piso del pasillo')+row('lobby',FL,'Piso del lobby')
+    +`<button class="b pri" onclick="startDecor()">🛠️ Poner adornos y editar salas<br><small>${c.decos.length} adornos · dentro de cada servicio cambias su piso y su mobiliario</small></button>`;}
+function stopDecor(){DEC.on=false;const b=$('#decbar');if(b)b.remove();save();syncHospitalSoon();toast('✅ Listo: tu hospital quedó guardado.');}
+function decBar(){let b=$('#decbar');if(!b){b=document.createElement('div');b.id='decbar';document.body.appendChild(b);
+    b.style.cssText='position:absolute;left:50%;bottom:44px;transform:translateX(-50%);z-index:6;width:min(980px,96vw);box-sizing:border-box;background:#1a1c2cee;border:3px solid #fee761;padding:5px 6px;color:#fff;font:12px system-ui,sans-serif';}
+  let w=-1;for(let i=0;i<NW;i++)if(inWard(i))w=i;DEC.w=w;const s=w>=0&&subjOfWard(w),c=CUSTOM();
+  const btn=(k,l)=>`<button class="b mini ${DEC.sel===k?'yel':''}" style="margin:1px;padding:3px 6px;font-size:12px" onclick="DEC.sel='${k}';decBar()">${l}</button>`;
+  const sc=b.querySelector('.decrow')?.scrollLeft||0;
+  b.innerHTML=`<div class=decrow style="display:flex;overflow-x:auto;white-space:nowrap;gap:2px;padding-bottom:3px">`+Object.entries(DECOS).map(([k,l])=>btn(k,l)).join('')+btn('borrar','🧽 Quitar')+`</div><div style="display:flex;flex-wrap:wrap;gap:4px;align-items:center;margin-top:3px">`+
+   (s?`<b style="color:#fee761">🛏️ ${esc(trunc(s.name,22))}:</b> Piso <select style="max-width:130px" onchange="decSala(${w},this.value)">${Object.entries(SUELO).map(([k,v])=>`<option value="${k}" ${(c.salas[w]||'auto')===k?'selected':''}>${v.n}</option>`).join('')}</select>
+     Mobiliario <select style="max-width:150px" onchange="decTheme(${w},this.value)">${Object.entries(THEMES).map(([k,v])=>`<option value="${k}" ${themeKey(s)===k?'selected':''}>${v.i} ${v.n}</option>`).join('')}</select>`:'<span class=muted style="color:#c2c3c7">· Entra a un servicio para cambiar su piso y su mobiliario</span>')+
+   ` <button class="b mini pri" style="margin:1px 1px 1px auto" onclick="stopDecor()">✔ Listo</button></div>`;
+  const nr=b.querySelector('.decrow');if(nr)nr.scrollLeft=sc;}
+function decSala(w,v){const c=CUSTOM();if(v==='auto')delete c.salas[w];else c.salas[w]=v;save();renderMap();decBar();}
+function decTheme(w,v){const s=subjOfWard(w);if(!s||!THEMES[v])return;s.theme=v;save();invalidate();refreshCache();renderMap();}
+function decClick(e){if(!DEC.on||ui.open||homeOn)return;const r=g.getBoundingClientRect();if(e.clientY>r.bottom-1)return;
+  const wx=cam.x+(e.clientX-r.left)/r.width*g.width/2,wy=cam.y+(e.clientY-r.top)/r.height*g.height/2,tx=Math.floor(wx/T),ty=Math.floor(wy/T),c=CUSTOM();
+  const i=c.decos.findIndex(d=>d.x===tx&&d.y===ty);
+  if(i>=0||DEC.sel==='borrar'){if(i>=0){c.decos.splice(i,1);sfx('close');save();}return;}
+  const t=gt(tx,ty);if(t!==WD&&t!==HL&&t!==LB){toast('Ahí no cabe: ponlo sobre el piso (pasillo, lobby o un servicio).');return;}
+  if(c.decos.length>=150){toast('Llegaste al máximo de 150 adornos. Quita alguno primero.','red');return;}
+  c.decos.push({k:DEC.sel,x:tx,y:ty});sfx('ok');save();}
+addEventListener('pointerdown',e=>{if(DEC.on&&(e.target===g||e.target===o))decClick(e);});
+// ---------- 👀 visitas: el hospital de otro jugador, de solo lectura (nada se guarda mientras estás de visita)
+var VISIT=null,hospT=null,hospSig='';
+function hospSnapshot(){const c=CUSTOM();
+  return{v:1,name:hospName(),owner:S.player?.name||S.account?.name||'MIP',floor:S.floor||null,plan:curPlan(),
+    custom:{tema:c.tema,hora:c.hora,luz:c.luz,pared:c.pared,pasillo:c.pasillo,lobby:c.lobby,musica:c.musica,salas:c.salas,decos:c.decos.slice(0,150)},
+    wards:S.subjects.filter(s=>s.ward>=0).map(s=>({w:s.ward,name:s.name,theme:themeKey(s),doctor:s.doctor||null,grade:+(cache.subj.get(s.id)?.grade||0).toFixed(1),
+      topics:(cache.ward[s.ward]||[]).slice(0,8).map(t=>({n:t.name,c:t.color}))})),
+    chaos:{floor:CH.floor,ward:Object.fromEntries(Object.entries(CH.ward).map(([w,x])=>[w,{v:x.v,lvl:x.lvl,why:(x.why||[]).slice(0,2)}]))}};}
+async function syncHospital(){if(VISIT||!S.player||!S.account||!gTok||Date.now()>=gExp)return;const snap=hospSnapshot(),sig=JSON.stringify(snap);if(sig===hospSig)return;
+  try{await net('/api/hospital',snap);hospSig=sig;}catch(e){}}
+function syncHospitalSoon(){clearTimeout(hospT);hospT=setTimeout(syncHospital,4000);}
+async function visitHospital(code){if(!S.player){toast('Primero crea a tu médico.');return;}if(VISIT)exitVisit(true);
+  toast('🚶 Caminando al hospital de tu compañero…');let d=null;
+  try{d=(await net('/api/hospital?code='+encodeURIComponent(code))).hospital;}catch(e){toast('No pude abrir ese hospital ('+esc(e.message)+').','red');return;}
+  if(!d){toast('Ese jugador aún no comparte su hospital: tiene que abrir el juego (versión nueva) con su cuenta de Google.','red');return;}
+  persist();const real=S;
+  const fake=Object.assign(defaultState(),{player:real.player,pet:null,layout:LAYOUT,floor:d.floor,settings:Object.assign({},real.settings,{hospital:d.name}),custom:d.custom||{},
+    subjects:(d.wards||[]).filter(x=>x.w>=0&&x.w<NW).map((x,i)=>({id:'v'+i,name:String(x.name||'Servicio').slice(0,60),ward:x.w,theme:x.theme,doctor:x.doctor||undefined,exams:[],
+      topics:(x.topics||[]).slice(0,8).map((t,j)=>({id:'v'+i+'_'+j,name:String(t.n||'Tema').slice(0,60),prio:2,c:t.c}))}))});
+  VISIT={code,data:d,real,pos:{x:P.x,y:P.y},guide};guide=null;S=fake;hideHome();if(ui.open)closeModal();if(DEC.on){DEC.on=false;$('#decbar')?.remove();}
+  invalidate();buildWorld();refreshCache();renderMap();P.x=(LX+25)*T+8;P.y=27*T;CH.t=99;setTimeout(updateHud,300);updateHud();sfx('door');
+  toast(`👀 Bienvenido(a) a <b>${esc(d.name)}</b>, el hospital de <b>${esc(d.owner)}</b>. Pasea y mira sus servicios: aquí no se estudia ni se cambia nada. Para volver: «🏠 Volver a mi hospital».`,'gold');}
+function exitVisit(silent){if(!VISIT)return;const v=VISIT;VISIT=null;S=v.real;guide=v.guide||null;invalidate();buildWorld();refreshCache();renderMap();P.x=v.pos.x;P.y=v.pos.y;CH.t=99;updateHud();if(!silent){sfx('door');toast('🏥 De vuelta en tu hospital.');}}
+// en visita: colores de los temas y caos como los dejó su dueño
+function visitPatch(){if(!VISIT||!cache)return;for(const s of S.subjects){for(const t of s.topics){const st=cache.topic.get(t.id);if(st)st.color=t.c||'gris';}
+  const x=(VISIT.data.wards||[]).find(z=>z.w===s.ward),cs=cache.subj.get(s.id);if(x&&cs)cs.grade=+x.grade||0;}}
+function visitChaos(){const ch=VISIT.data.chaos||{};CH.ward={};CH.subj={};for(const s of S.subjects){const x=ch.ward&&ch.ward[s.ward];if(x){CH.ward[s.ward]=Object.assign({why:[]},x);CH.subj[s.id]=CH.ward[s.ward];}}
+  CH.floor=ch.floor||0;CH.lvl=chaosLevel(CH.floor);}
 function render(){
   const VW=g.width/2,VH=g.height/2,MWp=MW*T,MHp=MH*T;
   let cx=P.x-VW/2,cy=P.y-12-VH/2;
@@ -1272,7 +1387,7 @@ function render(){
   ctx.setTransform(1,0,0,1,0,0);ctx.fillStyle='#1a1c2c';ctx.fillRect(0,0,g.width,g.height);
   ctx.setTransform(2,0,0,2,-ccx,-ccy);ctx.imageSmoothingEnabled=false;
   ctx.drawImage(mapC,0,0);
-  try{drawChaos(ctx,true);}catch(e){} // grietas, papeles y charcos: en el suelo, debajo de los muebles
+  for(const d of CUSTOM().decos)if(d.k==='alfombra')drawRug(ctx,d);try{drawChaos(ctx,true);}catch(e){} // grietas, papeles y charcos: en el suelo, debajo de los muebles
   // huellas de guía
   if(guide&&guide.path){
     for(let i=1;i<guide.path.length;i++){const[tx,ty]=guide.path[i];const ph=((i-tAnim*7)%6+6)%6;
@@ -1281,15 +1396,15 @@ function render(){
     ctx.globalAlpha=1;
   }
   const list=objs.map(ob=>({k:(ob.type==='board'||ob.type==='poster')?ob.y:(ob.h?ob.y+ob.h:ob.y),ob}));
-  if(S.player){list.push({k:P.y,who:'p'});if(S.pet)list.push({k:pet.y,who:'pet'});}
+  for(const d of CUSTOM().decos)if(d.k!=='alfombra')list.push({k:d.y*T+15,d});if(S.player){list.push({k:P.y,who:'p'});if(S.pet)list.push({k:pet.y,who:'pet'});}
   list.sort((a,b)=>a.k-b.k);
   for(const it of list){
-    if(it.ob)drawObj(ctx,it.ob);
+    if(it.ob)drawObj(ctx,it.ob);else if(it.d)drawDecoItem(ctx,it.d);
     else if(it.who==='p')drawPerson(ctx,P.x,P.y,P.dir,P.moving?[1,0,2,0][Math.floor(P.anim)%4]:0,S.player);
     else drawPetNow(ctx);
   }
   try{drawChaos(ctx,false);}catch(e){}
-  drawClosed(ctx);
+  drawClosed(ctx);try{drawLight(ctx,cam.x,cam.y,VW,VH);}catch(e){}
   // flecha sobre el destino
   if(guide){const ax=guide.ox,ay=guide.oy-16+Math.round(Math.sin(tAnim*6)*2);
     ctx.fillStyle='#1a1c2c';for(let r=0;r<6;r++)ctx.fillRect(ax-7+r,ay+r,14-2*r,1);ctx.fillRect(ax-3,ay-6,6,6);
@@ -1314,9 +1429,9 @@ function render(){
     if(S.pet){const st={toLab:'🧪 llevando muestras',lab:'🔬 analizando…',back:'📄 ¡resultados!',come:'🏃 ¡voy!',idle:pet.spot?pet.spot.l:''}[pet.state];
       label(st?S.pet.name+' · '+st:S.pet.name,pet.x,pet.y-30,st?'#6a4fb3ee':'#1a1c2c99','#fff',9);}}
   const pr=$('#prompt');
-  if(near&&!ui.open){pr.innerHTML='<b>E</b>'+esc(near.lab);pr.classList.remove('hidden');}else pr.classList.add('hidden');
+  if(near&&!ui.open&&!VISIT){pr.innerHTML='<b>E</b>'+esc(near.lab);pr.classList.remove('hidden');}else pr.classList.add('hidden');
 }
-function hintText(){
+function hintText(){if(VISIT&&!ui.open)return`👀 De visita en «${VISIT.data.name}» (de ${VISIT.data.owner}). Pasea y mira sus servicios: solo lectura. WASD/flechas: caminar · M: mapa.`;if(DEC.on&&!ui.open)return'🛠️ Decorando: elige un adorno en la barra y haz clic en el piso. Clic sobre un adorno lo quita. Dentro de un servicio puedes cambiar su piso y mobiliario.';
   if(!S.player)return'Crea a tu personaje para entrar al hospital.';
   if(ui.open)return dlg?'💬 Conversación: Espacio o Enter para avanzar · si hay opciones, elige con clic o con las teclas 1-9 · Esc para salir.':sess?'🩺 Piensa la respuesta ANTES de mostrarla. Luego califícate con honestidad: así el algoritmo sabe cuándo volver a preguntarte.':'Esc o el botón Cerrar para volver al hospital.';
   if(guide)return guide.arrived?(guide.tid?`🧭 Llegaste. Presiona E frente a la ${guide.bed?'cama':'estación'} para atender «${guide.label}».`:`📍 Llegaste a «${guide.label}». Presiona E para interactuar.`):`🧭 Sigue las huellas amarillas hasta «${guide.label}»${guide.service?' ('+guide.service+')':''}. La flecha marca el destino.`;
@@ -1333,7 +1448,7 @@ window.addEventListener('offline',()=>{online=false;toast('🔴 Sin red: el jueg
 let hudT=0;
 function updateHud(){
   $('#hint').textContent=hintText();
-  if(!S.player){$('#hud').innerHTML='';return;}
+  if(!S.player){$('#hud').innerHTML='';return;}if(VISIT){$('#hud').innerHTML=`<div class=chip style="background:#fee761">👀 Visitando: ${esc(VISIT.data.name)} · de ${esc(VISIT.data.owner)}${VISIT.data.floor?' · Piso '+VISIT.data.floor:''}</div>${chaosChip()}<div class=chip style="cursor:pointer" onclick="openMap()">🗺️ Mapa (M)</div><div class=chip style="cursor:pointer;background:#63c74d" onclick="exitVisit()">🏠 Volver a mi hospital</div>`;return;}
   const r=rankOf(S.xp),cur=RANKS[r][1],nxt=RANKS[r+1]?.[1],p=nxt?100*(S.xp-cur)/(nxt-cur):100;
   const n=dayCount(todayKey()),goal=S.settings.dailyGoal;
   $('#hud').innerHTML=`<div class=chip title="Tu grado y experiencia. Ganas XP al repasar; con suficiente XP asciendes (MIP → R1 → R2 → R3 → Jefe).">🩺 ${esc(S.player.name)} · ${RANKS[r][0]}<span class=bar><i style="width:${p}%"></i></span>${S.xp} XP</div>
@@ -1341,7 +1456,7 @@ function updateHud(){
   <div class=chip title="Días seguidos con al menos 10 repasos.">🔥 Guardia: ${streak()} d</div>${chaosChip()}<div class=chip title="Plan de hoy en todas tus materias: repasos que tocan + tarjetas nuevas repartidas para llegar a cada examen a tiempo.">📋 Hoy: ${cache.plan} tarjetas</div>
   <div class=chip title="Todo se guarda en este equipo; funciona sin internet.">${online?'🟢 En línea':'🔴 Sin red'} · guardado local</div>
   <div class=chip style="cursor:pointer;background:#fee761" title="Abre el mapa del hospital: haz clic en un lugar y te guío hasta ahí (tecla M)." onclick="openMap()">🗺️ Mapa (M)</div>
-  <div class=chip style="cursor:pointer" title="Sal al frente del hospital: amigos, tops y ajustes." onclick="showHome()">🏠 Inicio</div>`;
+  <div class=chip style="cursor:pointer" title="Sal al frente del hospital: amigos, tops y ajustes." onclick="showHome()">🏠 Inicio</div><div class=chip style="cursor:pointer" title="Pon adornos y cambia los pisos y el mobiliario de tus salas" onclick="DEC.on?stopDecor():startDecor()">${DEC.on?'✔ Terminar de decorar':'🛠️ Decorar'}</div>`;
 }
 
 // ---------- sonido "blablá"
@@ -1373,13 +1488,13 @@ function sfx(k){if(S.settings&&S.settings.sfx===false)return;const a=audioCtx();
 const MUS={bus:null,next:0,step:0,bpm:76,
   prog:[[57,60,64],[53,57,60],[48,52,55],[55,59,62]],// Am F C G
   mel:[0,2,1,2,0,1,2,1, 2,1,0,1,2,0,1,-1]};
-function musicOn(){return S.settings&&S.settings.music!==false&&!sess&&!document.hidden;}
+function musicOn(){return S.settings&&S.settings.music!==false&&CUSTOM().musica!=='ninguna'&&!sess&&!document.hidden;}
 function musicTick(){const a=musicOn()?audioCtx():actx;if(!a||!audioOK)return;try{
   if(!MUS.bus){MUS.bus=a.createGain();MUS.bus.gain.value=0;MUS.bus.connect(a.destination);}
   const vol=musicOn()?0.12*clamp(S.settings.musicVol==null?0.35:+S.settings.musicVol,0,1):0;
   MUS.bus.gain.setTargetAtTime(vol,a.currentTime,0.4);
   if(vol<=0){MUS.next=0;return;}
-  const sp=60/MUS.bpm/2;if(MUS.next<a.currentTime)MUS.next=a.currentTime+0.1;
+  const MU=MUSICAS[CUSTOM().musica]||MUSICAS.tranquila;if(MU.bpm){MUS.bpm=MU.bpm;MUS.prog=MU.prog;}const sp=60/MUS.bpm/2;if(MUS.next<a.currentTime)MUS.next=a.currentTime+0.1;
   while(MUS.next<a.currentTime+0.6){const s=MUS.step%64,ch=MUS.prog[Math.floor(s/16)],t=MUS.next,hz=m=>440*Math.pow(2,(m-69)/12);
     const n=(f,d,ty,v)=>{const o=a.createOscillator(),g=a.createGain();o.type=ty;o.frequency.value=f;g.gain.setValueAtTime(0.0001,t);g.gain.linearRampToValueAtTime(v,t+0.02);g.gain.exponentialRampToValueAtTime(0.0001,t+d);o.connect(g).connect(MUS.bus);o.start(t);o.stop(t+d+0.05);};
     if(s%4===0)n(hz(ch[0]-12),sp*3.6,'triangle',0.5);// bajo
@@ -2048,7 +2163,7 @@ async function drivePullUI(){const{o}=noteTarget(noteCtx);if(!o.drive)return;
   renderClass();}
 function clsSection(items){const d=new Date().toLocaleDateString('es-MX',{weekday:'long',day:'numeric',month:'long',year:'numeric'});
   return `\n\n## 📝 Notas de clase · ${d}\n`+items.map(n=>`- ${n.kind==='cambio'?'✏️ **Cambio:** ':n.kind==='duda'?'❓ **Duda:** ':'➕ '}${n.txt}`).join('\n')+'\n';}
-async function driveSyncAll(interactive){
+async function driveSyncAll(interactive){if(VISIT)return;
   if(gBusy)return;const ups=noteOwners().filter(o=>o.upPend);
   if(!ups.length&&!noteOwners().some(o=>pendCount(o)&&o.drive)){if(interactive)toast(allPend()?'Hay anotaciones sin vincular a un .md: vincúlalas en 🎓 Modo clase':'☁️ Nada pendiente por subir');return;}
   if(!online){if(interactive)toast('🔴 Sin internet: se subirán solas al reconectar');return;}
@@ -2481,7 +2596,7 @@ const SERVER_DEF='https://pase-de-visita-api.adansamuelglez.workers.dev';
 async function net(path,body){const base=(S.settings.server||SERVER_DEF).replace(/\/$/,'');if(!base)throw new Error('sin servidor');if(!online)throw new Error('sin internet');
   const r=await fetch(base+path,{method:body?'POST':'GET',headers:Object.assign({'Content-Type':'application/json'},gTok?{Authorization:'Bearer '+gTok}:{}),body:body?JSON.stringify(body):undefined});
   if(!r.ok)throw new Error('servidor '+r.status);return r.json();}
-function showHome(view){homeOn=true;homeView=view||'menu';if(ui.open&&S.player)closeModal();$('#home').classList.remove('hidden');document.body.classList.add('home');joyReset();$('#hud').style.display='none';$('#hint').style.display='none';renderHome();}
+function showHome(view){if(VISIT)exitVisit();if(DEC.on)stopDecor();homeOn=true;homeView=view||'menu';if(ui.open&&S.player)closeModal();$('#home').classList.remove('hidden');document.body.classList.add('home');joyReset();$('#hud').style.display='none';$('#hint').style.display='none';renderHome();}
 function hideHome(){homeOn=false;$('#home').classList.add('hidden');document.body.classList.remove('home');$('#hud').style.display='';$('#hint').style.display='';}
 function goFloor(){hideHome();if(!S.player){openCreator({kind:'player'});return;}if(!S.subjects.length)openWelcome();else toast('🛗 Piso '+(S.floor||'?')+' · '+esc(hospName()));}
 async function homeSignIn(){if(await gToken(true)){toast('✅ Sesión iniciada con Google');await cloudPull();syncProfile();seedFromBundle();}}
@@ -2491,7 +2606,7 @@ function cloudSoon(){if(!cloudReady||!gTok||Date.now()>=gExp||!S.account)return;
 async function cloudFind(){const G=S.settings.gfold=S.settings.gfold||{subj:{}};
   if(!G.root)G.root=await driveFolder('Pase de Visita');
   const f=((await (await gApi(DQ(`name = '${CLOUD_NAME}' and '${G.root}' in parents and trashed = false`))).json()).files||[])[0];return f?f.id:null;}
-async function cloudPush(){if(!cloudReady||cloudBusy||!online)return;if(!(await gToken(false)))return;cloudBusy=true;
+async function cloudPush(){if(VISIT)return;if(!cloudReady||cloudBusy||!online)return;if(!(await gToken(false)))return;cloudBusy=true;
   try{persist();const body=JSON.stringify(S);let id=S.settings.cloudId;
     if(id){try{await gApi('https://www.googleapis.com/upload/drive/v3/files/'+id+'?uploadType=media',{method:'PATCH',headers:{'Content-Type':'application/json'},body});}catch(e){if(/Drive 404/.test(e.message))id=null;else throw e;}}
     if(!id){id=await cloudFind();
@@ -2515,7 +2630,7 @@ async function cloudPull(){cloudChecked=true;try{const id=await cloudFind();
   catch(e){console.warn('nube',e);toast('⚠️ No pude revisar tu partida en Drive: '+esc(e.message),'red');}}
 function homeSignOut(){if(gTok&&window.google)try{google.accounts.oauth2.revoke(gTok,()=>{});}catch(e){}gTok=null;gExp=0;S.account=null;save();renderHome();toast('Sesión cerrada. Todo sigue guardado en este equipo.');}
 let lastSync=0;
-async function syncProfile(){if(!S.account||!gTok||Date.now()>=gExp)return;lastSync=Date.now();try{await net('/api/profile',Object.assign(myEntry(),{classCode:S.settings.classCode||'',hospital:hospName(),friends:(S.friends||[]).map(f=>f.code)}));}catch(e){}}
+async function syncProfile(){if(VISIT||!S.account||!gTok||Date.now()>=gExp)return;lastSync=Date.now();syncHospitalSoon();try{await net('/api/profile',Object.assign(myEntry(),{classCode:S.settings.classCode||'',hospital:hospName(),friends:(S.friends||[]).map(f=>f.code)}));}catch(e){}}
 let topAuthTried=false;
 async function loadTop(tab){
   // con sesión de Google pero token vencido: lo renueva una vez por visita (el clic en «Top» permite abrir la ventanita de Google)
@@ -2549,13 +2664,13 @@ function renderHome(){
      <button class="b pri" data-focus onclick="goFloor()">🛗 Ir a mi piso${S.floor?' · Piso '+S.floor:''}<br><small>${S.player?`${esc(S.player.name)} · ${me.rank} · ${cache.plan} tarjetas hoy`:'Crea a tu médico y entra al hospital'}</small></button>
      <button class="b yel" onclick="showHome('top');loadTop(topTab)">🏆 Top de jugadores<br><small>Global, de tu salón y de tus amigos</small></button>
      <button class="b" onclick="showHome('amigos')">👥 Amigos<br><small>Tu código: ${me.code} · ${(S.friends||[]).length} agregados</small></button>
-     <button class="b" onclick="showHome('hospital')">🏥 Mi hospital<br><small>Nombre del letrero y código de tu salón</small></button>
+     <button class="b" onclick="showHome('hospital')">🏥 Mi hospital<br><small>Nombre, salón, tema, hora, luz, música y adornos</small></button>
      ${S.player?`<button class="b" onclick="openCreator({kind:'player'})">👔 Vestidor<br><small>Cambia el look de tu MIP</small></button>`:''}
      <button class="b" onclick="openReception()">⚙️ Ajustes<br><small>Repasos por día, sonido, Google Drive</small></button>
      <div class=tip>🔥 Guardia: ${me.streak} d · 📅 Esta semana: ${me.week} repasos · ${S.xp} XP</div>`;}
   else if(homeView==='top'){
     const tab=(k,l)=>`<button class="b mini ${topTab===k?'yel':''}" onclick="loadTop('${k}')">${l}</button>`;
-    const rows=topData?topData.rows.map((r,i)=>`<tr class="${r.me?'me':''}"><td>${i<3&&r.week!=null?['🥇','🥈','🥉'][i]:i+1}</td><td>${esc(r.name)}${r.me?' (tú)':''}<br><span class=muted>${esc(r.rank||'')}${r.floor?' · Piso '+r.floor:''}</span></td><td>${r.week??'—'}</td><td>${r.streak!=null?r.streak+' 🔥':'—'}</td><td>${r.xp??'—'}</td></tr>`).join(''):'<tr><td class=muted>Cargando…</td></tr>';
+    const rows=topData?topData.rows.map((r,i)=>`<tr class="${r.me?'me':''}"><td>${i<3&&r.week!=null?['🥇','🥈','🥉'][i]:i+1}</td><td>${esc(r.name)}${r.me?' (tú)':''}<br><span class=muted>${r.hospital?'🏥 '+esc(r.hospital)+'<br>':''}${esc(r.rank||'')}${r.floor?' · Piso '+r.floor:''}</span>${!r.me&&topData.live&&r.xp!=null?`<br><button class="b mini inl" style="margin:2px 0" onclick="visitHospital('${esc(r.code)}')">👀 Visitar</button>`:''}</td><td>${r.week??'—'}</td><td>${r.streak!=null?r.streak+' 🔥':'—'}</td><td>${r.xp??'—'}</td></tr>`).join(''):'<tr><td class=muted>Cargando…</td></tr>';
     h=`<h1>🏆 TOP</h1><div class=tabs>${tab('global','🌎 Global')}${tab('salon','🏫 Mi salón')}${tab('amigos','👥 Amigos')}</div>
      ${topTab==='salon'&&!S.settings.classCode?`<div class=tip>Aún no tienes salón. Ponle un código en 🏥 Mi hospital (el mismo para todo tu grupo, ej. «MED-6A-2027»).</div>`:''}
      <table><tr><th>#</th><th>MIP</th><th title="Repasos en los últimos 7 días">Semana</th><th>Guardia</th><th>XP</th></tr>${rows}</table>
@@ -2567,8 +2682,8 @@ function renderHome(){
      <div class=tip>Pásaselo a tus compañeros: con él te agregan y salen en tu top de amigos.</div>
      <h3>Agregar amigo</h3><input id=frCode placeholder="Código, ej. MIP-AB12CD" maxlength=12 data-focus onkeydown="if(event.key==='Enter')addFriend()"><input id=frName placeholder="¿Cómo se llama? (opcional)" maxlength=22 style="margin-top:6px" onkeydown="if(event.key==='Enter')addFriend()">
      <button class="b pri" onclick="addFriend()">+ Agregar</button>
-     <table>${(S.friends||[]).map(f=>`<tr><td>${esc(f.name||'Amigo')}<br><span class=muted>${f.code}</span></td><td><button class="b mini inl red" onclick="delFriend('${f.code}')">✕</button></td></tr>`).join('')||'<tr><td class=muted>Aún no agregas a nadie.</td></tr>'}</table>
-     <div class=tip>🔌 Ver sus guardias y mandarles mensajes llegará con el modo en línea (Gran Hospital).</div>${back}`;}
+     <table>${(S.friends||[]).map(f=>`<tr><td>${esc(f.name||'Amigo')}<br><span class=muted>${f.code}</span></td><td><button class="b mini inl" onclick="visitHospital('${f.code}')">👀 Visitar</button><button class="b mini inl red" onclick="delFriend('${f.code}')">✕</button></td></tr>`).join('')||'<tr><td class=muted>Aún no agregas a nadie.</td></tr>'}</table>
+     <div class=tip>👀 «Visitar» te lleva a su hospital tal como lo decoró, con su nombre y el estado de sus servicios. Solo puedes mirar.</div>${back}`;}
   else if(homeView==='hospital'){
     h=`<h1>🏥 MI HOSPITAL</h1>
      <h3>Nombre del letrero</h3><input id=hName maxlength=28 value="${esc(hospName())}" data-focus oninput="S.settings.hospital=this.value.trim();save()">
@@ -2577,7 +2692,7 @@ function renderHome(){
      <div class=tip>Todo tu grupo pone el mismo código y aparecen juntos en el «Top del salón».</div>
      <h3>Piso (semestre)</h3><div class=muted>${S.floor?'Estás en el piso '+S.floor:'Aún no eliges piso'} · se cambia en el elevador del lobby.</div>
      <h3>Plan de estudios</h3><div class=row style="flex-wrap:wrap">${['2018','2025'].map(k=>`<button class="b mini opt ${curPlan()===k?'on':''}" onclick="S.settings.plan='${k}';persist();syncProfile();renderHome()">Plan ${k}</button>`).join('')}</div>
-     <div class=tip>Define qué materias trae cada piso al abrirlo. Tus servicios ya abiertos no cambian.</div>${back}`;}
+     <div class=tip>Define qué materias trae cada piso al abrirlo. Tus servicios ya abiertos no cambian.</div>${custHTML()}${back}`;}
   ui2.innerHTML=h;const f=ui2.querySelector('[data-focus]');if(f&&homeView!=='menu')setTimeout(()=>f.focus(),20);}
 // dibujo (resolución baja, escalada en pixel art)
 let homeSc=3;
