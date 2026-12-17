@@ -74,6 +74,24 @@ details{margin:8px 0}summary{cursor:pointer;font-weight:bold}
 .pstat{font-weight:bold;margin-top:6px;font-size:13px}
 .notes{background:#fffef6;border:3px solid #1a1c2c;padding:12px 16px;font-family:system-ui,Segoe UI,sans-serif;font-size:15px;line-height:1.5;max-height:52vh;overflow:auto;margin:6px 0}
 .notes h3,.notes h4{margin:10px 0 4px}.notes .li{padding-left:14px;text-indent:-10px}.notes mark{background:#fee761;padding:0 2px}
+.notes h3.h1{font-size:18px;border-bottom:2px solid #c2c3c7}.notes hr{border:0;border-top:2px dashed #c2c3c7;margin:12px 0}
+.notes code{background:#eee;padding:0 4px;border-radius:3px;font-size:13px}.notes pre.code{background:#f1f1ea;padding:8px;overflow:auto;font-size:13px}
+.notes img{max-width:100%;border:2px solid #1a1c2c;margin:6px 0}.notes a{color:#3b5dc9}
+.notes blockquote{margin:6px 0;padding:4px 10px;border-left:4px solid #94b0c2;color:#333c57}
+.notes .tbl{overflow:auto;margin:8px 0}.notes table{border-collapse:collapse;font-size:14px;width:100%}.notes th,.notes td{border:1.5px solid #566c86;padding:4px 7px;text-align:left;vertical-align:top}.notes th{background:#d6e4f0}
+.callout{border:2px solid #1a1c2c;border-left-width:7px;padding:6px 10px;margin:9px 0;background:#f4f4f4}.callout .c-h{font-weight:700;margin-bottom:3px}
+.c-perla{background:#eaf6ff;border-left-color:#41a6f6}.c-enarm{background:#fff4d6;border-left-color:#ef7d57}.c-alerta{background:#ffe5e5;border-left-color:#b13e53}
+.c-tip{background:#ecfbe6;border-left-color:#38b764}.c-fuente{background:#f1eefa;border-left-color:#6a4fb3;font-size:13px}.c-mnemo{background:#fdf0ff;border-left-color:#c45ac9}.c-caso{background:#eef7f7;border-left-color:#257179}
+.md-det{border:2px solid #566c86;margin:8px 0;background:#fff}.md-det>summary{cursor:pointer;font-weight:700;padding:5px 9px;background:#e8eef4}.md-det>summary:hover{background:#d6e4f0}.md-det>*:not(summary){margin-left:10px;margin-right:10px}
+.cloze{background:#1a1c2c;color:transparent;border-radius:3px;padding:0 4px;cursor:pointer;user-select:none;transition:.15s}.cloze:hover{background:#333c57}.cloze.on{background:#fee761;color:#1a1c2c}
+.quiz{border:2px solid #1a1c2c;padding:8px 10px;margin:10px 0;background:#fafaff}.quiz .q-h{font-weight:700;margin-bottom:6px}
+.q-op{display:block;width:100%;text-align:left;margin:4px 0;padding:6px 9px;border:2px solid #566c86;background:#fff;font:inherit;cursor:pointer}.q-op:hover:not(:disabled){background:#e8eef4}
+.q-op.ok{background:#a7f070;border-color:#257179}.q-op.bad{background:#ffb3b3;border-color:#b13e53}.q-op:disabled{cursor:default}.q-exp{margin-top:6px;font-size:14px}
+.mmd-box pre.mmd{background:#f1f1ea;padding:8px;font-size:12px;overflow:auto}.mmd-svg{background:#fff;border:2px solid #c2c3c7;padding:6px;margin:8px 0;overflow:auto;cursor:zoom-in;text-align:center}
+.mmd-svg svg{max-width:100%;height:auto}.mmd-svg.big{position:fixed;inset:4vh 4vw;z-index:99;cursor:zoom-out;box-shadow:0 0 0 100vmax #0009}.mmd-svg.big svg{max-width:none;width:100%;height:100%}
+.reader{width:min(1100px,96vw)!important;max-width:96vw!important}.rd-wrap{display:flex;gap:12px}.rd-toc{flex:0 0 210px;max-height:70vh;overflow:auto;font-family:system-ui;font-size:13px;border-right:2px solid #c2c3c7;padding-right:8px}
+.rd-toc a{display:block;padding:3px 0;cursor:pointer;color:#333c57}.rd-toc a:hover{color:#3b5dc9;text-decoration:underline}.rd-body{flex:1;max-height:70vh!important;font-size:16px}
+@media(max-width:700px){.rd-toc{display:none}}
 #nTxt{width:100%;font-family:system-ui,Segoe UI,sans-serif;font-size:15px;line-height:1.45;background:#fffef6}
 #home{position:absolute;inset:0;z-index:8;background:#2b2350}
 #homeC{position:absolute;left:0;top:0;image-rendering:pixelated;image-rendering:crisp-edges}
@@ -1402,14 +1420,76 @@ function editCard(id){const c=S.cards.find(x=>x.id===id);if(!c)return;const f=pr
 function delCard(id){const c=S.cards.find(x=>x.id===id);if(!c||!confirm('¿Borrar esta tarjeta?'))return;S.cards=S.cards.filter(x=>x.id!==id);save();openCards(c.topicId);}
 
 // --- apuntes (por tema y generales de la materia) + notas al margen
-function inlineMd(s){return s.replace(/\*\*(.+?)\*\*/g,'<b>$1</b>').replace(/==(.+?)==/g,'<mark>$1</mark>').replace(/(^|[\s(])_(.+?)_(?=[\s.,;:)]|$)/g,'$1<i>$2</i>');}
-function mdLite(src){return String(src||'').split('\n').map(line=>{const l=esc(line);
-  if(/^### /.test(line))return'<h4>'+inlineMd(l.slice(4))+'</h4>';
-  if(/^## /.test(line))return'<h3>'+inlineMd(l.slice(3))+'</h3>';
-  if(/^# /.test(line))return'<h3 style="font-size:18px;border-bottom:2px solid #c2c3c7">'+inlineMd(l.slice(2))+'</h3>';
-  if(/^\s*[-•*] /.test(line))return'<div class=li>• '+inlineMd(l.replace(/^\s*[-•*] /,''))+'</div>';
-  if(!line.trim())return'<div style="height:8px"></div>';
-  return'<div>'+inlineMd(l)+'</div>';}).join('');}
+// inline (recibe texto ya escapado): **negritas** ==resaltado== _cursiva_ `código` {{oculto}} [link](https://…) ![img](https://…)
+function inlineMd(s){return s
+  .replace(/!\[([^\]]*)\]\((https:\/\/[^\s)]+)\)/g,'<img src="$2" alt="$1" loading=lazy>')
+  .replace(/\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)/g,'<a href="$2" target=_blank rel=noopener>$1</a>')
+  .replace(/`([^`]+)`/g,'<code>$1</code>')
+  .replace(/\{\{(.+?)\}\}/g,'<span class=cloze title="Toca para ver" onclick="this.classList.toggle(\'on\')">$1</span>')
+  .replace(/\*\*(.+?)\*\*/g,'<b>$1</b>').replace(/==(.+?)==/g,'<mark>$1</mark>').replace(/(^|[\s(])[_*]([^*_]+?)[_*](?=[\s.,;:)]|$)/g,'$1<i>$2</i>');}
+const CALLOUT={PERLA:['💎','Perla'],ENARM:['🎯','Pregunta típica ENARM'],ALERTA:['🚩','Bandera roja'],TIP:['💡','Tip'],FUENTE:['📚','Fuente'],MNEMO:['🧠','Mnemotecnia'],CASO:['🩺','Caso clínico'],NOTA:['📝','Nota']};
+let mdNeedsMermaid=false,mdHn=0;
+// apuntes con formato: títulos, listas, tablas, recuadros > [!PERLA], :::detalle desplegables, ```mermaid diagramas, ```quiz preguntas, {{ocultar}}
+function mdLite(src,nested){const L=String(src||'').replace(/\r/g,'').split('\n'),out=[];let i=0;if(!nested)mdHn=0;
+  while(i<L.length){const line=L[i];
+    let m=/^```\s*(\w+)?\s*$/.exec(line);
+    if(m){const kind=(m[1]||'').toLowerCase(),buf=[];i++;while(i<L.length&&!/^```\s*$/.test(L[i]))buf.push(L[i++]);i++;
+      if(kind==='mermaid'){mdNeedsMermaid=true;out.push(`<div class=mmd-box><pre class=mmd>${esc(buf.join('\n'))}</pre></div>`);}
+      else if(kind==='quiz')out.push(quizHtml(buf));
+      else out.push(`<pre class=code>${esc(buf.join('\n'))}</pre>`);continue;}
+    m=/^:::\s*(detalle|details|desplegar)?\s*(.*)$/i.exec(line);
+    if(m&&line.trim()!==':::'){const buf=[];let depth=1;i++;while(i<L.length){if(/^:::\s*$/.test(L[i])&&--depth===0)break;if(/^:::\s*\S/.test(L[i]))depth++;buf.push(L[i++]);}i++;
+      out.push(`<details class=md-det><summary>${inlineMd(esc(m[2]||'Ver más'))}</summary>${mdLite(buf.join('\n'),1)}</details>`);continue;}
+    if(/^>\s?/.test(line)){const buf=[];while(i<L.length&&/^>\s?/.test(L[i]))buf.push(L[i++].replace(/^>\s?/,''));
+      const c=/^\[!(\w+)\]\s*(.*)$/.exec(buf[0]||'');
+      if(c){const k=c[1].toUpperCase(),d=CALLOUT[k]||['📌',c[1]];buf.shift();
+        out.push(`<div class="callout c-${k.toLowerCase()}"><div class=c-h>${d[0]} ${inlineMd(esc(c[2]||d[1]))}</div>${mdLite(buf.join('\n'),1)}</div>`);}
+      else out.push(`<blockquote>${mdLite(buf.join('\n'),1)}</blockquote>`);continue;}
+    if(/^\s*\|.*\|\s*$/.test(line)){const rows=[];while(i<L.length&&/^\s*\|.*\|\s*$/.test(L[i]))rows.push(L[i++]);
+      const cells=r=>r.trim().replace(/^\||\|$/g,'').split('|').map(x=>inlineMd(esc(x.trim())));
+      const body=rows.filter(r=>!/^\s*\|[\s:|-]+\|\s*$/.test(r));const hasHead=rows.length>1&&/^\s*\|[\s:|-]+\|\s*$/.test(rows[1]);
+      out.push(`<div class=tbl><table>${body.map((r,j)=>`<tr>${cells(r).map(c=>j===0&&hasHead?`<th>${c}</th>`:`<td>${c}</td>`).join('')}</tr>`).join('')}</table></div>`);continue;}
+    const l=esc(line);i++;
+    if((m=/^(#{1,4}) (.*)$/.exec(line))){const lv=m[1].length,id='h'+(mdHn++);
+      out.push(lv===1?`<h3 id=${id} class=h1>${inlineMd(esc(m[2]))}</h3>`:lv===2?`<h3 id=${id}>${inlineMd(esc(m[2]))}</h3>`:`<h4 id=${id}>${inlineMd(esc(m[2]))}</h4>`);continue;}
+    if(/^\s*([-*_])\1{2,}\s*$/.test(line)){out.push('<hr>');continue;}
+    if((m=/^(\s*)[-•*] \[( |x)\] (.*)$/i.exec(line))){out.push(`<label class=li style="padding-left:${14+m[1].length*8}px;display:block"><input type=checkbox ${m[2]!==' '?'checked':''}> ${inlineMd(esc(m[3]))}</label>`);continue;}
+    if((m=/^(\s*)[-•*] (.*)$/.exec(line))){out.push(`<div class=li style="padding-left:${14+m[1].length*8}px">• ${inlineMd(esc(m[2]))}</div>`);continue;}
+    if((m=/^(\s*)(\d+)[.)] (.*)$/.exec(line))){out.push(`<div class=li style="padding-left:${18+m[1].length*8}px"><b>${m[2]}.</b> ${inlineMd(esc(m[3]))}</div>`);continue;}
+    if(!line.trim()){out.push('<div style="height:8px"></div>');continue;}
+    out.push('<div>'+inlineMd(l)+'</div>');}
+  if(mdNeedsMermaid)setTimeout(mdHydrate,30);
+  return out.join('');}
+// ```quiz: "? pregunta", "- opción", "* opción correcta", "> explicación" (varias preguntas por bloque)
+function quizHtml(lines){const qs=[];let q=null;
+  for(const raw of lines){const t=raw.trim();if(!t)continue;
+    if(t.startsWith('?')){q={q:t.slice(1).trim(),ops:[],exp:''};qs.push(q);}
+    else if(!q)continue;
+    else if(/^[-*]\s/.test(t))q.ops.push({t:t.slice(2).trim(),ok:t[0]==='*'});
+    else if(t.startsWith('>'))q.exp+=(q.exp?' ':'')+t.slice(1).trim();}
+  return qs.map((q,n)=>`<div class=quiz data-exp="${esc(q.exp)}"><div class=q-h>❓ ${inlineMd(esc(q.q))}</div>
+    ${q.ops.map(o=>`<button class=q-op data-ok="${o.ok?1:0}" onclick="quizPick(this)">${inlineMd(esc(o.t))}</button>`).join('')}<div class=q-exp></div></div>`).join('');}
+function quizPick(b){const box=b.closest('.quiz');if(box.dataset.done)return;box.dataset.done=1;
+  for(const x of box.querySelectorAll('.q-op')){if(x.dataset.ok==='1')x.classList.add('ok');else if(x===b)x.classList.add('bad');x.disabled=true;}
+  const ok=b.dataset.ok==='1',e=box.querySelector('.q-exp');e.innerHTML=(ok?'✅ ¡Correcto!':'❌ No era esa.')+(box.dataset.exp?' '+inlineMd(esc(box.dataset.exp)):'');
+  blip(ok?880:220);}
+// diagramas: Mermaid se baja una vez de internet; sin internet se muestra el texto del diagrama
+let mmdP=null;
+function mdHydrate(){mdNeedsMermaid=false;const nodes=[...document.querySelectorAll('pre.mmd:not([data-done])')];if(!nodes.length)return;
+  if(!mmdP)mmdP=new Promise((res,rej)=>{if(window.mermaid)return res();const s=document.createElement('script');s.src='https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.min.js';
+    s.onload=()=>{mermaid.initialize({startOnLoad:false,theme:'neutral',securityLevel:'strict',fontFamily:'system-ui'});res();};s.onerror=()=>{mmdP=null;rej();};document.head.appendChild(s);});
+  mmdP.then(async()=>{for(const n of nodes){if(!n.isConnected)continue;n.dataset.done=1;
+      try{const{svg}=await mermaid.render('mmd'+uid().replace(/\W/g,''),n.textContent);const d=document.createElement('div');d.className='mmd-svg';d.innerHTML=svg;d.title='Toca para ampliar';d.onclick=()=>d.classList.toggle('big');n.replaceWith(d);}
+      catch(e){n.insertAdjacentHTML('beforebegin','<div class=muted>⚠️ Este diagrama tiene un error de formato:</div>');}}})
+   .catch(()=>{for(const n of nodes)if(!n.previousElementSibling?.classList.contains('muted'))n.insertAdjacentHTML('beforebegin','<div class=muted>📶 El diagrama se dibuja cuando haya internet:</div>');});}
+// 📖 lector grande con índice
+function openReader(){const{o,title}=noteTarget(noteCtx);const body=o&&(o.driveMd||o.notes);if(!body)return;const back=noteCtx.mode;
+  const html=mdLite(body),toc=[...body.replace(/```[\s\S]*?```/g,'').matchAll(/^(#{1,3}) (.*)$/gm)];
+  // los id de títulos se numeran en el mismo orden que mdLite (sin contar los de bloques ``` )
+  modal(`<div class="win wide reader"><h2>📖 ${esc(title)}</h2><div class=rd-wrap>
+    ${toc.length>2?`<nav class=rd-toc>${toc.map((t,j)=>`<a onclick="document.getElementById('h${j}')?.scrollIntoView({behavior:'smooth'})" style="padding-left:${(t[1].length-1)*10}px">${inlineMd(esc(t[2]))}</a>`).join('')}</nav>`:''}
+    <div class="notes rd-body">${html}</div></div>
+    <div class=row style="justify-content:space-between"><button class=b onclick="${back==='clase'?'renderClass()':'renderNotes()'}">← Volver</button><span class=muted>Toca lo <span class="cloze on" style="cursor:default">subrayado</span> para descubrirlo · toca un diagrama para ampliarlo</span></div></div>`);}
 let noteCtx=null;
 function noteTarget(ctx){if(ctx.tid){const[t,s]=topicById(ctx.tid);return{o:t,s,title:t?t.name:'',ward:s?s.ward:0};}
   const s=subjById(ctx.sid);return{o:s,s,title:s?'Apuntes generales · '+s.name:'',ward:s?s.ward:0};}
@@ -1424,6 +1504,7 @@ function renderNotes(){
   modal(`<div class="win wide"><h2>📝 ${esc(title)}</h2>
    <div class=row><button class="b mini opt ${m==='ver'?'on':''}" onclick="noteMode('ver')" title="Leer tus apuntes con formato">📖 Ver</button><button class="b mini opt ${m==='editar'?'on':''}" onclick="noteMode('editar')" title="Escribir o pegar tus apuntes">✏️ Editar</button>
     <button class="b mini yel" onclick="openClass()" title="Abre el apunte de Drive en grande y anota cambios o info extra; se suben a Drive cuando haya internet">🎓 Modo clase${pendCount(o)?` (${pendCount(o)}⏳)`:''}</button>
+    ${o.notes||o.driveMd?`<button class="b mini pri" onclick="openReader()" title="Lee el apunte en grande, con índice, diagramas y preguntas">📖 Lector grande</button>`:''}
     <span class=muted>${o.notes?'Guardado automático · '+o.notes.length+' caracteres':'Sin apuntes aún'}</span></div>
    ${m==='editar'?`<div class=row>
      <button class="b mini" onmousedown="event.preventDefault()" onclick="nLine('# ')" title="Convierte el renglón en título"># Título</button>
@@ -1476,7 +1557,7 @@ function renderClass(){
   const hora=ts=>new Date(ts).toLocaleString('es-MX',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'});
   const body=o.driveMd||o.notes;
   modal(`<div class="win wide"><h2>🎓 Modo clase · ${esc(title)}</h2>
-   <div class=row>${o.upPend?`<span class=muted>⏳ «${esc(o.upPend.name)}» espera subirse a tu Drive (se sube solo al haber internet)</span>`
+   <div class=row>${body?`<button class="b mini pri" onclick="openReader()" title="Lee el apunte en grande, con índice, diagramas y preguntas">📖 Lector grande</button>`:''}${o.upPend?`<span class=muted>⏳ «${esc(o.upPend.name)}» espera subirse a tu Drive (se sube solo al haber internet)</span>`
     :o.drive?`<span class=muted title="Archivo de Drive vinculado">☁️ ${esc(o.drive.name)}${o.driveAt?' · bajado '+hora(o.driveAt):''}</span>
      <button class="b mini" onclick="drivePullUI()" title="Vuelve a bajar el .md de Drive (por si se actualizó)">📥 Actualizar</button>
      <button class="b mini" onclick="driveLinkUI()">🔗 Cambiar archivo</button>`
