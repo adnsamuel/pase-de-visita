@@ -248,9 +248,9 @@ function load(){try{const r=localStorage.getItem(KEY);if(r){const d=JSON.parse(r
 let S=load();
 let saveT=null;
 function persist(){try{localStorage.setItem(KEY,JSON.stringify(S));}catch(e){toast('⚠️ No se pudo guardar: '+esc(e.message),'red');}}
-function save(){invalidate();clearTimeout(saveT);saveT=setTimeout(persist,150);}
+function save(){invalidate();S.savedAt=Date.now();clearTimeout(saveT);saveT=setTimeout(persist,150);if(typeof cloudSoon==='function')cloudSoon();}
 window.addEventListener('beforeunload',persist);
-document.addEventListener('visibilitychange',()=>{if(document.hidden)persist();});
+document.addEventListener('visibilitychange',()=>{if(document.hidden){persist();if(typeof cloudPush==='function'&&cloudT){clearTimeout(cloudT);cloudT=null;cloudPush();}}});
 
 const subjOfWard=w=>S.subjects.find(s=>s.ward===w);
 const subjById=id=>S.subjects.find(s=>s.id===id);
@@ -1514,7 +1514,7 @@ async function gToken(interactive){
   if(location.protocol==='file:'){toast('Abre el juego desde http://localhost:8765 para conectar con Google','red');return null;}
   await gLoad();
   return new Promise(res=>{gTC=google.accounts.oauth2.initTokenClient({client_id:S.settings.gcid,scope:gScope(),
-    callback:r=>{if(r.error){toast('Google: '+esc(r.error),'red');return res(null);}gTok=r.access_token;gExp=Date.now()+(r.expires_in-60)*1000;gProfile();res(gTok);},
+    callback:r=>{if(r.error){toast('Google: '+esc(r.error),'red');return res(null);}gTok=r.access_token;gExp=Date.now()+(r.expires_in-60)*1000;gProfile();res(gTok);setTimeout(()=>{if(!cloudChecked)cloudPull();},0);},
     error_callback:e=>{toast('Google: '+esc(e.type||'ventana cerrada'),'red');res(null);}});
     gTC.requestAccessToken({prompt:''});});}
 async function gApi(url,opt={}){const t=await gToken(false);if(!t)throw new Error('sin sesión de Google');
@@ -1972,7 +1972,35 @@ async function net(path,body){const base=(S.settings.server||'').replace(/\/$/,'
 function showHome(view){homeOn=true;homeView=view||'menu';if(ui.open&&S.player)closeModal();$('#home').classList.remove('hidden');document.body.classList.add('home');joyReset();$('#hud').style.display='none';$('#hint').style.display='none';renderHome();}
 function hideHome(){homeOn=false;$('#home').classList.add('hidden');document.body.classList.remove('home');$('#hud').style.display='';$('#hint').style.display='';}
 function goFloor(){hideHome();if(!S.player){openCreator({kind:'player'});return;}if(!S.subjects.length)openWelcome();else toast('🛗 Piso '+(S.floor||'?')+' · '+esc(hospName()));}
-async function homeSignIn(){if(await gToken(true)){toast('✅ Sesión iniciada con Google');syncProfile();seedFromBundle();}}
+async function homeSignIn(){if(await gToken(true)){toast('✅ Sesión iniciada con Google');await cloudPull();syncProfile();seedFromBundle();}}
+// ☁️ partida guardada en Drive («Pase de Visita / partida.json»): la misma en cualquier navegador o equipo
+const CLOUD_NAME='partida.json';let cloudT=null,cloudBusy=false,cloudChecked=false,cloudReady=false;
+function cloudSoon(){if(!cloudReady||!gTok||Date.now()>=gExp||!S.account)return;clearTimeout(cloudT);cloudT=setTimeout(cloudPush,8000);}
+async function cloudFind(){const G=S.settings.gfold=S.settings.gfold||{subj:{}};
+  if(!G.root)G.root=await driveFolder('Pase de Visita');
+  const f=((await (await gApi(DQ(`name = '${CLOUD_NAME}' and '${G.root}' in parents and trashed = false`))).json()).files||[])[0];return f?f.id:null;}
+async function cloudPush(){if(!cloudReady||cloudBusy||!online)return;if(!(await gToken(false)))return;cloudBusy=true;
+  try{persist();const body=JSON.stringify(S);let id=S.settings.cloudId;
+    if(id){try{await gApi('https://www.googleapis.com/upload/drive/v3/files/'+id+'?uploadType=media',{method:'PATCH',headers:{'Content-Type':'application/json'},body});}catch(e){if(/Drive 404/.test(e.message))id=null;else throw e;}}
+    if(!id){id=await cloudFind();
+      if(id)await gApi('https://www.googleapis.com/upload/drive/v3/files/'+id+'?uploadType=media',{method:'PATCH',headers:{'Content-Type':'application/json'},body});
+      else{const fd=new FormData();fd.append('metadata',new Blob([JSON.stringify({name:CLOUD_NAME,mimeType:'application/json',parents:[S.settings.gfold.root]})],{type:'application/json'}));fd.append('file',new Blob([body],{type:'application/json'}));
+        id=(await (await gApi('https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart&fields=id',{method:'POST',body:fd})).json()).id;}
+      S.settings.cloudId=id;persist();}
+    S.settings.cloudAt=Date.now();persist();}
+  catch(e){console.warn('nube',e);}cloudBusy=false;}
+function applyState(d){const def=defaultState();S=Object.assign(def,d,{settings:Object.assign(def.settings,d.settings||{}),lab:d.lab||{samples:[]}});migrateWards();
+  for(const s of S.subjects)if(!s.exams){s.exams=s.examDate?[{id:uid(),name:'P1',date:s.examDate}]:[];delete s.examDate;}
+  if(S.player)S.player=normLook(S.player);if(S.player&&!S.pet)S.pet=JSON.parse(JSON.stringify(PET_DEF));
+  persist();invalidate();buildWorld();refreshCache();if(homeOn)renderHome();}
+async function cloudPull(){cloudChecked=true;try{const id=await cloudFind();
+    if(!id){S.settings.cloudId=null;cloudReady=true;await cloudPush();if(S.player)toast('☁️ Tu partida quedó guardada en tu Drive','gold');return;}
+    const d=JSON.parse(await driveFetch(id));if(!Array.isArray(d.subjects))return;
+    const mine=S.settings.cloudId===id,cloudNewer=(d.savedAt||0)>(S.savedAt||0);
+    if(!S.player||(mine&&cloudNewer)||(!mine&&confirm(`Encontré tu partida guardada en Drive (${d.player?.name||'sin nombre'} · ${d.subjects.length} materias · ${(d.cards||[]).length} tarjetas).\n\n¿Cargarla? (Aceptar = usar la de Drive · Cancelar = quedarte con la de este navegador y guardarla en Drive)`))){
+      const acct=S.account;applyState(d);S.account=acct||S.account;cloudReady=true;S.settings.cloudId=id;persist();toast('☁️ Partida cargada de tu Drive: '+esc(S.player?.name||''),'gold');}
+    else{S.settings.cloudId=id;cloudReady=true;await cloudPush();}}
+  catch(e){console.warn('nube',e);toast('⚠️ No pude revisar tu partida en Drive: '+esc(e.message),'red');}}
 function homeSignOut(){if(gTok&&window.google)try{google.accounts.oauth2.revoke(gTok,()=>{});}catch(e){}gTok=null;gExp=0;S.account=null;save();renderHome();toast('Sesión cerrada. Todo sigue guardado en este equipo.');}
 async function syncProfile(){try{await net('/api/profile',Object.assign(myEntry(),{classCode:S.settings.classCode||'',hospital:hospName(),friends:(S.friends||[]).map(f=>f.code)}));}catch(e){}}
 async function loadTop(tab){topTab=tab;topData=null;renderHome();
