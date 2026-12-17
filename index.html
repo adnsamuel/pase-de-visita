@@ -1361,7 +1361,7 @@ function openCreator(target){ctarget=target||{kind:'player'};let base;
 function setD(k,v){draft[k]=v;renderCreator();}
 function applyPreset(i){const n=draft.name;draft=normLook({...PRESETS[i].L,name:n});renderCreator();}
 function renderCreator(){
-  const sc=$('#modal .win')?.scrollTop||0;
+  const w0=ui.open&&$('#modal .win'),again=!!(w0&&w0.dataset.cre),sc=again?w0.scrollTop:0;
   const first=ctarget.kind==='player'&&!S.player;
   const sw=(arr,k)=>arr.map(c=>`<span class="sw ${draft[k]===c?'on':''}" style="background:${c}" onclick="setD('${k}','${c}')"></span>`).join('');
   const opt=(list,k)=>list.map(([v,lab])=>`<button class="b mini opt ${draft[k]===v?'on':''}" onclick='setD("${k}",${JSON.stringify(v)})'>${lab}</button>`).join('');
@@ -1397,7 +1397,8 @@ function renderCreator(){
    <div class=sec><h3>🏷️ Gafete</h3><div class=tip>Color de tu gafete y de la etiqueta con tu nombre: así te distinguen los demás MIP.</div><div class=row>${sw(TAGS,'tag')}</div></div>
   </div></div>
   <div class=row style="justify-content:flex-end">${first?'':'<button class=b onclick="closeModal()">Cancelar</button>'}<button class="b pri" onclick="finishCreator()">${first?'Entrar al hospital →':'Guardar'}</button></div></div>`);
-  const w=$('#modal .win');if(w)w.scrollTop=sc;
+  // al redibujar (cada clic en un color u opción) no repite la animación ni brinca el scroll
+  const w=$('#modal .win');if(w){w.dataset.cre='1';if(again){w.classList.add('noanim');w.scrollTop=sc;}}
 }
 function drawPreview(){const cv=$('#prev');if(!cv||!draft)return;const c=cv.getContext('2d');c.fillStyle='#e2e9ec';c.fillRect(0,0,104,52);c.fillStyle='#d2dce0';c.fillRect(0,46,104,6);
   const f=[1,0,2,0][Math.floor(tAnim*6)%4],L=normLook(draft);drawHD(c,1,1,0,f,L,{blink:(tAnim%3.3)<.12});drawHD(c,36,1,2,f,L);drawHD(c,71,1,1,f,L);}
@@ -1513,7 +1514,9 @@ const PROGRAMAS={
  'VII · Alimentos y salud::Enfermedades transmitidas por alimentos (ETA)|Peligros biológicos, químicos y físicos|Contaminación, crecimiento y supervivencia microbiana|Peligros por tipo de alimento|Tecnologías de control de alimentos|Manejo seguro de alimentos',
  'VIII · Contaminación física::Radiación ionizante|Radiación ultravioleta|Campos electromagnéticos|Ruido',
  'IX · Contaminación atmosférica::Composición atmosférica|Óxidos de carbono, nitrógeno y azufre|Partículas suspendidas y COV|Ozono y oxidantes fotoquímicos|Plomo|Legislación y control de la contaminación del aire']};
-function sylOf(s){const L=s&&PROGRAMAS[deacc(s.name).trim()];if(!L)return null;
+// nombres del plan 2025 que usan el mismo programa que su equivalente del 2018
+const PROG_ALIAS={'infectologia':'infectologia del adulto','practica clinica ii (medicina interna)':'practica clinica ii'};
+function sylOf(s){const k=s&&deacc(s.name).trim(),L=s&&(PROGRAMAS[k]||PROGRAMAS[PROG_ALIAS[k]]);if(!L)return null;
   return L.map((ln,ui)=>{const[n,it]=ln.split('::');return{n,items:it.split('|').map((x,ii)=>({id:ui+'-'+ii,name:x.trim()}))};});}
 const normT=n=>deacc(n).replace(/^p\d+\s*-\s*\d+\s*/,'').replace(/[^a-z0-9]+/g,' ').trim();
 function sylTopic(s,it){const k=normT(it.name);return s.topics.find(t=>t.syl===it.id)||s.topics.find(t=>!t.syl&&normT(t.name)===k)||null;}
@@ -1630,8 +1633,8 @@ const ACC={gastroenterologia:'gastroenterología',endocrinologia:'endocrinologí
 function niceName(raw){const low=raw.trim().toLowerCase();if(raw!==raw.toUpperCase())return raw.trim();
   const words=low.split(/\s+/).map((w,i)=>{const a=ACC[w]||w;if(/^(i|ii|iii|iv|v|vi)$/.test(w))return w.toUpperCase();if(i>0&&/^(del|de|la|el|y|en|los|las)$/.test(w))return a;return i===0?a[0].toUpperCase()+a.slice(1):a;});
   return words.join(' ');}
-// pisos del hospital = semestres (kárdex)
-const CURRICULUM={1:['ANATOMIA','BIOLOGIA CELULAR Y TISULAR','BIOQUIMICA'],
+// pisos del hospital = semestres. Cada jugador elige su plan de estudios (S.settings.plan: '2018' o '2025')
+const CURRICULUM_2018={1:['ANATOMIA','BIOLOGIA CELULAR Y TISULAR','BIOQUIMICA'],
  2:['MORFOLOGIA DEL SISTEMA NERVIOSO','FISIOLOGIA I','BIOLOGIA DEL DESARROLLO PRENATAL','BIOLOGIA MOLECULAR','INTRODUCCION A LA SALUD PUBLICA','BIOESTADISTICA'],
  3:['BACTERIOLOGIA Y VIROLOGIA','PROPEDEUTICA MEDICA Y SIMULACION','ETICA PROFESIONAL MEDICA','FISIOLOGIA II','INMUNOLOGIA','METODOLOGIA DE LA INVESTIGACION'],
  4:['FARMACOLOGIA','ANATOMIA PATOLOGICA','TALLER IMAGENOLOGIA','NOSOLOGIA-FISIOPATOLOGIA','PARASITOLOGIA Y MICOLOGIA','EPIDEMIOLOGIA'],
@@ -1641,11 +1644,28 @@ const CURRICULUM={1:['ANATOMIA','BIOLOGIA CELULAR Y TISULAR','BIOQUIMICA'],
  8:['ORTOPEDIA','REHABILITACION','REUMATOLOGIA','MEDICINA COMUNITARIA','PRACTICA CLINICA IV','MEDICINA BASADA EN EVIDENCIAS','BIOETICA','NUTRICION Y ORIENTACION ALIMENTARIA'],
  9:['GINECOLOGIA','OBSTETRICIA','HEMATOLOGIA','ONCOLOGIA','HISTORIA DE LA MEDICINA','GERIATRIA','PRACTICA CLINICA V','SEMINARIO DE INTEGRACION III'],
  10:['PEDIATRIA','INFECTOLOGIA PEDIATRICA','GENETICA MEDICA','TALLER DE PRESCRIPCION MEDICA','SALUD MENTAL FAMILIAR','MEDICINA LEGAL','PRACTICA CLINICA VI','OPTATIVA PROFESIONALIZANTE II','TALLER DE NEONATOLOGIA']};
-function guessFloor(){let best=0,bn=0;for(const k in CURRICULUM){const n=CURRICULUM[k].filter(m=>S.subjects.some(s=>deacc(s.name).startsWith(deacc(niceName(m)).slice(0,10)))).length;if(n>bn){bn=n;best=+k;}}return best||null;}
-function loadSemester(n){if(!CURRICULUM[n])return;sfx('elev');S.floor=n;bulkSubjects(CURRICULUM[n].join('\n'));save();closeModal();toast('🛗 Bienvenido(a) al piso '+n+': se abrieron los servicios de tu semestre','gold');}
-function floorPicker(){return `<div class=row style="flex-wrap:wrap">${Object.keys(CURRICULUM).map(k=>`<button class="b mini pri" onclick="loadSemester(${k})" title="${esc(CURRICULUM[k].map(niceName).join(' · '))}">Piso ${k}</button>`).join('')}</div>`;}
+const CURRICULUM_2025={1:['Anatomía I','Biología celular y tisular','Bioquímica','Integración básico clínica'],
+ 2:['Anatomía II','Biología del desarrollo prenatal','Biología molecular','Fisiología I','Bioestadística','Historia de la medicina'],
+ 3:['Bacteriología y virología','Inmunología','Fisiología II','Propedéutica médica y simulación','Introducción a la salud pública','Metodología de la investigación'],
+ 4:['Parasitología y micología','Farmacología','Nosología-fisiopatología','Anatomía patológica','Investigación epidemiológica','Psicología clínica','Imagenología'],
+ 5:['Neumología','Cardiología','Dermatología','Inmunología clínica y alergias','Nefrología','Medicina preventiva','Medicina laboral','Práctica clínica I (Medicina interna)','Seminario de integración I'],
+ 6:['Gastroenterología','Endocrinología','Infectología','Psiquiatría','Neurología','Ética profesional médica','Práctica clínica II (Medicina interna)','Seminario de investigación'],
+ 7:['Taller de soporte vital y técnicas quirúrgicas','Cirugía general','Otorrinolaringología','Oftalmología','Urología','Patología clínica','Nutrición clínica','Práctica clínica III (Cirugía)','Seminario de integración II'],
+ 8:['Ortopedia y traumatología','Rehabilitación','Reumatología','Medicina basada en evidencias','Urgencias médico quirúrgicas','Medicina comunitaria y salud ambiental','Bioética','Práctica clínica IV (Cirugía)','Optativa profesionalizante I'],
+ 9:['Hematología','Oncología','Geriatría','Ginecología','Obstetricia','Práctica clínica V (Medicina interna y Ginecología y Obstetricia)','Taller de prescripción médica','Innovación en medicina'],
+ 10:['Pediatría','Patología pediátrica','Infectología pediátrica','Genética médica','Salud mental familiar','Medicina legal','Práctica clínica VI (Pediatría)','Seminario de integración III','Optativa profesionalizante II']};
+const CURRICULA={'2018':CURRICULUM_2018,'2025':CURRICULUM_2025};
+// si aún no eligió plan pero ya tiene materias (partidas de antes), deduce el plan que mejor coincide
+function curPlan(){if(!CURRICULA[S.settings.plan]&&S.subjects&&S.subjects.length){const a=guessPlanFloor('2018'),b=guessPlanFloor('2025');if(a[1]||b[1])S.settings.plan=b[1]>a[1]?'2025':'2018';}return CURRICULA[S.settings.plan]?S.settings.plan:null;}
+const CUR=()=>CURRICULA[curPlan()||'2018'];
+function guessPlanFloor(P){let best=0,bn=0;const C=CURRICULA[P];for(const k in C){const n=C[k].filter(m=>S.subjects.some(s=>deacc(s.name).startsWith(deacc(niceName(m)).slice(0,10)))).length;if(n>bn){bn=n;best=+k;}}return[best||null,bn];}
+function guessFloor(){return curPlan()?guessPlanFloor(curPlan())[0]:null;}
+function loadSemester(n){if(!curPlan()){toast('Primero elige tu plan de estudios');return;}const C=CUR();if(!C[n])return;sfx('elev');S.floor=n;bulkSubjects(C[n].join('\n'));save();closeModal();toast('🛗 Bienvenido(a) al piso '+n+' (plan '+curPlan()+'): se abrieron los servicios de tu semestre','gold');}
+function setPlan(p){if(!CURRICULA[p])return;S.settings.plan=p;persist();if(typeof syncProfile==='function')syncProfile();const el=$('#fpick');if(el)el.outerHTML=floorPicker();}
+function planPicker(){const p=curPlan();return `<div class=row style="flex-wrap:wrap;align-items:center"><b>📚 Plan de estudios</b>${['2018','2025'].map(k=>`<button class="b mini opt ${p===k?'on':''}" onclick="setPlan('${k}')">Plan ${k}</button>`).join('')}</div>`;}
+function floorPicker(){const p=curPlan(),C=CUR();return `<div id=fpick>${planPicker()}${p?`<div class=row style="flex-wrap:wrap">${Object.keys(C).map(k=>`<button class="b mini pri" onclick="loadSemester(${k})" title="${esc(C[k].map(niceName).join(' · '))}">Piso ${k}</button>`).join('')}</div>`:`<div class=tip>Elige primero si vas en el plan 2018 o en el 2025: cambian las materias de cada semestre.</div>`}</div>`;}
 function openElevator(){if(!S.floor)S.floor=guessFloor();sfx('ding');
-  modal(`<div class=win><h2>🛗 Elevador · Piso ${S.floor||'?'}</h2><p>Cada piso del hospital es un semestre.</p>
+  modal(`<div class=win><h2>🛗 Elevador · Piso ${S.floor||'?'}</h2><p>Cada piso del hospital es un semestre${curPlan()?' · plan '+curPlan():''}.</p>
    ${S.subjects.length?`<div class=tip>🔒 Cambiar de piso solo estará disponible en el <b>modo en línea</b> (Gran Hospital), para no mezclar tus servicios.</div>`:`<p>Elige tu semestre y se abren solos sus servicios:</p>${floorPicker()}`}
    <div class=row style="justify-content:flex-end"><button class=b data-focus onclick="closeModal()">Cerrar</button></div></div>`);}
 function openBulkSubjects(back){
@@ -2151,7 +2171,7 @@ function openReception(){
    <div class=row><b>Acceso a Drive</b><button class="b mini opt ${S.settings.gFull?'':'on'}" onclick="S.settings.gFull=false;gTok=null;save();openReception()">📁 Solo lo que sube el juego</button><button class="b mini opt ${S.settings.gFull?'on':''}" onclick="S.settings.gFull=true;gTok=null;save();openReception()">🗂️ Todo mi Drive (pruebas)</button></div>
    ${S.settings.gFull?`<div class=row><b>Apuntes base</b><button class="b mini" onclick="exportBundle()" title="Junta los .md de «📘 Apuntes por tema» de todas tus materias en apuntes.json para publicarlo con el juego">📦 Exportar apuntes.json</button></div>`:''}
    <div class=tip>"Solo lo que sube el juego" es el modo para todos los usuarios: el juego solo ve y edita los .md que tú subes con 📤. "Todo mi Drive" deja vincular los .md que ya tienes en Drive, pero Google solo lo permite a cuentas de prueba (máx. 100) mientras la app no pase su auditoría.</div>
-   <div class=row><b>Zoom</b><button class="b mini" onclick="setZoom(ZOOM-2)">−</button><span>×${ZOOM/2}</span><button class="b mini" onclick="setZoom(ZOOM+2);openReception()">+</button></div>
+   <div class=row><b>Zoom</b><button class="b mini" onclick="setZoom(ZOOM-2);openReception()">−</button><span>×${ZOOM/2}</span><button class="b mini" onclick="setZoom(ZOOM+2);openReception()">+</button></div>
    <div class=row><b>Materias</b><button class="b mini yel" onclick="openBulkSubjects('openReception()')">🏥 Abrir varias materias a la vez</button><span class=muted>${S.subjects.length}/${NW} servicios ocupados</span></div>
    ${freeWards().length&&!S.subjects.some(x=>x.name==='Cardiología')?`<div class=row><button class="b mini" onclick="loadSample();closeModal()">Cargar materia de ejemplo (Cardiología)</button></div>`:''}
    <h3>¿Cómo funciona?</h3>
@@ -2175,9 +2195,10 @@ function openArchive(){
    <div class=row style="justify-content:flex-end"><button class=b onclick="closeModal()">Cerrar</button></div></div>`);
 }
 function exportData(){persist();const blob=new Blob([JSON.stringify(S,null,1)],{type:'application/json'});const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='pase-de-visita-respaldo-'+todayKey()+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000);toast('💾 Respaldo exportado');}
-function importData(inp){const f=inp.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{try{const d=JSON.parse(r.result);if(!Array.isArray(d.subjects)||!Array.isArray(d.cards))throw new Error('formato inválido');
+function importData(inp){const f=inp.files[0];inp.value='';if(!f)return;const r=new FileReader();r.onload=()=>{try{const d=JSON.parse(r.result);if(!Array.isArray(d.subjects)||!Array.isArray(d.cards))throw new Error('formato inválido');
   if(!confirm(`Esto reemplaza tus datos actuales por el respaldo (${d.subjects.length} materias, ${d.cards.length} tarjetas). ¿Continuar?`))return;
-  const def=defaultState();S=Object.assign(def,d,{settings:Object.assign(def.settings,d.settings||{}),lab:d.lab||{samples:[]}});migrateWards();for(const s of S.subjects)if(!s.exams){s.exams=s.examDate?[{id:uid(),name:'P1',date:s.examDate}]:[];delete s.examDate;}if(S.player)S.player=normLook(S.player);if(S.player&&!S.pet)S.pet=JSON.parse(JSON.stringify(PET_DEF));
+  // applyState migra, guarda y reconstruye el hospital (antes las materias importadas no salían hasta recargar)
+  const acct=S.account;applyState(d);S.account=acct||S.account;
   save();persist();closeModal();toast('✅ Respaldo importado');if(!S.player)openCreator({kind:'player'});}catch(e){toast('⚠️ No pude leer el archivo: '+esc(e.message),'red');}};r.readAsText(f);}
 function resetAll(){if(!confirm('¿Borrar TODO (personaje, materias, tarjetas y progreso)? No se puede deshacer.'))return;if(!confirm('¿Seguro? Última oportunidad.'))return;
   localStorage.removeItem(KEY);S=defaultState();save();$('#modal').className='hidden';ui.open=false;guide=null;openCreator({kind:'player'});}
@@ -2371,7 +2392,7 @@ let homeOn=false,homeView='menu',topTab='global',topData=null;
 const hospName=()=>S.settings.hospital||'Hospital Pase de Visita';
 const friendCode=()=>'MIP-'+(hash(S.account?.sub||S.deviceId)%2176782336).toString(36).toUpperCase().padStart(6,'0');
 const weekReviews=()=>{let n=0;for(let i=0;i<7;i++)n+=dayCount(todayKey(new Date(Date.now()-i*DAY)));return n;};
-function myEntry(){return{code:friendCode(),name:S.player?.name||S.account?.name||'Tú',xp:S.xp,week:weekReviews(),streak:streak(),rank:RANKS[rankOf(S.xp)][0],floor:S.floor||null,me:true};}
+function myEntry(){return{code:friendCode(),name:S.player?.name||S.account?.name||'Tú',xp:S.xp,week:weekReviews(),streak:streak(),rank:RANKS[rankOf(S.xp)][0],floor:S.floor||null,plan:curPlan(),me:true};}
 // servidor (cuando exista): GET /api/top?scope=…  ·  POST /api/profile  ·  POST /api/friends
 async function net(path,body){const base=(S.settings.server||'').replace(/\/$/,'');if(!base)throw new Error('sin servidor');if(!online)throw new Error('sin internet');
   const r=await fetch(base+path,{method:body?'POST':'GET',headers:Object.assign({'Content-Type':'application/json'},gTok?{Authorization:'Bearer '+gTok}:{}),body:body?JSON.stringify(body):undefined});
@@ -2462,7 +2483,9 @@ function renderHome(){
      <div class=tip>Así se ve en el letrero del hospital al atardecer. Ej. «Hospital Civil», «Torre Médica San Lucas».</div>
      <h3>Código de tu salón</h3><input id=hClass maxlength=24 value="${esc(S.settings.classCode||'')}" placeholder="Ej. MED-6A-2027" oninput="S.settings.classCode=this.value.trim().toUpperCase();save()">
      <div class=tip>Todo tu grupo pone el mismo código y aparecen juntos en el «Top del salón».</div>
-     <h3>Piso (semestre)</h3><div class=muted>${S.floor?'Estás en el piso '+S.floor:'Aún no eliges piso'} · se cambia en el elevador del lobby.</div>${back}`;}
+     <h3>Piso (semestre)</h3><div class=muted>${S.floor?'Estás en el piso '+S.floor:'Aún no eliges piso'} · se cambia en el elevador del lobby.</div>
+     <h3>Plan de estudios</h3><div class=row style="flex-wrap:wrap">${['2018','2025'].map(k=>`<button class="b mini opt ${curPlan()===k?'on':''}" onclick="S.settings.plan='${k}';persist();syncProfile();renderHome()">Plan ${k}</button>`).join('')}</div>
+     <div class=tip>Define qué materias trae cada piso al abrirlo. Tus servicios ya abiertos no cambian.</div>${back}`;}
   ui2.innerHTML=h;const f=ui2.querySelector('[data-focus]');if(f&&homeView!=='menu')setTimeout(()=>f.focus(),20);}
 // dibujo (resolución baja, escalada en pixel art)
 let homeSc=3;
