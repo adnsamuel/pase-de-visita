@@ -1098,7 +1098,9 @@ function update(dt){
   P.moving=!!(dx||dy);
   if(P.moving){const l=Math.hypot(dx,dy),mag=Math.min(1,l),sp=(keys.shift||joy.run?1.7:1)*72,vx=dx/l*sp*mag*dt,vy=dy/l*sp*mag*dt;
     if(!blocked(P.x+vx,P.y))P.x+=vx;if(!blocked(P.x,P.y+vy))P.y+=vy;
-    P.dir=dx&&Math.abs(dx)>=Math.abs(dy)?(dx<0?2:3):(dy<0?1:0);P.anim+=dt*8*Math.max(.5,mag);}else P.anim=0;
+    P.dir=dx&&Math.abs(dx)>=Math.abs(dy)?(dx<0?2:3):(dy<0?1:0);const fr0=Math.floor(P.anim);P.anim+=dt*8*Math.max(.5,mag);
+    if(Math.floor(P.anim)!==fr0&&Math.floor(P.anim)%2===1)sfx('step');}else P.anim=0;
+  {const dr=objs.find(o=>o.type==='door'&&!o.solid&&P.x>o.x&&P.x<o.x+o.w&&P.y>o.y-6&&P.y<o.y+o.h+6)||null;if(dr&&dr!==P.door)sfx('door');P.door=dr;}
   near=findNear();
   if(guide){
     guide.t-=dt;if(guide.t<=0){guide.t=.25;guide.path=bfs(Math.floor(P.x/T),Math.floor((P.y-3)/T),Math.floor(guide.x/T),Math.floor(guide.y/T));}
@@ -1262,17 +1264,58 @@ function updateHud(){
 }
 
 // ---------- sonido "blablá"
-let actx=null;
-function blip(pitch){if(S.settings.sound===false)return;try{actx=actx||new(window.AudioContext||window.webkitAudioContext)();
+let actx=null,audioOK=false;
+// el audio solo arranca tras el primer gesto del usuario (política de los navegadores)
+function audioCtx(){if(!audioOK)return null;const AC=window.AudioContext||window.webkitAudioContext;if(!AC)return null;
+  try{actx=actx||new AC();if(actx.state==='suspended')actx.resume();return actx;}catch(e){return null;}}
+['pointerdown','keydown','touchstart'].forEach(ev=>addEventListener(ev,()=>{audioOK=true;if(actx&&actx.state==='suspended')try{actx.resume();}catch(e){}},{capture:true,passive:true}));
+// ---------- efectos de sonido sintetizados (sin archivos). Silencio guardado en S.settings.sfx
+function tone(a,f0,f1,dur,type,vol,t0){const os=a.createOscillator(),gn=a.createGain(),t=a.currentTime+(t0||0);os.type=type||'square';
+  os.frequency.setValueAtTime(f0,t);if(f1&&f1!==f0)os.frequency.exponentialRampToValueAtTime(f1,t+dur);
+  gn.gain.setValueAtTime(0.0001,t);gn.gain.linearRampToValueAtTime(vol,t+0.008);gn.gain.exponentialRampToValueAtTime(0.0001,t+dur);
+  os.connect(gn).connect(a.destination);os.start(t);os.stop(t+dur+0.02);}
+function noise(a,dur,vol,freq,t0){const n=Math.max(1,Math.floor(a.sampleRate*dur)),b=a.createBuffer(1,n,a.sampleRate),d=b.getChannelData(0);for(let i=0;i<n;i++)d[i]=(Math.random()*2-1)*(1-i/n);
+  const s=a.createBufferSource(),fl=a.createBiquadFilter(),gn=a.createGain(),t=a.currentTime+(t0||0);s.buffer=b;fl.type='lowpass';fl.frequency.value=freq||900;gn.gain.value=vol;
+  s.connect(fl).connect(gn).connect(a.destination);s.start(t);}
+function sfx(k){if(S.settings&&S.settings.sfx===false)return;const a=audioCtx();if(!a)return;try{
+  switch(k){
+    case'step':noise(a,0.045,0.05,500+Math.random()*200);break;
+    case'door':noise(a,0.12,0.06,700);tone(a,180,120,0.12,'triangle',0.04);break;
+    case'ok':tone(a,660,null,0.07,'square',0.03);tone(a,990,null,0.1,'square',0.03,0.07);break;
+    case'bad':tone(a,220,150,0.18,'square',0.03);break;
+    case'alta':[523,659,784,1047].forEach((f,i)=>tone(a,f,null,i===3?0.3:0.1,'square',0.03,i*0.1));break;
+    case'elev':tone(a,300,600,0.35,'triangle',0.04);tone(a,1175,null,0.25,'sine',0.04,0.4);tone(a,880,null,0.35,'sine',0.04,0.6);break;
+    case'ding':tone(a,1175,null,0.2,'sine',0.035);tone(a,880,null,0.3,'sine',0.035,0.18);break;
+    case'open':tone(a,440,660,0.06,'square',0.022);break;
+    case'close':tone(a,560,360,0.06,'square',0.02);break;}}catch(e){}}
+// ---------- música de fondo chiptune procedural (S.settings.music on/off, S.settings.musicVol 0–1). Se calla en una sesión de estudio
+const MUS={bus:null,next:0,step:0,bpm:76,
+  prog:[[57,60,64],[53,57,60],[48,52,55],[55,59,62]],// Am F C G
+  mel:[0,2,1,2,0,1,2,1, 2,1,0,1,2,0,1,-1]};
+function musicOn(){return S.settings&&S.settings.music!==false&&!sess&&!document.hidden;}
+function musicTick(){const a=musicOn()?audioCtx():actx;if(!a||!audioOK)return;try{
+  if(!MUS.bus){MUS.bus=a.createGain();MUS.bus.gain.value=0;MUS.bus.connect(a.destination);}
+  const vol=musicOn()?0.12*clamp(S.settings.musicVol==null?0.35:+S.settings.musicVol,0,1):0;
+  MUS.bus.gain.setTargetAtTime(vol,a.currentTime,0.4);
+  if(vol<=0){MUS.next=0;return;}
+  const sp=60/MUS.bpm/2;if(MUS.next<a.currentTime)MUS.next=a.currentTime+0.1;
+  while(MUS.next<a.currentTime+0.6){const s=MUS.step%64,ch=MUS.prog[Math.floor(s/16)],t=MUS.next,hz=m=>440*Math.pow(2,(m-69)/12);
+    const n=(f,d,ty,v)=>{const o=a.createOscillator(),g=a.createGain();o.type=ty;o.frequency.value=f;g.gain.setValueAtTime(0.0001,t);g.gain.linearRampToValueAtTime(v,t+0.02);g.gain.exponentialRampToValueAtTime(0.0001,t+d);o.connect(g).connect(MUS.bus);o.start(t);o.stop(t+d+0.05);};
+    if(s%4===0)n(hz(ch[0]-12),sp*3.6,'triangle',0.5);// bajo
+    if(s%2===0)n(hz(ch[(s/2)%3]+12),sp*1.6,'sine',0.18);// arpegio suave
+    const mi=MUS.mel[s%16];if(s%16%2===0&&mi>=0&&Math.floor(s/16)%2===1)n(hz(ch[mi]+12),sp*1.9,'square',0.07);// melodía cada 2 compases
+    MUS.step++;MUS.next+=sp;}}catch(e){}}
+setInterval(musicTick,200);
+function blip(pitch){if(S.settings.sound===false)return;try{const actx=audioCtx();if(!actx)return;
   const os=actx.createOscillator(),gn=actx.createGain();os.type='square';os.frequency.value=pitch*(0.85+Math.random()*0.3);
   gn.gain.setValueAtTime(0.035,actx.currentTime);gn.gain.exponentialRampToValueAtTime(0.0005,actx.currentTime+0.07);
   os.connect(gn).connect(actx.destination);os.start();os.stop(actx.currentTime+0.08);}catch(e){}}
 
 // ---------- modales
-function modal(html,cls){const m=$('#modal');m.className=cls||'';m.innerHTML=html;ui.open=true;for(const k in keys)keys[k]=false;joyReset();document.body.classList.add('mopen');
+function modal(html,cls){if(!ui.open)sfx('open');const m=$('#modal');m.className=cls||'';m.innerHTML=html;ui.open=true;for(const k in keys)keys[k]=false;joyReset();document.body.classList.add('mopen');
   const h=m.querySelector('.win>h2');if(h&&(S.player||homeOn)){const x=document.createElement('button');x.className='x';x.title='Cerrar (Esc)';x.textContent='✕';x.onclick=closeModal;h.appendChild(x);}
   const f=m.querySelector('[data-focus]');if(f&&!matchMedia('(pointer:coarse)').matches)setTimeout(()=>f.focus(),20);} // en celular no abre el teclado solo
-function closeModal(){if(!S.player&&!homeOn)return;const m=$('#modal');m.className='hidden';m.innerHTML='';ui.open=false;sess=null;draft=null;dlg=null;mapOpen=false;document.body.classList.remove('mopen');}
+function closeModal(){if(!S.player&&!homeOn)return;if(ui.open)sfx('close');const m=$('#modal');m.className='hidden';m.innerHTML='';ui.open=false;sess=null;draft=null;dlg=null;mapOpen=false;document.body.classList.remove('mopen');}
 
 // ---------- diálogos con retrato animado
 let dlg=null;
@@ -1599,9 +1642,9 @@ const CURRICULUM={1:['ANATOMIA','BIOLOGIA CELULAR Y TISULAR','BIOQUIMICA'],
  9:['GINECOLOGIA','OBSTETRICIA','HEMATOLOGIA','ONCOLOGIA','HISTORIA DE LA MEDICINA','GERIATRIA','PRACTICA CLINICA V','SEMINARIO DE INTEGRACION III'],
  10:['PEDIATRIA','INFECTOLOGIA PEDIATRICA','GENETICA MEDICA','TALLER DE PRESCRIPCION MEDICA','SALUD MENTAL FAMILIAR','MEDICINA LEGAL','PRACTICA CLINICA VI','OPTATIVA PROFESIONALIZANTE II','TALLER DE NEONATOLOGIA']};
 function guessFloor(){let best=0,bn=0;for(const k in CURRICULUM){const n=CURRICULUM[k].filter(m=>S.subjects.some(s=>deacc(s.name).startsWith(deacc(niceName(m)).slice(0,10)))).length;if(n>bn){bn=n;best=+k;}}return best||null;}
-function loadSemester(n){if(!CURRICULUM[n])return;S.floor=n;bulkSubjects(CURRICULUM[n].join('\n'));save();closeModal();toast('🛗 Bienvenido(a) al piso '+n+': se abrieron los servicios de tu semestre','gold');}
+function loadSemester(n){if(!CURRICULUM[n])return;sfx('elev');S.floor=n;bulkSubjects(CURRICULUM[n].join('\n'));save();closeModal();toast('🛗 Bienvenido(a) al piso '+n+': se abrieron los servicios de tu semestre','gold');}
 function floorPicker(){return `<div class=row style="flex-wrap:wrap">${Object.keys(CURRICULUM).map(k=>`<button class="b mini pri" onclick="loadSemester(${k})" title="${esc(CURRICULUM[k].map(niceName).join(' · '))}">Piso ${k}</button>`).join('')}</div>`;}
-function openElevator(){if(!S.floor)S.floor=guessFloor();
+function openElevator(){if(!S.floor)S.floor=guessFloor();sfx('ding');
   modal(`<div class=win><h2>🛗 Elevador · Piso ${S.floor||'?'}</h2><p>Cada piso del hospital es un semestre.</p>
    ${S.subjects.length?`<div class=tip>🔒 Cambiar de piso solo estará disponible en el <b>modo en línea</b> (Gran Hospital), para no mezclar tus servicios.</div>`:`<p>Elige tu semestre y se abren solos sus servicios:</p>${floorPicker()}`}
    <div class=row style="justify-content:flex-end"><button class=b data-focus onclick="closeModal()">Cerrar</button></div></div>`);}
@@ -2096,10 +2139,12 @@ function openTriage(){
 }
 // --- recepción
 function openReception(){
+  const w0=ui.open&&$('#modal .win'),recKeep=w0&&w0.dataset.rec?w0.scrollTop:null;
   modal(`<div class=win><h2>🛎️ Recepción</h2>
    <div class=row><b>Nuevas por día</b><input type=number min=1 max=300 value="${S.settings.newPerDay}" onchange="S.settings.newPerDay=clamp(+this.value||25,1,300);save()"></div><div class=tip>Cuántas tarjetas nunca vistas entran al día. Más = avanzas rápido, pero mañana tendrás más repasos.</div>
    <div class=row><b>Meta diaria</b><input type=number min=5 max=1000 value="${S.settings.dailyGoal}" onchange="S.settings.dailyGoal=clamp(+this.value||50,5,1000);save()"> <span class=muted>repasos</span></div>
-   <div class=row><b>Sonido</b><button class="b mini opt ${S.settings.sound!==false?'on':''}" onclick="S.settings.sound=!(S.settings.sound!==false);save();openReception()">Voces "blablá": ${S.settings.sound!==false?'sí':'no'}</button></div>
+   <div class=row><b>Sonido</b><button class="b mini opt ${S.settings.sound!==false?'on':''}" onclick="S.settings.sound=!(S.settings.sound!==false);save();openReception()">Voces "blablá": ${S.settings.sound!==false?'sí':'no'}</button><button class="b mini opt ${S.settings.sfx!==false?'on':''}" title="Pasos, puertas, tarjetas, elevador y menús" onclick="S.settings.sfx=!(S.settings.sfx!==false);persist();openReception();sfx('ok')">${S.settings.sfx!==false?'🔊':'🔇'} Efectos: ${S.settings.sfx!==false?'sí':'no'}</button></div>
+   <div class=row><b>Música</b><button class="b mini opt ${S.settings.music!==false?'on':''}" title="Música chiptune tranquila; se calla mientras estudias tarjetas" onclick="S.settings.music=!(S.settings.music!==false);persist();openReception()">${S.settings.music!==false?'🎵':'🔇'} Música: ${S.settings.music!==false?'sí':'no'}</button><input type=range min=0 max=100 step=5 style="flex:1;max-width:160px" title="Volumen de la música" value="${Math.round(100*(S.settings.musicVol==null?0.35:S.settings.musicVol))}" oninput="S.settings.musicVol=this.value/100" onchange="persist()"><span class=muted>volumen</span></div>
    <div class=row><b>Google Drive</b><input id=gcid style="flex:1" placeholder="ID de cliente OAuth (…apps.googleusercontent.com)" value="${esc(S.settings.gcid||'')}" onchange="S.settings.gcid=this.value.trim();gTok=null;save()">
     <button class="b mini pri" onclick="driveSyncAll(true)">☁️ Conectar y subir${allPend()?` (${allPend()})`:''}</button></div>
    <div class=tip>Para el 🎓 Modo clase: tus anotaciones se guardan aquí sin internet y se agregan al final del .md de Drive al conectarte. Abre el juego desde http://localhost:8765 (Google no permite conectar desde un archivo abierto con doble clic).</div>
@@ -2116,6 +2161,8 @@ function openReception(){
    <li>Tu <b>estudiante</b> anda en sus cosas por el lobby; con Q lo llamas y viene hasta ti. Lleva tus repasos al laboratorio y te dice qué tema va más flojo.</li></ul>
    <h3>Controles</h3><p>WASD / flechas · Shift correr · E interactuar · Q llamar a tu estudiante · M mapa · +/− zoom · Esc cerrar.<br>Estudiando: Espacio muestra la respuesta; 1-2-3-4 califica (Espacio = Bien).</p>
    <div class=row style="justify-content:flex-end"><button class=b data-focus onclick="closeModal()">Cerrar</button></div></div>`);
+  // al redibujar Recepción (botones de sonido, etc.) conserva el scroll para que no brinque
+  const w1=$('#modal .win');if(w1){w1.dataset.rec='1';if(recKeep!=null){w1.classList.add('noanim');w1.scrollTop=recKeep;}}
 }
 // --- archivo
 function openArchive(){
@@ -2232,7 +2279,8 @@ function fmtIvl(c){if(c.state==='learning'){const m=Math.max(1,Math.round((c.due
 function rate(gr){
   if(!sess||!sess.shown||sess.finished)return;
   const c=sess.cur,wasNew=c.state==='new',k=todayKey();
-  schedule(c,gr,Date.now());
+  const g0=cache.subj&&cache.subj.get(c.subjectId);const ps0=g0?pstate(g0.grade):null;
+  schedule(c,gr,Date.now());sfx(gr>1?'ok':'bad');
   sess.done++;if(gr>1)sess.ok++;
   const before=dayCount(k);S.days[k]=before+1;
   if(wasNew){S.newDays[k]=(S.newDays[k]||0)+1;if(!S.newSubj||S.newSubj.d!==k)S.newSubj={d:k,n:{}};S.newSubj.n[c.subjectId]=(S.newSubj.n[c.subjectId]||0)+1;}
@@ -2242,7 +2290,9 @@ function rate(gr){
   sess.msg=pick(REACT[gr]);sess.msgT=3.5;
   if(before<S.settings.dailyGoal&&before+1>=S.settings.dailyGoal){toast('🎯 ¡Meta del día cumplida! +50 XP','gold');S.xp+=50;sess.xp+=50;}
   const r=rankOf(S.xp);if(r>sess.rank0){toast('🎖️ ¡Ascenso! Ahora eres '+RANKS[r][0],'gold');sess.rank0=r;}
-  save();refreshCache();nextCard();
+  save();refreshCache();
+  {const g1=cache.subj&&cache.subj.get(c.subjectId);if(ps0!=null&&g1&&pstate(g1.grade)===4&&ps0<4){sfx('alta');toast('🏆 ¡Tu paciente índice está listo para ALTA!','gold');}}
+  nextCard();
 }
 function sevLabel(v){return v>.75?'🔴 Grave':v>.5?'🟠 Delicado':v>.25?'🟡 Mejorando':'🟢 Estable';}
 function renderStudy(){
