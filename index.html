@@ -1258,7 +1258,7 @@ function openSubjectPanel(w){
    <div class=row><b>Adscrito</b><span>${esc(doc.name)}</span><button class="b mini" onclick="openCreator({kind:'doctor',ward:${w}})">👩‍⚕️ Personalizar</button></div><div class=tip>Ponle el nombre y la apariencia de tu doctor real para que se sienta como tu clase.</div>
    <div class=row><b>Apuntes</b><button class="b mini yel" onclick="openNotes({sid:'${s.id}'})">📝 Apuntes generales de la materia</button><span class=muted>${s.notes?Math.ceil(s.notes.length/1000)+'k caracteres':'vacío'}</span></div>
    <div class=tip>Para lo que no es de un solo tema (temario, criterios de evaluación, lo que dijo el doctor del examen). Cada tema tiene además sus propios apuntes (botón 📝 en su renglón; el punto • indica notas al margen pendientes).</div>
-   <div class=row><b>Apuntes .md</b><label class="b mini yel" style="cursor:pointer">📤 Subir .md (uno o varios)<input type=file multiple accept=".md,.markdown,.txt,text/markdown,text/plain" style="display:none" onchange="uploadMany('${s.id}',this)"></label>
+   <div class=row><b>Apuntes .md</b><label class="b mini yel" style="cursor:pointer">📤 Subir .md (uno o varios)<input type=file multiple accept=".md,.markdown,.txt,text/markdown,text/plain" style="display:none" onchange="uploadMany('${s.id}',this)"></label><button class="b mini" onclick="driveImportTopics('${s.id}')" title="Copia todos los .md de la carpeta «📘 Apuntes por tema» de esta materia (necesita 🗂️ Todo mi Drive)">📥 Traer de mi Drive</button>
     <span class=muted>${s.topics.filter(t=>t.upPend).length?'⏳ '+s.topics.filter(t=>t.upPend).length+' por subir':''}</span></div>
    <div class=tip>Cada archivo se vuelve un paciente (tema) con el nombre del archivo, o se une al tema que ya se llame igual. Se suben a tu Drive en «Pase de Visita / ${esc(s.name)}» y desde 🎓 Modo clase los anotas.</div>
    <div class=row><b>Tarjetas</b><label class="b mini pri" style="cursor:pointer" title="Archivo de texto con '## Tema' y debajo 'pregunta :: respuesta', una por renglón">🃏 Importar tarjetas de la materia<input type=file multiple accept=".txt,.md,.markdown,text/plain,text/markdown" style="display:none" onchange="importCardsFile('${s.id}',this)"></label>
@@ -1586,7 +1586,23 @@ function queueUpload(o,f){o.upPend={name:/\.md$/i.test(f.name)?f.name:f.name+'.m
 async function uploadOne(inp){const fs=await readFiles(inp.files);inp.value='';if(!fs.length)return;const{o}=noteTarget(noteCtx);
   queueUpload(o,fs[0]);save();toast(online?'📤 Subiendo «'+esc(fs[0].name)+'» a tu Drive…':'📥 Guardado aquí: se sube a tu Drive al reconectar');renderClass();driveSyncAll(true);}
 // varios archivos en la estación de enfermería: cada .md se vuelve (o se une a) un tema
-async function uploadMany(sid,inp){const s=subjById(sid);const fs=await readFiles(inp.files);inp.value='';if(!s||!fs.length)return;let nw=0;
+async function uploadMany(sid,inp){const fs=await readFiles(inp.files);inp.value='';addMdFiles(sid,fs);}
+// trae de Drive todos los .md de la carpeta «📘 Apuntes por tema» de la materia y los copia a «Pase de Visita / materia»
+async function driveImportTopics(sid){const s=subjById(sid);if(!s)return;
+  if(!S.settings.gFull){toast('Activa 🗂️ Todo mi Drive en 🛎️ Recepción para leer tus carpetas de Drive','red');return;}
+  try{if(!(await gToken(true)))return;toast('🔎 Buscando tus apuntes en Drive…');
+    const fo=(await (await gApi(DQ("name = '📘 Apuntes por tema' and mimeType = 'application/vnd.google-apps.folder' and trashed = false"))).json()).files||[];
+    const cands=[];for(const f of fo){const pid=(f.parents||[])[0];let pn='';
+      if(pid)try{pn=(await (await gApi('https://www.googleapis.com/drive/v3/files/'+pid+'?fields=name')).json()).name||'';}catch(e){}
+      cands.push({id:f.id,pn});}
+    const key=normTxt(s.name).slice(0,6);const c=cands.find(x=>normTxt(x.pn).includes(key));
+    if(!c){toast('No encontré una carpeta «📘 Apuntes por tema» dentro de una carpeta que se llame como «'+esc(s.name)+'»','red');return;}
+    const md=((await (await gApi(DQ(`'${c.id}' in parents and trashed = false`))).json()).files||[]).filter(f=>/\.md$/i.test(f.name));
+    if(!md.length){toast('La carpeta «'+esc(c.pn)+'» no tiene .md','red');return;}
+    toast(`📥 Descargando ${md.length} apuntes de «${esc(c.pn)}»…`);const fs=[];
+    for(const f of md)fs.push({name:f.name,text:await driveFetch(f.id)});
+    addMdFiles(sid,fs);}catch(e){toast('⚠️ Drive: '+esc(e.message),'red');}}
+function addMdFiles(sid,fs){const s=subjById(sid);if(!s||!fs.length)return;let nw=0;
   for(const f of fs){const tn=mdTitle(f.name);let t=s.topics.find(x=>normTxt(x.name)===normTxt(tn));
     if(!t){t={id:uid(),name:tn,prio:2,archived:false,created:Date.now(),updated:Date.now()};s.topics.push(t);nw++;}
     const pm=/^P([1-4])\b/i.exec(f.name);if(pm&&!t.parcial)t.parcial='P'+pm[1]; // "P2-05 …" → parcial 2
