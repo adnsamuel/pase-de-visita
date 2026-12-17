@@ -2476,8 +2476,9 @@ const hospName=()=>S.settings.hospital||'Hospital Pase de Visita';
 const friendCode=()=>'MIP-'+(hash(S.account?.sub||S.deviceId)%2176782336).toString(36).toUpperCase().padStart(6,'0');
 const weekReviews=()=>{let n=0;for(let i=0;i<7;i++)n+=dayCount(todayKey(new Date(Date.now()-i*DAY)));return n;};
 function myEntry(){return{code:friendCode(),name:S.player?.name||S.account?.name||'Tú',xp:S.xp,week:weekReviews(),streak:streak(),rank:RANKS[rankOf(S.xp)][0],floor:S.floor||null,plan:curPlan(),me:true};}
-// servidor (cuando exista): GET /api/top?scope=…  ·  POST /api/profile  ·  POST /api/friends
-async function net(path,body){const base=(S.settings.server||'').replace(/\/$/,'');if(!base)throw new Error('sin servidor');if(!online)throw new Error('sin internet');
+// servidor (Cloudflare Worker + D1): GET /api/top?scope=global|salon|amigos  ·  POST /api/profile (con token de Google)
+const SERVER_DEF='https://pase-de-visita-api.adansamuelglez.workers.dev';
+async function net(path,body){const base=(S.settings.server||SERVER_DEF).replace(/\/$/,'');if(!base)throw new Error('sin servidor');if(!online)throw new Error('sin internet');
   const r=await fetch(base+path,{method:body?'POST':'GET',headers:Object.assign({'Content-Type':'application/json'},gTok?{Authorization:'Bearer '+gTok}:{}),body:body?JSON.stringify(body):undefined});
   if(!r.ok)throw new Error('servidor '+r.status);return r.json();}
 function showHome(view){homeOn=true;homeView=view||'menu';if(ui.open&&S.player)closeModal();$('#home').classList.remove('hidden');document.body.classList.add('home');joyReset();$('#hud').style.display='none';$('#hint').style.display='none';renderHome();}
@@ -2513,11 +2514,19 @@ async function cloudPull(){cloudChecked=true;try{const id=await cloudFind();
     else{S.settings.cloudId=id;cloudReady=true;await cloudPush();}}
   catch(e){console.warn('nube',e);toast('⚠️ No pude revisar tu partida en Drive: '+esc(e.message),'red');}}
 function homeSignOut(){if(gTok&&window.google)try{google.accounts.oauth2.revoke(gTok,()=>{});}catch(e){}gTok=null;gExp=0;S.account=null;save();renderHome();toast('Sesión cerrada. Todo sigue guardado en este equipo.');}
-async function syncProfile(){try{await net('/api/profile',Object.assign(myEntry(),{classCode:S.settings.classCode||'',hospital:hospName(),friends:(S.friends||[]).map(f=>f.code)}));}catch(e){}}
-async function loadTop(tab){topTab=tab;topData=null;renderHome();
+let lastSync=0;
+async function syncProfile(){if(!S.account||!gTok||Date.now()>=gExp)return;lastSync=Date.now();try{await net('/api/profile',Object.assign(myEntry(),{classCode:S.settings.classCode||'',hospital:hospName(),friends:(S.friends||[]).map(f=>f.code)}));}catch(e){}}
+let topAuthTried=false;
+async function loadTop(tab){
+  // con sesión de Google pero token vencido: lo renueva una vez por visita (el clic en «Top» permite abrir la ventanita de Google)
+  const tk=S.account&&(!gTok||Date.now()>=gExp)&&!topAuthTried?(topAuthTried=true,gToken(true)):null;
+  topTab=tab;topData=null;renderHome();if(tk)await tk;
   const me=myEntry();let rows,live=false;
-  try{const q=tab==='salon'?'&class='+encodeURIComponent(S.settings.classCode||''):tab==='amigos'?'&friends='+encodeURIComponent((S.friends||[]).map(f=>f.code).join(',')):'';
-    rows=(await net('/api/top?scope='+tab+q)).rows;live=true;rows.forEach(r=>r.me=r.code===me.code);}
+  if(Date.now()-lastSync>60000)await syncProfile(); // sube tus números antes de ver el top
+  try{const q=tab==='salon'?'&class='+encodeURIComponent(S.settings.classCode||''):tab==='amigos'?'&friends='+encodeURIComponent([me.code].concat((S.friends||[]).map(f=>f.code)).join(',')):'';
+    rows=(await net('/api/top?scope='+tab+q)).rows;live=true;rows.forEach(r=>r.me=r.code===me.code);
+    const mi=rows.findIndex(r=>r.me);if(mi>=0)rows[mi]=me;else if(tab!=='salon'||S.settings.classCode)rows.push(me); // tus números siempre al día
+    if(tab==='amigos')for(const f of S.friends||[])if(!rows.some(r=>r.code===f.code))rows.push({code:f.code,name:f.name||f.code,xp:null,week:null,streak:null,rank:'aún no entra'});}
   catch(e){rows=[me];if(tab==='amigos')rows=rows.concat((S.friends||[]).map(f=>({code:f.code,name:f.name||f.code,xp:null,week:null,streak:null,rank:'—'})));}
   topData={rows:rows.sort((a,b)=>(b.week??-1)-(a.week??-1)||(b.xp??-1)-(a.xp??-1)),live};if(homeOn&&homeView==='top')renderHome();}
 function addFriend(){const el=$('#frCode'),nm=$('#frName');let c=(el?.value||'').trim().toUpperCase().replace(/\s+/g,'');if(!c)return;if(!c.startsWith('MIP-'))c='MIP-'+c;
