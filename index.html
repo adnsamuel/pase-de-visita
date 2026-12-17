@@ -1108,6 +1108,7 @@ function update(dt){
       toast(guide.bed?`🛏️ Llegaste con «${esc(guide.label)}». Presiona <b>E</b> frente a la cama para atenderlo.`:guide.tid?`🖥️ «${esc(guide.label)}» no tiene cama libre: presiona <b>E</b> en la estación para atenderlo.`:`📍 Llegaste a «${esc(guide.label)}». Presiona <b>E</b> para interactuar.`,'gold');}
   }
   updatePet(dt);
+  try{updateChaos(dt);}catch(e){}
 }
 function petMove(tx,ty,sp,dt){const dx=tx-pet.x,dy=ty-pet.y,d=Math.hypot(dx,dy);if(d<.5)return true;const st=Math.min(d,sp*dt);pet.x+=dx/d*st;pet.y+=dy/d*st;
   pet.dir=Math.abs(dx)>Math.abs(dy)?(dx<0?2:3):(dy<0?1:0);pet.moving=true;pet.anim+=dt*9;return d<=st+.5;}
@@ -1186,6 +1187,83 @@ function label(text,wx,wy,bg='#1a1c2cdd',fg='#fff',size=12){
   ox.fillStyle=fg;ox.textAlign='center';ox.textBaseline='alphabetic';ox.fillText(text,sx,sy);
 }
 const trunc=(s,n)=>s.length>n?s.slice(0,n-1)+'…':s;
+// ---------- 🚨 CAOS: índice de atraso por servicio y por piso. SOLO estético: nada bloquea ni cambia datos.
+// 0–100 por materia: repasos vencidos + ritmo contra el examen + temas en rojo + días sin estudiar.
+const CHAOS_LV=[[0,'🟢','Tranquilo'],[15,'🟡','Inquieto'],[35,'🟠','Tenso'],[55,'🔴','Caos'],[75,'⚫','Código negro']];
+const chaosLevel=v=>{let l=0;for(let i=0;i<CHAOS_LV.length;i++)if(v>=CHAOS_LV[i][0])l=i;return l;};
+const CH={t:0,ward:{},subj:{},floor:0,lvl:0,force:null,said:{},asked:{},alarmT:0,inW:-1};
+function daysIdle(){for(let i=0;i<14;i++)if(dayCount(todayKey(new Date(Date.now()-i*DAY)))>0)return i;return 14;}
+function chaosOfSubj(s){const ss=cache.subj.get(s.id);if(!ss)return{v:0,why:[]};const why=[];
+  const act=(s.ward>=0&&cache.ward[s.ward])||[],reds=act.filter(t=>t.color==='rojo').length;
+  const dueS=clamp(ss.due/40,0,1);if(ss.due)why.push(ss.due+' repasos vencidos');
+  let pace=0;
+  if(ss.exam&&ss.dte!=null){
+    if(ss.cards===0&&ss.dte<=21){pace=ss.dte<=7?1:.6;why.push('sin tarjetas y examen en '+ss.dte+' d');}
+    else if(ss.nF>0){const ratio=ss.nF/Math.max(1,(ss.fb||1)*(S.settings.newPerDay||25));pace=clamp((ratio-.3)/.7,0,1);if(pace>.2)why.push(ss.nF+' tarjetas nuevas por meter antes del examen');}}
+  const red=act.length?reds/act.length:0;if(reds)why.push(reds+' pacientes en rojo');
+  const idle=clamp((daysIdle()-1)/5,0,1);
+  const urg=ss.exam&&ss.dte!=null&&ss.dte<=7?1.3:1;
+  let v=100*clamp((.4*dueS+.35*pace+.15*red+.1*idle)*urg,0,1);
+  if(!act.length&&!ss.exam)v=0; // materia vacía y sin examen: no hay de qué atrasarse
+  return{v:Math.round(v),why,noExam:!ss.exam};}
+function chaosRecalc(){if(!S.player)return;refreshCache();const vals=[];CH.ward={};CH.subj={};
+  for(const s of S.subjects){if(s.ward<0)continue;const c=chaosOfSubj(s);let v=c.v;if(CH.force!=null)v=CH.force;
+    CH.subj[s.id]=Object.assign(c,{v,lvl:chaosLevel(v)});CH.ward[s.ward]=CH.subj[s.id];vals.push(v);}
+  const avg=vals.length?vals.reduce((a,b)=>a+b,0)/vals.length:0,mx=vals.length?Math.max(...vals):0;
+  CH.floor=CH.force!=null?CH.force:Math.round(.6*avg+.4*mx);CH.lvl=chaosLevel(CH.floor);}
+const wl=w=>(CH.ward[w]&&CH.ward[w].lvl)||0;
+// generador fijo por servicio: las grietas no "bailan" entre cuadros
+function srand(seed){let s=seed>>>0||1;return()=>{s=(s*1664525+1013904223)>>>0;return s/4294967296;};}
+const COMPLAIN={
+  1:{soft:['¿Y mi doctor?','Llevo rato esperando…','¿A qué hora me revisan?','Ya me duele otra vez'],hard:['¿Y mi doctor, a qué hora?','Llevo rato esperando…']},
+  2:{soft:['¡Esto es una vergüenza!','¡Me lleva la fregada!','¡Quiero mi alta!','¡¿Nadie me va a ver?!'],hard:['¡Esto es una chingadera!','¡Ya me cargó el payaso!','¡Me lleva la chingada!','¡¿Dónde anda ese pinche MIP?!']},
+  3:{soft:['¡AUXILIO!','¡Me voy a quejar con el director!','¡Pésimo servicio!'],hard:['¡Chinguen a su madre todos!','¡Hospital de mierda!','¡Me voy a quejar, cabrones!']},
+  4:{soft:['¡ME MUERO AQUÍ!','¡CÓDIGO NEGRO!','¡SÁQUENME DE AQUÍ!'],hard:['¡ME VALE MADRE, ME LARGO!','¡A LA VERGA ESTE HOSPITAL!','¡PINCHE CÓDIGO NEGRO!']}};
+const DOC_MAD=['','¿Hoy sí vas a repasar?','¿Qué estuviste haciendo, eh?','¡Te quiero en mi oficina, YA!','¡ESTO ES INACEPTABLE!'];
+// fl=true: lo que va en el suelo (debajo de muebles y personas); fl=false: lo que va encima (luces, humo, cuadros rotos)
+function drawChaos(c,fl){if(!S.player)return;const t=tAnim;
+  for(let w=0;w<NW;w++){const L=wl(w);if(!L||!subjOfWard(w))continue;const W=WARDS[w],x0=(wardX0(w)+1)*T,y0=W.top?2*T:18*T,ww=9*T,hh=10*T,r=srand(w*977+L*31);
+    if(fl){
+      // 2+: papeles regados
+      if(L>=2)for(let i=0;i<6+L*4;i++){const px=x0+r()*ww,py=y0+r()*hh;c.fillStyle=r()<.5?'#f4f4f4':'#e8e2c8';c.fillRect(px,py,4,3);c.fillStyle='#9aa3ad';c.fillRect(px+1,py+1,2,1);}
+      // 3+: grietas en el piso
+      if(L>=3){c.fillStyle='#3b3b45';for(let k=0;k<4+(L-3)*4;k++){let px=x0+10+r()*(ww-20),py=y0+10+r()*(hh-20);for(let s=0;s<14;s++){c.fillRect(Math.round(px),Math.round(py),1,1);px+=r()*3-1;py+=r()*3-1.2;}}}
+      // 4: charco (baño inundado)
+      if(L>=4){c.fillStyle='#5aa9e6aa';const px=x0+ww*.6,py=y0+hh*.75;c.fillRect(px,py,26,6);c.fillRect(px+4,py-2,16,10);}
+      continue;}
+    // 1+: luz que parpadea
+    if(L>=1&&Math.sin(t*7+w)>.93){c.fillStyle='#1a1c2c55';c.fillRect(x0,y0,ww,hh);}
+    // 3+: cuadro roto, monitor en alarma y luz roja
+    if(L>=3){
+      const po=objs.find(o=>o.type==='poster'&&o.ward===w);if(po){c.fillStyle='#e9eef2';for(let i=0;i<po.w;i++)c.fillRect(po.x+i,po.y+Math.round(i*po.h/po.w),1,1);c.fillRect(po.x+po.w/2,po.y,1,po.h);}
+      const mo=objs.find(o=>o.type==='monitor'&&o.ward===w);if(mo&&Math.floor(t*4)%2){c.fillStyle='#e43b44';c.fillRect(mo.x+2,mo.y+2,mo.w-4,4);}
+      const a=.08+.08*Math.max(0,Math.sin(t*(L===4?9:5)));c.fillStyle=`rgba(228,59,68,${a})`;c.fillRect(x0,y0,ww,hh);}
+    // 4: humo y chispas en el equipo del servicio
+    if(L>=4){const de=objs.find(o=>o.type==='deco'&&o.ward===w);if(de){for(let i=0;i<5;i++){const ph=(t*.6+i/5)%1;c.fillStyle=`rgba(90,90,100,${.45*(1-ph)})`;const sz=4+ph*10;c.fillRect(de.x+8+Math.sin(i+t)*4-sz/2,de.y-ph*26,sz,sz);}
+        if(Math.random()<.5){c.fillStyle='#fee761';c.fillRect(de.x+4+Math.random()*20,de.y+Math.random()*10,2,2);}}}
+  }
+  // pasillo: según el nivel del piso
+  if(fl){if(CH.lvl>=3){const r=srand(4242);c.fillStyle='#4a4f5a';for(let k=0;k<(CH.lvl-2)*6;k++){let px=2*T+r()*(MW-5)*T,py=13*T+r()*3*T;for(let s=0;s<10;s++){c.fillRect(Math.round(px),Math.round(py),1,1);px+=r()*3-1;py+=r()*2-1;}}}return;}
+  if(CH.lvl>=3){const a=.05+.07*Math.max(0,Math.sin(tAnim*(CH.lvl===4?9:5)));c.fillStyle=`rgba(228,59,68,${a})`;c.fillRect(2*T,13*T,(MW-4)*T,4*T);}
+}
+function chaosLabels(){if(!S.player)return;const sw=S.settings.swear!==false;
+  for(let w=0;w<NW;w++){const L=wl(w),s=subjOfWard(w);if(!L||!s||!inWard(w))continue;
+    const np=objs.find(o=>o.type==='npc'&&o.ward===w);if(np&&L>=2)label((L>=4?'🤬 ':'😠 ')+DOC_MAD[L],np.x,np.y-38,'#b13e53ee','#fff',10);
+    // un paciente se queja a la vez, rotando cada ~3 s
+    const slot=Math.floor(tAnim/3+w)%8,t=topicAt(w,slot);if(!t)continue;const b=objs.find(o=>o.type==='bed'&&o.ward===w&&o.slot===slot);
+    const pool=COMPLAIN[L][sw?'hard':'soft'],k=w*8+slot+Math.floor(tAnim/3);label('💬 '+pool[k%pool.length],b.x+8,b.y-4,'#ffffffee','#1a1c2c',10);}
+}
+function chaosAlarm(){const a=S.settings.alarms!==false&&S.settings.sfx!==false&&audioCtx();if(!a)return;let L=0;for(let w=0;w<NW;w++)if(inWard(w))L=wl(w);if(!L&&CH.lvl>=3)L=CH.lvl-1;
+  if(L===3){tone(a,880,null,.12,'square',.018);tone(a,880,null,.12,'square',.018,.25);}
+  else if(L>=4){tone(a,500,1100,.45,'sawtooth',.016);tone(a,1100,500,.45,'sawtooth',.016,.45);}}
+function updateChaos(dt){CH.t-=dt;if(CH.t<=0){CH.t=2;chaosRecalc();}
+  CH.alarmT-=dt;if(CH.alarmT<=0){CH.alarmT=CH.lvl>=4?2.2:4;if(!ui.open&&!sess)chaosAlarm();}
+  // al entrar a un servicio sin fecha de examen, el adscrito la pide (una vez por sesión)
+  let iw=-1;for(let w=0;w<NW;w++)if(inWard(w))iw=w;
+  if(iw!==CH.inW){CH.inW=iw;const s=iw>=0&&subjOfWard(iw);
+    if(s&&!examsOf(s).length&&!CH.asked[s.id]){CH.asked[s.id]=1;toast(`👩‍⚕️ ${esc(docOf(s,iw).name)}: «¿Cuándo es tu primer parcial de ${esc(s.name)}? Ponlo en la estación de enfermería → Exámenes. Sin fecha no puedo saber si vas a tiempo.»`,'gold');}
+    else if(s&&CH.ward[iw]&&CH.ward[iw].lvl>=2&&!CH.said[s.id]){CH.said[s.id]=1;const c=CH.ward[iw];toast(`${CHAOS_LV[c.lvl][1]} ${esc(s.name)} está en <b>${CHAOS_LV[c.lvl][2]}</b> (${c.v}/100): ${esc(c.why.slice(0,2).join(' · '))}. Cada repaso calma el servicio.`);}}}
+function chaosChip(){const l=CH.lvl,[_,ic,nm]=CHAOS_LV[l];return `<div class=chip title="Estado de alerta del piso según qué tan atrasado vas (repasos vencidos, ritmo para tus exámenes, temas en rojo y días sin estudiar). Es solo decorativo: cada repaso lo baja.">${ic} Piso: ${nm} · ${CH.floor}/100</div>`;}
 function render(){
   const VW=g.width/2,VH=g.height/2,MWp=MW*T,MHp=MH*T;
   let cx=P.x-VW/2,cy=P.y-12-VH/2;
@@ -1194,6 +1272,7 @@ function render(){
   ctx.setTransform(1,0,0,1,0,0);ctx.fillStyle='#1a1c2c';ctx.fillRect(0,0,g.width,g.height);
   ctx.setTransform(2,0,0,2,-ccx,-ccy);ctx.imageSmoothingEnabled=false;
   ctx.drawImage(mapC,0,0);
+  try{drawChaos(ctx,true);}catch(e){} // grietas, papeles y charcos: en el suelo, debajo de los muebles
   // huellas de guía
   if(guide&&guide.path){
     for(let i=1;i<guide.path.length;i++){const[tx,ty]=guide.path[i];const ph=((i-tAnim*7)%6+6)%6;
@@ -1209,6 +1288,7 @@ function render(){
     else if(it.who==='p')drawPerson(ctx,P.x,P.y,P.dir,P.moving?[1,0,2,0][Math.floor(P.anim)%4]:0,S.player);
     else drawPetNow(ctx);
   }
+  try{drawChaos(ctx,false);}catch(e){}
   drawClosed(ctx);
   // flecha sobre el destino
   if(guide){const ax=guide.ox,ay=guide.oy-16+Math.round(Math.sin(tAnim*6)*2);
@@ -1226,6 +1306,7 @@ function render(){
       const np=objs.find(ob=>ob.type==='npc'&&ob.ward===w);const dd=docOf(s,w);label(dd.name,np.x,np.y-26,(dd.look.tag||'#2f6db5')+'dd','#fff',10);
     }
   }
+  try{chaosLabels();}catch(e){}
   const L=LX*T;
   label('TRIAGE',L+16*T+22,17*T,'#b13e53');label('VESTIDOR',L+31*T+13,18*T-1,'#5a6988');label('RECEPCIÓN',L+25*T+8,21*T-24,'#8a5a3b');
   label('ARCHIVO',L+34*T+9,24*T-4,'#5a6988',undefined,10);label('LABORATORIO',L+15*T+12,21*T-9,'#6a4fb3',undefined,10);
@@ -1257,7 +1338,7 @@ function updateHud(){
   const n=dayCount(todayKey()),goal=S.settings.dailyGoal;
   $('#hud').innerHTML=`<div class=chip title="Tu grado y experiencia. Ganas XP al repasar; con suficiente XP asciendes (MIP → R1 → R2 → R3 → Jefe).">🩺 ${esc(S.player.name)} · ${RANKS[r][0]}<span class=bar><i style="width:${p}%"></i></span>${S.xp} XP</div>
   <div class=chip title="Tarjetas repasadas hoy contra tu meta diaria (cámbiala en Recepción).">📅 Meta de hoy<span class=bar><i style="width:${Math.min(100,100*n/goal)}%;background:#0099db"></i></span>${n}/${goal}</div>
-  <div class=chip title="Días seguidos con al menos 10 repasos.">🔥 Guardia: ${streak()} d</div><div class=chip title="Plan de hoy en todas tus materias: repasos que tocan + tarjetas nuevas repartidas para llegar a cada examen a tiempo.">📋 Hoy: ${cache.plan} tarjetas</div>
+  <div class=chip title="Días seguidos con al menos 10 repasos.">🔥 Guardia: ${streak()} d</div>${chaosChip()}<div class=chip title="Plan de hoy en todas tus materias: repasos que tocan + tarjetas nuevas repartidas para llegar a cada examen a tiempo.">📋 Hoy: ${cache.plan} tarjetas</div>
   <div class=chip title="Todo se guarda en este equipo; funciona sin internet.">${online?'🟢 En línea':'🔴 Sin red'} · guardado local</div>
   <div class=chip style="cursor:pointer;background:#fee761" title="Abre el mapa del hospital: haz clic en un lugar y te guío hasta ahí (tecla M)." onclick="openMap()">🗺️ Mapa (M)</div>
   <div class=chip style="cursor:pointer" title="Sal al frente del hospital: amigos, tops y ajustes." onclick="showHome()">🏠 Inicio</div>`;
@@ -2164,6 +2245,8 @@ function openReception(){
    <div class=row><b>Nuevas por día</b><input type=number min=1 max=300 value="${S.settings.newPerDay}" onchange="S.settings.newPerDay=clamp(+this.value||25,1,300);save()"></div><div class=tip>Cuántas tarjetas nunca vistas entran al día. Más = avanzas rápido, pero mañana tendrás más repasos.</div>
    <div class=row><b>Meta diaria</b><input type=number min=5 max=1000 value="${S.settings.dailyGoal}" onchange="S.settings.dailyGoal=clamp(+this.value||50,5,1000);save()"> <span class=muted>repasos</span></div>
    <div class=row><b>Sonido</b><button class="b mini opt ${S.settings.sound!==false?'on':''}" onclick="S.settings.sound=!(S.settings.sound!==false);save();openReception()">Voces "blablá": ${S.settings.sound!==false?'sí':'no'}</button><button class="b mini opt ${S.settings.sfx!==false?'on':''}" title="Pasos, puertas, tarjetas, elevador y menús" onclick="S.settings.sfx=!(S.settings.sfx!==false);persist();openReception();sfx('ok')">${S.settings.sfx!==false?'🔊':'🔇'} Efectos: ${S.settings.sfx!==false?'sí':'no'}</button></div>
+   <div class=row><b>Caos</b><button class="b mini opt ${S.settings.alarms!==false?'on':''}" title="Alarmas y sirenas cuando tu piso está en caos por ir atrasado" onclick="S.settings.alarms=!(S.settings.alarms!==false);persist();openReception()">🚨 Alarmas: ${S.settings.alarms!==false?'sí':'no'}</button><button class="b mini opt ${S.settings.swear!==false?'on':''}" title="Los pacientes enojados dicen groserías" onclick="S.settings.swear=!(S.settings.swear!==false);persist();openReception()">🤬 Lenguaje fuerte: ${S.settings.swear!==false?'sí':'no'}</button></div>
+   <div class=tip>Si vas atrasado (repasos vencidos, poco avance para tus exámenes), tu piso se va poniendo en caos: doctores enojados, pacientes quejándose, grietas, alarmas. Es <b>solo decorativo</b>: sigues jugando igual y cada repaso lo calma.</div>
    <div class=row><b>Música</b><button class="b mini opt ${S.settings.music!==false?'on':''}" title="Música chiptune tranquila; se calla mientras estudias tarjetas" onclick="S.settings.music=!(S.settings.music!==false);persist();openReception()">${S.settings.music!==false?'🎵':'🔇'} Música: ${S.settings.music!==false?'sí':'no'}</button><input type=range min=0 max=100 step=5 style="flex:1;max-width:160px" title="Volumen de la música" value="${Math.round(100*(S.settings.musicVol==null?0.35:S.settings.musicVol))}" oninput="S.settings.musicVol=this.value/100" onchange="persist()"><span class=muted>volumen</span></div>
    <div class=row><b>Google Drive</b><input id=gcid style="flex:1" placeholder="ID de cliente OAuth (…apps.googleusercontent.com)" value="${esc(S.settings.gcid||'')}" onchange="S.settings.gcid=this.value.trim();gTok=null;save()">
     <button class="b mini pri" onclick="driveSyncAll(true)">☁️ Conectar y subir${allPend()?` (${allPend()})`:''}</button></div>
