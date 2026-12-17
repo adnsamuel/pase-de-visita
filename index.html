@@ -1,0 +1,2096 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Pase de Visita</title>
+<style>
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;overflow:hidden;background:#1a1c2c;font-family:"Courier New",ui-monospace,monospace;color:#1a1c2c}
+#g{position:absolute;left:0;top:0;image-rendering:pixelated;image-rendering:crisp-edges}
+#o{position:absolute;left:0;top:0;pointer-events:none}
+#hud{position:absolute;top:8px;left:8px;right:8px;display:flex;gap:8px;flex-wrap:wrap;pointer-events:none;z-index:5}
+.chip{background:#f4f4f4;border:3px solid #1a1c2c;box-shadow:3px 3px 0 #1a1c2c88;padding:4px 8px;font-weight:bold;font-size:13px;white-space:nowrap;pointer-events:auto;cursor:help}
+.bar{display:inline-block;width:80px;height:10px;border:2px solid #1a1c2c;background:#c2c3c7;vertical-align:middle;margin:0 6px}
+.bar>i{display:block;height:100%;background:#63c74d}
+#prompt{position:absolute;bottom:46px;left:50%;transform:translateX(-50%);background:#1a1c2c;color:#fff;border:3px solid #fff;padding:6px 12px;font-weight:bold;font-size:15px;z-index:5;pointer-events:none;white-space:nowrap}
+#prompt b{background:#fee761;color:#1a1c2c;padding:0 6px;margin-right:6px}
+#hint{position:absolute;bottom:8px;left:50%;transform:translateX(-50%);max-width:min(900px,94vw);background:#1a1c2ccc;color:#e8eef0;font-size:12.5px;padding:5px 10px;z-index:4;pointer-events:none;font-family:system-ui,Segoe UI,sans-serif;border-radius:2px;text-align:center}
+#modal{position:absolute;inset:0;background:#1a1c2cb8;display:flex;align-items:center;justify-content:center;z-index:10}
+#modal.bottom{align-items:flex-end;padding-bottom:18px;background:#1a1c2c55}
+.hidden{display:none!important}
+.win{background:#f4f4f4;border:4px solid #1a1c2c;box-shadow:6px 6px 0 #000a;width:min(800px,95vw);max-height:92vh;overflow:auto;padding:16px 18px}
+.win.wide{width:min(980px,96vw)}
+.win h2{font-size:19px;background:#3a5a6c;color:#fff;margin:-16px -18px 12px;padding:10px 18px;position:sticky;top:-16px;z-index:2}
+.win h3{margin:14px 0 4px;font-size:15px}
+button.b{font-family:inherit;font-weight:bold;font-size:14px;padding:7px 12px;border:3px solid #1a1c2c;background:#fff;box-shadow:3px 3px 0 #1a1c2c;cursor:pointer;margin:3px;color:#1a1c2c;text-align:left}
+button.b:active{transform:translate(2px,2px);box-shadow:1px 1px 0 #1a1c2c}
+button.b small{font-weight:normal;font-size:11px;opacity:.85}
+.b.pri{background:#63c74d}.b.red{background:#e43b44;color:#fff}.b.org{background:#f77622}.b.blu{background:#0099db;color:#fff}.b.yel{background:#fee761}
+.b.mini{font-size:12px;padding:3px 7px;box-shadow:2px 2px 0 #1a1c2c}
+input,textarea,select{font-family:inherit;font-size:14px;border:3px solid #1a1c2c;padding:6px;background:#fff}
+.dot{display:inline-block;width:13px;height:13px;border:2px solid #1a1c2c;vertical-align:middle}
+table{border-collapse:collapse;width:100%;font-size:13px}
+td,th{border-bottom:2px dashed #c2c3c7;padding:5px;text-align:left;vertical-align:middle}
+.card{background:#fff;border:3px solid #1a1c2c;padding:16px 18px;font-size:19px;min-height:80px;margin:8px 0;line-height:1.45;font-family:system-ui,Segoe UI,sans-serif}
+.ansbox{background:#f3fbf2}
+.cloze{background:#fee761;padding:0 4px;font-weight:bold}
+.ans{background:#9be7a0;padding:0 4px;font-weight:bold}
+.sw{width:24px;height:24px;border:3px solid #1a1c2c;display:inline-block;cursor:pointer;margin:2px;vertical-align:middle}
+.sw.on{outline:3px solid #f77622;outline-offset:1px}
+.opt.on{background:#fee761}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:6px 0}
+.row>b{min-width:115px}
+.muted{color:#5a6988;font-size:12px}
+.tip{color:#5a6988;font-size:11.5px;font-family:system-ui,Segoe UI,sans-serif;margin:2px 0 6px}
+.tip:before{content:"ⓘ ";}
+.vitals{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px;margin:10px 0}
+.vital{background:#1a1c2c;color:#63c74d;padding:8px;border:3px solid #333c57}
+.vital span{display:block;color:#c2c3c7;font-size:11px}
+.vital b{font-size:20px}
+.star{cursor:pointer;font-size:18px;color:#c2c3c7}
+.star.on{color:#f77622}
+.react{background:#fff8d6;border:2px dashed #f77622;padding:6px 10px}
+#toasts{position:absolute;right:12px;bottom:44px;z-index:20;display:flex;flex-direction:column;gap:6px;align-items:flex-end}
+.toast{background:#fff;border:3px solid #1a1c2c;box-shadow:3px 3px 0 #1a1c2c;padding:7px 12px;font-weight:bold;font-size:14px;max-width:380px}
+.toast.gold{background:#fee761}.toast.red{background:#e43b44;color:#fff}
+.big{font-size:44px;font-weight:bold}
+details{margin:8px 0}summary{cursor:pointer;font-weight:bold}
+.creator{display:flex;gap:18px;flex-wrap:wrap}
+.creator .pv{position:sticky;top:40px;align-self:flex-start}
+.creator canvas{width:312px;height:156px;image-rendering:pixelated;border:3px solid #1a1c2c;background:#e2e9ec}
+.sec{border-top:3px solid #1a1c2c;margin-top:10px;padding-top:4px}
+.dlg{display:flex;gap:14px;background:#f4f4f4;border:4px solid #1a1c2c;box-shadow:6px 6px 0 #000a;width:min(900px,96vw);padding:12px;align-items:flex-start}
+.dlg canvas{width:176px;height:176px;image-rendering:pixelated;background:#cfe0e8;border:3px solid #1a1c2c;flex:none}
+.dcol{flex:1;min-width:0}
+.dname{font-weight:bold;background:#3a5a6c;color:#fff;display:inline-block;padding:2px 8px}
+#dtx{font-size:18px;min-height:64px;margin:8px 0;font-family:system-ui,Segoe UI,sans-serif;line-height:1.4}
+#dch{display:flex;flex-wrap:wrap}
+.study{display:flex;gap:16px;flex-wrap:wrap}
+.pcol{flex:none;width:200px}
+.pcol canvas{width:192px;height:184px;image-rendering:pixelated;border:3px solid #1a1c2c;background:#dfe8ec}
+.ccol{flex:1;min-width:280px}
+.bubble{background:#fff;border:3px solid #1a1c2c;padding:6px 9px;font-size:14px;margin-top:8px;font-family:system-ui,Segoe UI,sans-serif;min-height:40px}
+.pstat{font-weight:bold;margin-top:6px;font-size:13px}
+.notes{background:#fffef6;border:3px solid #1a1c2c;padding:12px 16px;font-family:system-ui,Segoe UI,sans-serif;font-size:15px;line-height:1.5;max-height:52vh;overflow:auto;margin:6px 0}
+.notes h3,.notes h4{margin:10px 0 4px}.notes .li{padding-left:14px;text-indent:-10px}.notes mark{background:#fee761;padding:0 2px}
+#nTxt{width:100%;font-family:system-ui,Segoe UI,sans-serif;font-size:15px;line-height:1.45;background:#fffef6}
+#home{position:absolute;inset:0;z-index:8;background:#2b2350}
+#homeC{position:absolute;left:0;top:0;image-rendering:pixelated;image-rendering:crisp-edges}
+#homeUI{position:absolute;left:18px;top:18px;bottom:18px;width:min(380px,calc(100vw - 36px));overflow:auto;background:#1a1c2cdd;border:4px solid #1a1c2c;box-shadow:6px 6px 0 #0008;padding:14px 16px;color:#f4f4f4}
+#homeUI h1{font-size:26px;margin:0 0 2px;color:#fee761;text-shadow:3px 3px 0 #b13e53;letter-spacing:1px}
+#homeUI h3{color:#fee761;margin:12px 0 6px}
+#homeUI .b{display:block;width:100%;margin:7px 0}
+#homeUI .b.inl{display:inline-block;width:auto;margin:3px}
+#homeUI .tip,#homeUI .muted{color:#c2c3c7}
+#homeUI table{color:#f4f4f4}#homeUI td,#homeUI th{border-bottom:2px dashed #5a6988}
+#homeUI tr.me td{background:#fee76133}
+#homeUI input{width:100%}
+.acct{display:flex;gap:10px;align-items:center;background:#333c57;border:3px solid #1a1c2c;padding:8px;margin:10px 0}
+.acct img{width:36px;height:36px;border:2px solid #fee761;image-rendering:auto}
+.tabs{display:flex;gap:4px}.tabs .b{flex:1;text-align:center;margin:3px 0!important}
+
+/* ================= estilo v2: cuadros y menús ================= */
+:root{--ink:#1a1c2c;--paper:#f6f1e4;--paper2:#fffdf6;--line:#d8cfb8;--head:#3a5a6c;--head2:#2c4656;--gold:#fee761;--muted:#5a6988;--ui:system-ui,"Segoe UI",Roboto,sans-serif}
+#modal{padding:12px;background:radial-gradient(ellipse at center,#1a1c2c99,#1a1c2cdd)}
+#modal:not(.bottom)>.win{animation:pop .14s ease-out}
+@keyframes pop{from{transform:translateY(8px) scale(.98);opacity:0}to{transform:none;opacity:1}}
+.win{background:var(--paper);background-image:radial-gradient(#0000000a 1px,transparent 1px);background-size:6px 6px;
+  width:min(820px,100%);max-height:calc(100dvh - 24px);padding:0 clamp(12px,2.4vw,22px) clamp(12px,2vw,18px);
+  box-shadow:0 0 0 2px var(--paper2) inset,6px 6px 0 #000b;scrollbar-width:thin;scrollbar-color:var(--head) transparent}
+.win.wide{width:min(1000px,100%)}
+.win h2{display:flex;align-items:center;gap:8px;font-size:clamp(15px,2.2vw,19px);line-height:1.25;margin:0 calc(-1*clamp(12px,2.4vw,22px)) 12px;
+  padding:10px clamp(12px,2.4vw,22px);top:0;background:linear-gradient(180deg,var(--head) 0 70%,var(--head2) 70%);border-bottom:4px solid var(--ink);text-shadow:2px 2px 0 #0006}
+.win h2 .x{margin-left:auto;flex:none;font:bold 15px/1 inherit;width:30px;height:30px;border:3px solid var(--ink);background:#e43b44;color:#fff;box-shadow:2px 2px 0 var(--ink);cursor:pointer;padding:0}
+.win h2 .x:active{transform:translate(2px,2px);box-shadow:none}
+.win h3{font-size:15px;margin:16px 0 6px;padding-bottom:3px;border-bottom:3px solid var(--line)}
+.win p,.win li{font-family:var(--ui);line-height:1.5;font-size:15px}
+.win ul{padding-left:20px}
+button.b{transition:transform .06s,box-shadow .06s,filter .1s;line-height:1.25;border-radius:0}
+button.b:hover{filter:brightness(1.06);transform:translate(-1px,-1px);box-shadow:4px 4px 0 var(--ink)}
+button.b:active{transform:translate(2px,2px);box-shadow:1px 1px 0 var(--ink)}
+button.b:focus-visible,label.b:focus-within,input:focus,textarea:focus,select:focus{outline:3px solid var(--gold);outline-offset:1px}
+button.b:disabled{opacity:.45;cursor:not-allowed;transform:none;box-shadow:2px 2px 0 var(--ink)}
+label.b{font-family:inherit;font-weight:bold;font-size:14px;padding:7px 12px;border:3px solid var(--ink);box-shadow:3px 3px 0 var(--ink);margin:3px;color:var(--ink)}
+label.b.mini{font-size:12px;padding:3px 7px;box-shadow:2px 2px 0 var(--ink)}
+.b.opt{background:#fff}.b.opt.on{background:var(--gold)}
+input,textarea,select{border-radius:0;color:var(--ink);max-width:100%;min-width:0}
+.row input:not([type=date]):not([type=number]):not([type=file]),.row textarea{flex:1 1 180px}
+.row{gap:8px 10px}
+.row>b{min-width:120px;font-size:14px}
+.tip{font-size:12px;line-height:1.45;border-left:3px solid #c2c3c7;padding-left:8px;margin:4px 0 10px}
+.tip:before{content:""}
+.muted{font-family:var(--ui)}
+.win table{background:var(--paper2);border:3px solid var(--ink);margin:6px 0;font-family:var(--ui)}
+.win th{background:var(--ink);color:#fff;font-family:"Courier New",monospace;font-size:12px;border:0;white-space:nowrap}
+.win td{border-bottom:2px solid var(--line)}
+.win tr:nth-child(even) td{background:#f3eedd}
+.win tr:hover td{background:#fff6c9}
+.react{background:#fff8d6;border:3px solid var(--ink);box-shadow:3px 3px 0 #f77622;padding:9px 12px;margin:8px 0;font-family:var(--ui);line-height:1.5}
+.vital{box-shadow:3px 3px 0 #0005}
+.card{box-shadow:4px 4px 0 #0003}
+.notes{box-shadow:inset 0 0 0 2px var(--paper2)}
+.dlg{box-shadow:0 0 0 2px var(--paper2) inset,6px 6px 0 #000b;background:var(--paper)}
+.toast{font-family:var(--ui);animation:pop .18s ease-out}
+.chip{font-size:12.5px}
+.win::-webkit-scrollbar{width:10px}.win::-webkit-scrollbar-thumb{background:var(--head);border:2px solid var(--paper)}
+#prompt{pointer-events:auto;cursor:pointer}
+.rates{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}.rates .b{margin:0}
+
+/* tablet */
+@media (max-width:900px){
+  .row>b{min-width:96px}
+  .creator .pv{position:static}
+}
+/* celular */
+@media (max-width:640px){
+  #modal{padding:0;align-items:flex-end}
+  #modal.bottom{padding-bottom:0}
+  .win,.win.wide{width:100%;max-height:92dvh;border-width:3px;border-bottom:0;box-shadow:0 -4px 0 #000a}
+  .win p,.win li{font-size:14px}
+  .row>b{min-width:100%;margin-bottom:-4px}
+  .win table{display:block;overflow-x:auto;max-width:100%}
+  .win td,.win th{padding:6px 5px}
+  button.b{font-size:13px;padding:8px 10px}
+  .b.mini{font-size:12px;padding:5px 8px}
+  .vitals{grid-template-columns:1fr 1fr;gap:6px}.vital b{font-size:17px}
+  .card{font-size:17px;padding:12px}
+  .study{gap:8px}
+  .pcol{width:100%;display:flex;gap:10px;align-items:flex-start}
+  .pcol canvas{width:96px;height:92px;flex:none}
+  .pcol .bubble{flex:1;margin-top:0}
+  .rates{grid-template-columns:1fr 1fr}
+  .dlg{width:100%;flex-direction:column;gap:6px;border-width:3px;border-bottom:0}
+  .dlg canvas{width:84px;height:84px}
+  #dtx{font-size:16px;min-height:48px}
+  #dch .b{width:100%}
+  .creator canvas{width:100%;height:auto;aspect-ratio:2/1}
+  #hud{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;right:0;left:0;top:0;padding:6px;gap:5px}
+  #hud::-webkit-scrollbar{display:none}
+  .chip{font-size:11px;padding:3px 6px;box-shadow:2px 2px 0 #1a1c2c88}.bar{width:44px}
+  #hint{font-size:11px;bottom:auto;top:44px;max-width:96vw}
+  #toasts{left:8px;right:8px;bottom:auto;top:6px;align-items:stretch}.toast{max-width:none;font-size:12.5px;padding:6px 10px}
+  #toasts .toast:nth-last-child(n+3){display:none}
+  #homeUI{left:8px;right:8px;top:auto;bottom:8px;width:auto;max-height:58dvh;padding:12px}
+  #homeUI h1{font-size:21px}
+}
+@media (max-height:520px) and (orientation:landscape){
+  .win,.win.wide{max-height:100dvh}
+  #homeUI{top:8px;bottom:8px;left:8px;width:min(330px,48vw);max-height:none}
+}
+
+/* controles táctiles */
+#tc{display:none;position:absolute;inset:0;pointer-events:none;z-index:6}
+body.touch #tc{display:block}
+body.touch.mopen #tc,body.touch.home #tc{display:none}
+#joy{position:absolute;left:18px;bottom:22px;width:128px;height:128px;border-radius:50%;background:#1a1c2c55;border:4px solid #f4f4f4aa;pointer-events:auto;touch-action:none}
+#joy i{position:absolute;left:50%;top:50%;width:54px;height:54px;margin:-27px 0 0 -27px;border-radius:50%;background:#f4f4f4dd;border:4px solid #1a1c2c;box-shadow:2px 3px 0 #0006}
+#tbtn{position:absolute;right:16px;bottom:22px;display:grid;grid-template-columns:repeat(2,auto);gap:10px;pointer-events:auto;align-items:end}
+#tbtn button{width:62px;height:62px;border-radius:50%;border:4px solid #1a1c2c;font:bold 13px/1.1 "Courier New",monospace;box-shadow:3px 3px 0 #0007;touch-action:manipulation}
+#tbtn .act{width:78px;height:78px;background:#63c74d;font-size:15px;grid-row:span 2}
+#tbtn .pet{background:#fee761}#tbtn .map{background:#0099db;color:#fff}
+body.touch #prompt{bottom:auto;top:84px;font-size:14px;white-space:normal;max-width:80vw;text-align:center}
+body.touch #hint{display:none}
+</style>
+</head>
+<body>
+<canvas id="g"></canvas>
+<canvas id="o"></canvas>
+<div id="hud"></div>
+<div id="prompt" class="hidden"></div>
+<div id="hint"></div>
+<div id="home" class="hidden"><canvas id="homeC"></canvas><div id="homeUI"></div></div>
+<div id="modal" class="hidden"></div>
+<div id="toasts"></div>
+<script>
+'use strict';
+/* =========================================================
+   PASE DE VISITA · Fase 1.5
+   Archivo único, sin dependencias: funciona offline.
+   ========================================================= */
+
+// ---------- utilidades
+const $=s=>document.querySelector(s);
+const DAY=86400000;
+const uid=()=>Math.random().toString(36).slice(2,10)+Date.now().toString(36).slice(-5);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+const pct=x=>Math.round((x||0)*100)+'%';
+function todayKey(d=new Date()){return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');}
+function endOfToday(){const d=new Date();d.setHours(23,59,59,999);return d.getTime();}
+// ---------- parciales: cada materia tiene varios exámenes; cada tema pertenece a un parcial
+const dateMs=k=>{const[y,m,d]=k.split('-').map(Number);return new Date(y,m-1,d,8,0,0).getTime();};
+const dayDiff=t=>{const a=new Date();a.setHours(0,0,0,0);const b=new Date(t);b.setHours(0,0,0,0);return Math.round((b-a)/DAY);};
+const PARC=['P1','P2','P3','P4','Final'];
+const pOrd=n=>{const i=PARC.indexOf(n);return i<0?null:i;};
+function examsOf(s){if(!s)return[];const ex=s.exams||(s.examDate?[{id:'x',name:'Examen',date:s.examDate}]:[]);return ex.filter(e=>e.date).slice().sort((a,b)=>a.date<b.date?-1:1);}
+function nextExam(s){return examsOf(s).find(e=>dayDiff(dateMs(e.date))>=0)||null;}
+// papel del tema frente al próximo examen: foco (entra), repaso (parcial que ya pasó), despues (parcial futuro), libre (sin examen)
+function topicRole(t,s){const nx=nextExam(s);if(!nx)return'libre';if(!t||!t.parcial||nx.name==='Final')return'foco';
+  const a=pOrd(t.parcial),b=pOrd(nx.name);if(a==null||b==null||a===b)return'foco';return a<b?'repaso':'despues';}
+function examFor(t,s){const up=examsOf(s).filter(e=>dayDiff(dateMs(e.date))>=0);if(!up.length)return null;
+  if(t&&t.parcial){const own=up.find(e=>e.name===t.parcial);if(own)return own;}return up[0];}
+function examTime(s,t){const e=t?examFor(t,s):nextExam(s);return e?dateMs(e.date):null;}
+function daysToExam(s,t){const x=examTime(s,t);return x==null?null:dayDiff(x);}
+// las nuevas del parcial se reparten para terminarlas con unos días de colchón (solo repaso) antes del examen
+function finishBy(d){return d<=1?1:Math.max(1,d-Math.min(3,Math.floor(d/4)));}
+const newToday=sid=>(S.newSubj&&S.newSubj.d===todayKey()&&S.newSubj.n[sid])||0;
+function hash(str){let h=2166136261;for(const ch of String(str)){h^=ch.charCodeAt(0);h=Math.imul(h,16777619);}return h>>>0;}
+function shade(hex,amt){if(typeof hex!=='string'||hex[0]!=='#')hex='#888888';const n=parseInt(hex.slice(1),16);let r=(n>>16)+amt,g=((n>>8)&255)+amt,b=(n&255)+amt;r=clamp(r,0,255);g=clamp(g,0,255);b=clamp(b,0,255);return'#'+((1<<24)|(r<<16)|(g<<8)|b).toString(16).slice(1);}
+function shuffle(a){for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a;}
+const pick=a=>a[Math.floor(Math.random()*a.length)];
+function toast(msg,cls=''){const t=document.createElement('div');t.className='toast '+cls;t.innerHTML=msg;$('#toasts').appendChild(t);setTimeout(()=>t.remove(),4200);}
+
+// ---------- estado (localStorage)
+const KEY='pase_de_visita_v1';
+function defaultState(){return{v:2,deviceId:uid(),player:null,pet:null,xp:0,days:{},newDays:{},subjects:[],cards:[],lab:{samples:[]},settings:{newPerDay:25,dailyGoal:50,zoom:0,sound:true},created:Date.now()};}
+function load(){try{const r=localStorage.getItem(KEY);if(r){const d=JSON.parse(r);const def=defaultState();return Object.assign(def,d,{settings:Object.assign(def.settings,d.settings||{}),lab:d.lab||{samples:[]}});}}catch(e){console.warn(e);}return defaultState();}
+let S=load();
+let saveT=null;
+function persist(){try{localStorage.setItem(KEY,JSON.stringify(S));}catch(e){toast('⚠️ No se pudo guardar: '+esc(e.message),'red');}}
+function save(){invalidate();clearTimeout(saveT);saveT=setTimeout(persist,150);}
+window.addEventListener('beforeunload',persist);
+document.addEventListener('visibilitychange',()=>{if(document.hidden)persist();});
+
+const subjOfWard=w=>S.subjects.find(s=>s.ward===w);
+const subjById=id=>S.subjects.find(s=>s.id===id);
+function topicById(id){for(const s of S.subjects){const t=s.topics.find(t=>t.id===id);if(t)return[t,s];}return[null,null];}
+function newCard(sid,tid,front,back){return{id:uid(),subjectId:sid,topicId:tid,front,back,state:'new',S:0,D:0,due:0,last:0,ivl:0,reps:0,lapses:0,created:Date.now(),updated:Date.now()};}
+
+// ---------- FSRS-5 (parámetros por defecto) + capa "consciente del examen"
+const W=[0.40255,1.18385,3.173,15.69105,7.1949,0.5345,1.4604,0.0046,1.54575,0.1192,1.01925,1.9395,0.11,0.29605,2.2698,0.2315,2.9898,0.51655,0.6621];
+const FF=19/81, CC=-0.5;
+const retr=(t,s)=>Math.pow(1+FF*t/Math.max(s,0.01),CC);
+const ivlFor=(s,r)=>s/FF*(Math.pow(r,1/CC)-1);
+const clampD=d=>clamp(d,1,10);
+const D0=g=>clampD(W[4]-Math.exp(W[5]*(g-1))+1);
+function nextD(d,g){const dd=-W[6]*(g-3);const d1=d+dd*(10-d)/9;return clampD(W[7]*D0(4)+(1-W[7])*d1);}
+function sRecall(d,s,r,g){const hp=g===2?W[15]:1,eb=g===4?W[16]:1;return s*(1+Math.exp(W[8])*(11-d)*Math.pow(s,-W[9])*(Math.exp(W[10]*(1-r))-1)*hp*eb);}
+function sForget(d,s,r){return Math.min(s,W[11]*Math.pow(d,-W[12])*(Math.pow(s+1,W[13])-1)*Math.exp(W[14]*(1-r)));}
+function sShort(s,g){return s*Math.exp(W[17]*(g-3+W[18]));}
+const PRIO_R={1:0.85,2:0.90,3:0.93};
+function schedule(card,g,now,dry){
+  const c=dry?{...card}:card;
+  const wasNew=c.state==='new';
+  const [t,s]=topicById(c.topicId);
+  let target=PRIO_R[t?.prio||2];if(topicRole(t,s)==='repaso')target=Math.min(target,0.85); // parcial ya presentado: mantenimiento
+  if(wasNew){c.S=W[g-1];c.D=D0(g);}
+  else{
+    const el=Math.max(0,(now-c.last)/DAY),R=retr(el,c.S);
+    if(el<1){c.S=sShort(c.S,g);c.D=nextD(c.D,g);if(g===1)c.lapses++;}
+    else if(g===1){c.lapses++;c.S=sForget(c.D,c.S,R);c.D=nextD(c.D,g);}
+    else{c.S=sRecall(c.D,c.S,R,g);c.D=nextD(c.D,g);}
+  }
+  c.S=Math.max(0.1,c.S);c.reps=(c.reps||0)+1;c.last=now;c.updated=now;
+  if(g===1){c.state='learning';c.ivl=0;c.due=now+(wasNew?60e3:5*60e3);}
+  else{
+    let days=Math.max(1,Math.round(ivlFor(c.S,target)));
+    if(days>2&&!dry)days=Math.round(days*(0.95+Math.random()*0.1));
+    const dte=daysToExam(s,t);
+    if(dte!=null&&dte>=2)days=Math.min(days,dte-1);
+    days=Math.max(1,days);
+    const d=new Date(now);d.setHours(4,0,0,0);
+    c.state='review';c.ivl=days;c.due=d.getTime()+days*DAY;
+  }
+  return c;
+}
+function cardR(c,T){if(c.state==='new'||!c.S)return 0;return retr(Math.max(0,(T-c.last)/DAY),c.S);}
+function isDue(c,now,eod){return c.state==='learning'?c.due<=now:c.state==='review'?c.due<=eod:false;}
+
+// ---------- caché de métricas
+const COL={rojo:'#e43b44',naranja:'#f77622',amarillo:'#fee761',verde:'#63c74d',azul:'#0099db',gris:'#8b9bb4'};
+const BLANKET={rojo:'#f08a8f',naranja:'#f7a86a',amarillo:'#f5e08a',verde:'#94d68a',azul:'#7cc4ea',gris:'#b8c2d4'};
+const TRI_L={rojo:'Rojo · urgente',naranja:'Naranja · repasar hoy',amarillo:'Amarillo · pronto / nuevas por ver',verde:'Verde · estable',azul:'Azul · dominado',gris:'Sin expediente'};
+const PRIO_L={1:'Baja',2:'Normal',3:'⭐ Viene seguro'};
+let cache={topic:new Map(),subj:new Map(),ward:[],due:0,cons:0,dirty:true,at:0};
+function invalidate(){cache.dirty=true;}
+function dayCount(k){return S.days[k]||0;}
+function constancy(){let n=0;for(let i=0;i<7;i++){const d=new Date(Date.now()-i*DAY);if(dayCount(todayKey(d))>=10)n++;}return n;}
+function streak(){let n=0;let i=dayCount(todayKey())>=10?0:1;for(;;i++){const d=new Date(Date.now()-i*DAY);if(dayCount(todayKey(d))>=10)n++;else break;}return n;}
+function refreshCache(){
+  const now=Date.now(),eod=endOfToday(),tk=todayKey();
+  const byTopic=new Map();
+  for(const c of S.cards){let a=byTopic.get(c.topicId);if(!a){a=[];byTopic.set(c.topicId,a);}a.push(c);}
+  const topic=new Map(),subj=new Map(),ward=Array.from({length:NW},()=>[]);let totalDue=0;
+  let totalPlan=0;
+  for(const s of S.subjects){
+    const nx=nextExam(s),dte=nx?dayDiff(dateMs(nx.date)):null;
+    let sw=0,ss=0,sdue=0,scards=0,sRev=0,sRx=0,sNew=0,nF=0,nO=0,fw=0,fs=0;const act=[];
+    for(const t of s.topics){
+      const cs=byTopic.get(t.id)||[],role=topicRole(t,s),et=examTime(s,t),tdte=et==null?null:dayDiff(et),T=(et&&et>now)?et:now;
+      let rev=0,due=0,soon=0,rn=0,rx=0,nw=0;
+      for(const c of cs){if(c.state==='new'){nw++;continue;}rev++;rn+=cardR(c,now);rx+=cardR(c,T);if(isDue(c,now,eod))due++;else if(c.due<=eod+2*DAY)soon++;}
+      const total=cs.length,cov=total?rev/total:0,rnow=rev?rn/rev:0,rex=rev?rx/rev:0,score=cov*rex;
+      let U=t.prio*(1-score)*(1+3/(Math.max(0,tdte??30)+1))+due*0.05;
+      if(role==='repaso')U*=0.5;else if(role==='despues')U*=0.6; // el parcial que viene manda
+      if(t.seen===tk&&nw>0)U+=2; // visto hoy en clase: primer repaso hoy
+      if(!t.archived){if(role==='foco'||role==='libre'){nF+=nw;fw+=t.prio;fs+=t.prio*score;}else nO+=nw;}
+      let color='gris';
+      if(total){
+        if(due>0&&(t.prio===3||(tdte!=null&&tdte<=7&&role==='foco')||rnow<0.7))color='rojo';
+        else if(due>0)color='naranja';
+        else if(nw>0||soon>0)color='amarillo';
+        else if(cov===1&&rex>=0.9)color='azul';
+        else color='verde';
+      }
+      const st={id:t.id,subjectId:s.id,name:t.name,prio:t.prio,archived:!!t.archived,total,rev,due,soon,nw,cov,rnow,rex,score,U,color,seen:t.seen===tk,role,parcial:t.parcial||''};
+      topic.set(t.id,st);
+      if(!t.archived){act.push(st);sw+=t.prio;ss+=t.prio*score;sdue+=due;scards+=total;sNew+=nw;sRev+=rev;sRx+=rx;}
+    }
+    act.sort((a,b)=>b.U-a.U);
+    if(s.ward>=0&&s.ward<NW)ward[s.ward]=act;
+    totalDue+=sdue;
+    // cupo de nuevas de hoy: con examen, se reparten las del parcial hasta el colchón final; sin examen, el límite general
+    const done=newToday(s.id);let qF=0,qO=0,fb=null;
+    if(nx){fb=finishBy(dte);qF=dte===0?0:Math.max(0,Math.ceil((nF+done)/fb)-done);
+      qO=Math.min(nO,nF?2:Math.max(0,Math.ceil(S.settings.newPerDay/3)-Math.max(0,done-qF)));}
+    totalPlan+=sdue+(nx?qF+qO:0);
+    subj.set(s.id,{grade:fw?10*fs/fw:sw?10*ss/sw:0,due:sdue,cards:scards,nw:sNew,cov:scards?sRev/scards:0,rex:sRev?sRx/sRev:0,dte,exam:nx,topics:act.length,nF,nO,qF,qO,fb,done});
+  }
+  const gLeft=Math.max(0,S.settings.newPerDay-(S.newDays[tk]||0));
+  let gl=gLeft;for(const s of S.subjects){const x=subj.get(s.id);if(!x.exam){const q=Math.min(x.nw,gl);gl-=q;totalPlan+=q;x.qF=q;}}
+  cache={topic,subj,ward,due:totalDue,plan:totalPlan,cons:constancy(),dirty:false,at:now};
+  if(typeof mapC!=='undefined'&&S.subjects.map(s=>s.ward+':'+themeKey(s)).join('|')!==mapSig)renderMap();
+  if(typeof objs!=='undefined'&&objs.length)updateDoors();
+}
+const topicAt=(w,i)=>cache.ward[w]?.[i]||null;
+
+// ---------- grados y XP
+const RANKS=[['MIP',0],['R1',600],['R2',1800],['R3',4000],['Jefe(a) de Residentes',8000]];
+function rankOf(xp){let r=0;for(let i=0;i<RANKS.length;i++)if(xp>=RANKS[i][1])r=i;return r;}
+function pstate(g){return g<4?0:g<6?1:g<8?2:g<9.5?3:4;}
+const PSTATE_L=['🔴 Intubado · crítico','🟠 Grave','🟡 Estable','🟢 Mejorando: ya se sienta','🏆 ¡Listo para ALTA!'];
+
+// ---------- tipos de sala (decoración por especialidad)
+const THEMES={
+ general:{n:'General',i:'🏥',floor:['#e9eff1','#e2e9ec'],sym:[]},
+ cardio:{n:'Cardiología',i:'❤️',floor:['#f5e9eb','#eddfe2'],sym:['Me duele el pecho, doc…','Siento palpitaciones…','Me falta el aire al caminar']},
+ gastro:{n:'Gastroenterología',i:'🫃',floor:['#f1ebdd','#e8e1d1'],sym:['Me duele mucho la panza…','Tengo náuseas y vómito','Me arde la boca del estómago','Llevo días con diarrea…']},
+ endo:{n:'Endocrinología',i:'🦋',floor:['#e7f0f7','#dde8f1'],sym:['Tengo muchísima sed…','Bajé de peso sin querer','Siento mucho calor y tiemblo','Me siento lento(a) y con frío']},
+ infecto:{n:'Infectología',i:'🦠',floor:['#eff3df','#e6ecd3'],sym:['Tengo mucha fiebre…','Tengo escalofríos y me duele el cuerpo','Me salieron unas manchas en la piel','No se me quita la tos…']},
+ psiq:{n:'Psiquiatría',i:'🧠',floor:['#eee8f6','#e5ddf0'],sym:['No he podido dormir nada…','Siento que nada tiene sentido','Escucho cosas que otros no oyen…','Estoy muy ansioso(a), doc']},
+ neuro:{n:'Neurología',i:'⚡',floor:['#e4eef3','#dae6ec'],sym:['Me da vueltas todo…','Se me durmió la mitad del cuerpo','Me duele la cabeza y me molesta la luz','Me tiembla la mano']},
+ practica:{n:'Práctica clínica',i:'🩺',floor:['#ebf1f3','#e1e9ec'],sym:['Doc, ¿me va a explorar?','No sé bien desde cuándo me siento así…','Me duele aquí… y también acá']},
+ psico:{n:'Psicología médica',i:'💬',floor:['#f6ede1','#efe4d4'],sym:['Me cuesta hablar de esto…','Me siento muy estresado(a)','No sé cómo decirle a mi familia…']},
+ ambiental:{n:'Salud ambiental',i:'🌎',floor:['#e5f2e3','#daebd7'],sym:['Toda mi colonia está enferma…','El agua de mi casa sale turbia','Desde que trabajo en la fábrica toso mucho']},
+ urg:{n:'Urgencias',i:'🚑',floor:['#f3e6e3','#ecdcd8'],sym:['¡Doc, ayúdeme rápido!','Me duele muchísimo…','Me estoy mareando…']},
+ lab:{n:'Laboratorio clínico',i:'🔬',floor:['#ebf1f7','#e2eaf2'],sym:['¿Ya salieron mis resultados, doc?','¿Qué significa que salga alto?','Me sacaron sangre tres veces…']}};
+const deacc=s=>String(s||'').normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase();
+function guessTheme(name){const n=deacc(name);
+  return /cardio/.test(n)?'cardio':/gastro|hepat|digest/.test(n)?'gastro':/endocrin|diabet|metabol/.test(n)?'endo':/infecto|infecc/.test(n)?'infecto':
+    /psiqui/.test(n)?'psiq':/neuro/.test(n)?'neuro':/psicolog/.test(n)?'psico':/ambiental|salud publica|epidemio/.test(n)?'ambiental':
+    /urgenc|emergenc/.test(n)?'urg':/laborator/.test(n)?'lab':/practica clinica|propedeut|clinica/.test(n)?'practica':/optativa/.test(n)?'urg':'general';}
+const themeKey=s=>s?(THEMES[s.theme]?s.theme:guessTheme(s.name)):'general';
+const themeOf=s=>THEMES[themeKey(s)];
+// mobiliario característico (caja de 30x22, base abajo)
+function drawDeco(c,x,y,k){const R=(a,b,w,h,col)=>{c.fillStyle=col;c.fillRect(x+a,y+b,w,h);};const blink=Math.floor(tAnim*2)%2;
+  switch(k){
+  case'cardio':R(2,9,14,13,'#8a94a0');R(3,10,12,1,'#a9b3bd');R(4,21,2,1,'#333');R(12,21,2,1,'#333');R(2,0,14,9,'#22272e');R(3,1,12,7,'#0d1a14');
+    c.fillStyle='#e43b44';for(let i=0;i<12;i++){const ph=Math.floor(tAnim*10+i)%12;c.fillRect(x+3+i,y+4+(ph===0?-2:ph===1?2:0),1,1);}
+    R(18,12,11,10,'#fee761');R(19,13,9,1,'#fff3a8');R(21,15,2,2,'#e43b44');R(24,15,2,2,'#e43b44');R(22,17,3,2,'#e43b44');break;
+  case'gastro':R(3,0,13,22,'#8a94a0');R(4,1,11,6,'#22272e');R(5,2,9,4,'#e8a0a8');R(4,9,11,4,'#22272e');R(5,10,9,2,blink?'#63c74d':'#2e8b57');R(4,15,11,6,'#6b7785');
+    c.fillStyle='#1d1d22';for(const[a,b]of[[18,6],[24,6],[18,14],[24,14]])c.fillRect(x+a,y+b,5,1);c.fillRect(x+18,y+6,1,9);c.fillRect(x+28,y+6,1,9);c.fillRect(x+21,y+9,5,1);c.fillRect(x+21,y+9,1,4);R(16,3,3,1,'#1d1d22');break;
+  case'endo':R(0,10,30,3,'#c9a27a');R(1,13,2,9,'#8a6a4a');R(27,13,2,9,'#8a6a4a');R(3,5,6,5,'#22272e');R(4,6,4,2,'#63c74d');R(12,3,2,7,'#f77622');R(15,3,2,7,'#2f6db5');R(18,3,2,7,'#63c74d');
+    R(21,6,7,4,'#f4f4f4');R(22,7,5,1,'#c2c3c7');R(8,17,14,4,'#c2c3c7');R(13,18,4,1,'#333');break;
+  case'infecto':R(1,4,12,18,'#f5d65a');R(1,9,12,1,'#c9a62e');R(1,14,12,1,'#c9a62e');R(6,6,2,1,'#8a6a1a');R(6,11,2,1,'#8a6a1a');R(6,16,2,1,'#8a6a1a');
+    R(16,10,12,12,'#e43b44');R(16,10,12,2,'#b8282f');R(20,14,4,4,'#1a1c2c');R(21,15,2,2,'#e43b44');R(18,3,6,7,'#e8f4f8');R(20,1,2,2,'#2f6db5');break;
+  case'psiq':R(-4,18,38,4,'#d8c8ec');R(0,6,30,6,'#8b6fc0');R(0,12,30,7,'#a589d6');R(-1,9,3,10,'#7a5fb0');R(28,9,3,10,'#7a5fb0');R(6,10,7,4,'#fee761');R(17,10,7,4,'#f4b6c2');break;
+  case'neuro':R(2,9,14,13,'#8a94a0');R(4,21,2,1,'#333');R(12,21,2,1,'#333');R(2,0,14,9,'#22272e');R(3,1,12,7,'#0d1a14');
+    c.fillStyle='#63c74d';for(let r=0;r<3;r++)for(let i=0;i<12;i++)if((i+r+Math.floor(tAnim*8))%3)c.fillRect(x+3+i,y+2+r*2+((i+r)%2),1,1);
+    R(22,13,2,9,'#8a94a0');R(19,7,8,6,'#f4b6c2');for(const[a,b]of[[19,7],[22,6],[25,7],[20,10],[24,10]])R(a,b,1,1,'#2f6db5');break;
+  case'practica':R(0,8,30,6,'#3aa0a8');R(9,8,21,6,'#f4f4f4');R(9,8,21,1,'#d8d8d8');R(0,6,8,3,'#2e8b8f');R(2,14,2,8,'#6b7785');R(26,14,2,8,'#6b7785');R(12,17,8,5,'#8a94a0');R(12,17,8,1,'#a9b3bd');break;
+  case'psico':R(0,8,11,12,'#e48a3a');R(0,6,11,4,'#c9702a');R(19,8,11,12,'#e48a3a');R(19,6,11,4,'#c9702a');R(12,13,6,9,'#8a6a4a');R(12,12,6,2,'#a8835f');R(13,9,4,3,'#f4f4f4');R(14,8,2,1,'#f4f4f4');break;
+  case'ambiental':for(const[a,col]of[[0,'#2e8b57'],[10,'#2f6db5'],[20,'#e6c25a']]){R(a+1,10,8,12,col);R(a,9,10,2,shade(col,-25));R(a+4,14,2,3,'#f4f4f4');}
+    R(4,2,4,7,'#3e8948');R(3,4,6,3,'#63c74d');R(23,3,4,6,'#9fd8ef');R(24,1,2,2,'#2f6db5');break;
+  case'urg':R(1,4,14,18,'#e43b44');for(const b of[8,12,16])R(1,b,14,1,'#b8282f');for(const b of[6,10,14,18])R(7,b,3,1,'#fbd0d3');R(2,0,10,4,'#fee761');R(4,1,2,2,'#e43b44');
+    R(18,0,6,22,'#2e8b57');R(18,0,6,2,'#c2c3c7');R(19,3,1,17,'#63c74d');R(26,14,3,8,'#6b7785');break;
+  case'lab':R(0,10,30,12,'#8fa6b5');R(0,10,30,3,'#e8eef0');R(3,3,3,8,'#3d4250');R(2,2,6,2,'#3d4250');R(1,9,8,2,'#3d4250');R(12,4,9,6,'#f4f4f4');R(12,4,9,2,'#c2c3c7');R(15,8,3,1,blink?'#63c74d':'#2e8b57');
+    for(const[a,col]of[[23,'#e43b44'],[25,'#6a4fb3'],[27,'#fee761']]){R(a,3,1,7,'#dfe8ec');R(a,6,1,4,col);}break;
+  default:R(8,14,10,8,'#a0522d');R(8,20,10,1,'#7a3e22');R(5,6,16,9,'#3e8948');R(8,1,4,7,'#63c74d');R(14,3,4,6,'#63c74d');}
+}
+// cartel en la pared (18x11)
+function drawPoster(c,x,y,k){const R=(a,b,w,h,col)=>{c.fillStyle=col;c.fillRect(x+a,y+b,w,h);};
+  R(0,0,18,11,'#5a4a3a');R(1,1,16,9,'#f8f6ef');
+  switch(k){
+  case'cardio':R(4,3,3,3,'#e43b44');R(8,3,3,3,'#e43b44');R(5,5,5,2,'#e43b44');R(6,7,3,1,'#e43b44');R(12,5,4,1,'#e43b44');R(13,3,1,4,'#e43b44');break;
+  case'gastro':R(9,2,3,2,'#e8a0a8');R(7,4,6,3,'#e8a0a8');R(5,6,5,3,'#e8a0a8');R(4,8,2,1,'#c2667a');R(11,3,1,1,'#c2667a');break;
+  case'endo':R(4,3,4,5,'#e06b6b');R(10,3,4,5,'#e06b6b');R(8,5,2,2,'#c25050');R(8,2,2,2,'#c2c3c7');break;
+  case'infecto':R(5,2,8,7,'#63c74d');R(7,3,4,5,'#f8f6ef');R(8,4,2,3,'#63c74d');R(3,4,2,2,'#2e8b57');R(13,4,2,2,'#2e8b57');R(8,8,2,1,'#2e8b57');break;
+  case'psiq':R(6,2,6,6,'#fee761');R(7,4,1,1,'#333');R(10,4,1,1,'#333');R(7,6,4,1,'#c97a2a');R(4,4,1,2,'#fee761');R(13,4,1,2,'#fee761');break;
+  case'neuro':R(4,3,10,5,'#f4b6c2');R(5,2,8,1,'#f4b6c2');R(6,4,1,3,'#c2667a');R(9,3,1,4,'#c2667a');R(12,4,1,3,'#c2667a');R(11,8,2,2,'#e8a0a8');break;
+  case'practica':R(8,2,2,7,'#e8e8e8');R(6,3,6,1,'#c2c3c7');R(6,5,6,1,'#c2c3c7');R(7,1,4,2,'#e8e8e8');R(3,3,1,4,'#3d4250');R(14,3,1,4,'#3d4250');R(4,7,10,1,'#3d4250');break;
+  case'psico':R(3,2,7,4,'#6a9fd8');R(4,6,2,1,'#6a9fd8');R(8,5,7,4,'#f7a86a');R(12,9,2,1,'#f7a86a');break;
+  case'ambiental':R(5,2,8,7,'#2f6db5');R(6,3,3,2,'#63c74d');R(10,5,2,3,'#63c74d');R(7,7,2,1,'#63c74d');break;
+  case'urg':R(7,2,4,7,'#e43b44');R(5,4,8,3,'#e43b44');R(2,9,3,1,'#e43b44');R(6,9,3,1,'#f77622');R(10,9,3,1,'#fee761');R(14,9,2,1,'#63c74d');break;
+  case'lab':R(8,1,2,4,'#c2c3c7');R(6,5,6,4,'#c2c3c7');R(7,6,4,3,'#6a4fb3');R(5,8,8,1,'#6a4fb3');break;
+  default:R(5,2,2,7,'#e43b44');R(11,2,2,7,'#e43b44');R(7,5,4,1,'#e43b44');}
+}
+
+// ---------- mapa
+// 10 servicios (máximo de materias por semestre): 6 arriba del pasillo y 4 abajo (2 a cada lado del lobby)
+const T=16,MW=74,MH=33,LX=12,LAYOUT=3;
+const V=0,WL=1,LB=2,HL=3,WD=4;
+const WARDS=[...[0,1,2,3,4,5].map(i=>({x0:2+12*i,top:true})),...[2,14,50,62].map(x0=>({x0,top:false}))];
+// reacomoda materias guardadas con el mapa anterior de 12 servicios
+function migrateWards(){
+  if(S.layout===LAYOUT)return;
+  const OLD=[...[0,1,2,3,4,5,6].map(i=>({x0:2+12*i,top:true})),...[2,14,50,62,74].map(x0=>({x0,top:false}))];
+  const was12=S.layout===undefined&&S.subjects.some(s=>s.ward>=4);
+  const used=new Set(),lost=[];
+  for(const s of S.subjects){let w=s.ward;
+    if(was12){const o=OLD[w];w=o?WARDS.findIndex(n=>n.x0===o.x0&&n.top===o.top):-1;}
+    if(w<0||w>=WARDS.length||used.has(w)){lost.push(s);continue;}
+    s.ward=w;used.add(w);}
+  for(const s of lost){const w=[...WARDS.keys()].find(k=>!used.has(k));if(w==null){s.ward=-1;continue;}s.ward=w;used.add(w);}
+  S.layout=LAYOUT;persist();
+}
+const NW=WARDS.length;
+const grid=new Uint8Array(MW*MH);
+const gt=(x,y)=>(x<0||y<0||x>=MW||y>=MH)?V:grid[y*MW+x];
+function fill(x1,y1,x2,y2,t){for(let y=y1;y<=y2;y++)for(let x=x1;x<=x2;x++)grid[y*MW+x]=t;}
+const wardX0=w=>WARDS[w].x0;
+// y del mundo dentro de un servicio: los de abajo son el espejo de los de arriba (puerta hacia el pasillo)
+function wyOf(w,rel,h){return WARDS[w].top?2*T+rel:18*T+(10*T-rel-(h||0));}
+function wardOfTile(x,y){for(let w=0;w<NW;w++){const W=WARDS[w];if(x>W.x0&&x<W.x0+10&&(W.top?y>=2&&y<=12:y>=17&&y<=27))return w;}return -1;}
+function buildMap(){
+  fill(1,1,MW-2,28,WL);
+  for(let w=0;w<NW;w++){const{x0,top}=WARDS[w];
+    if(top){fill(x0+1,2,x0+9,11,WD);fill(x0+4,12,x0+6,12,WD);}else{fill(x0+1,18,x0+9,27,WD);fill(x0+4,17,x0+6,17,WD);}}
+  fill(2,13,MW-3,16,HL);
+  fill(LX+14,17,LX+36,31,WL);fill(LX+15,18,LX+35,30,LB);fill(LX+22,17,LX+28,17,LB);
+}
+const mapC=document.createElement('canvas');
+let mapSig='';
+function renderMap(){
+  mapC.width=MW*T;mapC.height=MH*T;const m=mapC.getContext('2d');
+  m.fillStyle='#1a1c2c';m.fillRect(0,0,mapC.width,mapC.height);
+  const wfl=WARDS.map((_,w)=>themeOf(subjOfWard(w)).floor);
+  mapSig=S.subjects.map(s=>s.ward+':'+themeKey(s)).join('|');
+  for(let y=0;y<MH;y++)for(let x=0;x<MW;x++){
+    const t=gt(x,y),X=x*T,Y=y*T;
+    if(t===WD){const w=wardOfTile(x,y),fl=w>=0?wfl[w]:THEMES.general.floor;
+      m.fillStyle=((x+y)&1)?fl[0]:fl[1];m.fillRect(X,Y,T,T);m.fillStyle=shade(fl[1],-14);m.fillRect(X,Y+15,T,1);m.fillRect(X+15,Y,1,T);}
+    else if(t===HL){m.fillStyle='#c3d1d8';m.fillRect(X,Y,T,T);m.fillStyle='#b2c2ca';m.fillRect(X,Y+15,T,1);m.fillRect(X+15,Y,1,T);if(y===15){m.fillStyle='#8fd0c0';m.fillRect(X,Y-1,T,2);}}
+    else if(t===LB){m.fillStyle=((x+y)&1)?'#eadfc4':'#ddd0b0';m.fillRect(X,Y,T,T);}
+    else if(t===WL){
+      const b=gt(x,y+1);
+      if(b!==WL&&b!==V){m.fillStyle='#7fa4b3';m.fillRect(X,Y,T,T);m.fillStyle='#93b8c6';m.fillRect(X,Y,T,3);m.fillStyle='#5d8191';m.fillRect(X,Y+12,T,4);m.fillStyle='#6f95a5';m.fillRect(X+15,Y+3,1,9);
+        if(b===HL&&x%4===0&&y===17){m.fillStyle='#bfe6f5';m.fillRect(X+3,Y+4,10,6);m.fillStyle='#e8f7fd';m.fillRect(X+4,Y+5,3,2);} }
+      else{m.fillStyle='#2f4858';m.fillRect(X,Y,T,T);m.fillStyle='#3b5a6c';m.fillRect(X,Y,T,1);}
+    }
+  }
+}
+
+// ---------- apariencia de personajes
+const SKINS=['#fde3cf','#f6d5bd','#f0c9a5','#e8b98a','#e2b48c','#d39a6a','#c68642','#a8693b','#8d5524','#5c3a1e'];
+const HAIRC=['#14110f','#2a1d15','#4a2c17','#7a4a2a','#a8703f','#d9b26a','#c8673a','#9c2f22','#6b6b6b','#e8e8e8','#7d5ba6','#2f6db5'];
+const EYES=['#3b2416','#6b4423','#8a6a2f','#4f7a3a','#3d6fa3','#5a5a5a'];
+const SCRUBS=['#3aa0a8','#2f6db5','#6a4fb3','#c2427a','#2e8b57','#333a45','#e48a3a','#7a8a99'];
+const CLOTH=['#1d1d22','#2e2e33','#f2f2ee','#c2c3c7','#1f2a4d','#3a5a8c','#2f6db5','#3aa0a8','#2e8b57','#6b8e23','#f3e7a6','#fee761','#f77622','#e43b44','#c2427a','#f4b6c2','#6a4fb3','#8b5a2b'];
+const SHOES=['#f4f4f4','#1d1d22','#8b5a2b','#c2c3c7','#e43b44','#2f6db5','#f3e7a6'];
+const TAGS=['#f77622','#e43b44','#c2427a','#6a4fb3','#2f6db5','#0099db','#2e8b57','#63c74d','#d9a11a','#333a45'];
+const HAIR=[
+ {n:'Corto',cap:1,bang:'side',len:17,vol:0,tex:0},
+ {n:'Ondulado + cortina',cap:2,bang:'curtain',len:31,vol:2,tex:1},
+ {n:'Bob lacio',cap:1,bang:'middle',len:26,vol:1,tex:0},
+ {n:'Rizos largos',cap:3,bang:'middle',len:40,vol:3,tex:2},
+ {n:'Chongo',cap:1,bang:'none',len:15,vol:0,tex:0,bun:1},
+ {n:'Coleta',cap:1,bang:'side',len:15,vol:0,tex:0,pony:1},
+ {n:'Rapado',cap:0,bang:'none',len:14,vol:0,tex:0,buzz:1},
+ {n:'Largo lacio',cap:1,bang:'middle',len:40,vol:1,tex:0},
+ {n:'Copete',cap:3,bang:'up',len:16,vol:0,tex:1},
+ {n:'Rizado corto',cap:3,bang:'full',len:18,vol:2,tex:2}];
+const BEARDS=[[0,'Ninguno'],[1,'Sombra'],[2,'Bigote'],[3,'Candado'],[4,'Barba corta'],[5,'Barba completa']];
+const TOPS=[['playera','Playera'],['cuelloV','Cuello V'],['tirantes','Tirantes'],['halter','Halter'],['camisa','Camisa'],['sudadera','Sudadera'],['saco','Saco y moño']];
+const PANTS=[['recto','Recto'],['ancho','Ancho'],['jogger','Jogger'],['shorts','Shorts']];
+const OUTFITS=[['bata_ropa','Bata + mi ropa'],['bata_pijama','Bata + pijama'],['pijama','Solo pijama'],['ropa','Solo mi ropa']];
+const LOOK_DEF={name:'',skin:'#e8b98a',eyes:'#3b2416',freckles:false,beard:0,hair:0,hairColor:'#2a1d15',outfit:'bata_ropa',scrub:'#3aa0a8',
+  top:'playera',topColor:'#3a5a8c',pattern:0,pants:'recto',pantsColor:'#2e2e33',shoes:'#f4f4f4',glasses:0,necklace:0,earrings:false,bracelet:false,steth:true,tag:'#f77622'};
+const PRESETS=[
+ {n:'Ondulado oscuro + cuello V',L:{skin:'#e8b98a',eyes:'#3b2416',hair:1,hairColor:'#1f1712',top:'cuelloV',topColor:'#1d1d22',pants:'recto',pantsColor:'#2e2e33',shoes:'#1d1d22',necklace:1,tag:'#f77622'}},
+ {n:'Bob cobrizo + lunares',L:{skin:'#f6d5bd',eyes:'#6b4423',hair:2,hairColor:'#c8673a',top:'halter',topColor:'#1f2a4d',pattern:1,pants:'ancho',pantsColor:'#f2f2ee',shoes:'#f3e7a6',earrings:true,bracelet:true,tag:'#c2427a'}},
+ {n:'Rizos + lentes dorados',L:{skin:'#e2b48c',eyes:'#3b2416',hair:3,hairColor:'#2a1a14',glasses:2,top:'tirantes',topColor:'#f2f2ee',pants:'ancho',pantsColor:'#f3e7a6',shoes:'#f4f4f4',earrings:true,bracelet:true,tag:'#d9a11a'}},
+ {n:'Copete castaño + camisa',L:{skin:'#f0c9a5',eyes:'#6b4423',hair:8,hairColor:'#5a3a24',top:'camisa',topColor:'#2e2e33',pants:'recto',pantsColor:'#1d1d22',shoes:'#1d1d22',beard:1,tag:'#2f6db5'}},
+ {n:'Rizado + lentes negros',L:{skin:'#d39a6a',eyes:'#3b2416',hair:9,hairColor:'#14110f',glasses:1,top:'playera',topColor:'#1d1d22',pants:'recto',pantsColor:'#3a5a8c',shoes:'#1d1d22',tag:'#0099db'}},
+ {n:'Barba + saco y moño',L:{skin:'#e2b48c',eyes:'#3b2416',hair:8,hairColor:'#2a1d15',beard:4,top:'saco',topColor:'#1d1d22',pants:'recto',pantsColor:'#1d1d22',shoes:'#1d1d22',bracelet:2,tag:'#333a45'}}];
+const ADS_DEF=[
+ {name:'Dra. Ríos',look:{skin:'#e2b48c',hair:4,hairColor:'#14110f',top:'camisa',topColor:'#2f6db5',glasses:1,earrings:true,tag:'#2f6db5'}},
+ {name:'Dr. Mena',look:{skin:'#c68642',hair:6,hairColor:'#2a1d15',beard:4,outfit:'bata_pijama',scrub:'#2e8b57',tag:'#2e8b57'}},
+ {name:'Dra. Solís',look:{skin:'#f6d5bd',hair:7,hairColor:'#9c2f22',top:'cuelloV',topColor:'#6a4fb3',pants:'ancho',pantsColor:'#1d1d22',freckles:true,tag:'#6a4fb3'}},
+ {name:'Dr. Ibarra',look:{skin:'#8d5524',hair:0,hairColor:'#e8e8e8',beard:5,top:'camisa',topColor:'#f2f2ee',pantsColor:'#333a45',glasses:3,tag:'#e43b44'}},
+ {name:'Dra. Castillo',look:{skin:'#d39a6a',hair:3,hairColor:'#2a1a14',top:'playera',topColor:'#3aa0a8',pants:'ancho',pantsColor:'#1f2a4d',earrings:true,glasses:2,tag:'#3aa0a8'}},
+ {name:'Dr. Treviño',look:{skin:'#f0c9a5',hair:8,hairColor:'#6b6b6b',beard:2,top:'camisa',topColor:'#c2c3c7',pantsColor:'#1d1d22',tag:'#333a45'}},
+ {name:'Dra. Navarro',look:{skin:'#fde3cf',hair:2,hairColor:'#d9b26a',top:'cuelloV',topColor:'#c2427a',pantsColor:'#2e2e33',necklace:2,tag:'#c2427a'}},
+ {name:'Dr. Orozco',look:{skin:'#a8693b',hair:9,hairColor:'#14110f',beard:3,outfit:'bata_pijama',scrub:'#6a4fb3',glasses:1,tag:'#6a4fb3'}},
+ {name:'Dra. Lozano',look:{skin:'#e8b98a',hair:5,hairColor:'#7a4a2a',outfit:'bata_pijama',scrub:'#2f6db5',freckles:true,tag:'#0099db'}},
+ {name:'Dr. Fuentes',look:{skin:'#c68642',hair:1,hairColor:'#2a1d15',beard:1,top:'sudadera',topColor:'#2e8b57',pants:'jogger',pantsColor:'#333a45',tag:'#63c74d'}},
+ {name:'Dra. Salgado',look:{skin:'#f6d5bd',hair:7,hairColor:'#14110f',top:'saco',topColor:'#1f2a4d',pantsColor:'#1f2a4d',glasses:3,bracelet:2,tag:'#d9a11a'}},
+ {name:'Dr. Paredes',look:{skin:'#8d5524',hair:6,hairColor:'#14110f',outfit:'bata_pijama',scrub:'#e48a3a',beard:4,tag:'#f77622'}}];
+const NURSE={skin:'#f0c9a5',hair:5,hairColor:'#4a2c17',outfit:'pijama',scrub:'#c2427a',steth:false,eyes:'#6b4423'};
+const PET_DEF={name:'Estudiante',look:{skin:'#f0c9a5',hair:0,hairColor:'#4a2c17',outfit:'ropa',top:'playera',topColor:'#63c74d',pants:'jogger',pantsColor:'#2e2e33',shoes:'#f4f4f4',steth:false,glasses:1,tag:'#63c74d'}};
+function docOf(s,w){return s&&s.doctor?s.doctor:ADS_DEF[w%ADS_DEF.length];}
+function normLook(L){L=L||{};const d=Object.assign({},LOOK_DEF,L);
+  if(L.coat!==undefined&&!L.outfit){d.outfit=L.coat?'bata_pijama':'pijama';d.hair=[0,7,4,9,6][L.hair]??0;delete d.coat;}
+  if(d.glasses===true)d.glasses=1;if(d.glasses===false)d.glasses=0;if(d.bracelet===true)d.bracelet=1;if(d.bracelet===false)d.bracelet=0;if(!HAIR[d.hair])d.hair=0;return d;}
+function patLook(id){const h=hash(id);return{skin:SKINS[h%SKINS.length],hairColor:HAIRC[(h>>>3)%9],hair:(h>>>6)%HAIR.length,eyes:EYES[(h>>>9)%3],outfit:'pijama',scrub:'#a9cfe4',steth:false};}
+
+// dibuja a una persona con los pies en (wx,wy) del mundo · k = escala
+function drawPerson(c,wx,wy,dir,f,L,fx,k=1){c.save();c.scale(.5*k,.5*k);drawHD(c,Math.round(wx*2/k)-16,Math.round(wy*2/k)-47,dir,f,normLook(L),fx);c.restore();}
+// sprite de 32x48 (dir: 0 frente, 1 espalda, 2 izquierda, 3 derecha · f: cuadro de caminata)
+function drawHD(c,ox,oy,dir,f,L,fx){
+  fx=fx||{};
+  const side=dir>=2,flip=dir===3,back=dir===1;
+  const p=(x,y,w,h,col)=>{if(w<=0||h<=0)return;c.fillStyle=col;c.fillRect(ox+(flip?32-x-w:x),oy+y,w,h);};
+  const box=(x,y,w,h,col)=>{p(x,y,w,1,col);p(x,y+h-1,w,1,col);p(x,y,1,h,col);p(x+w-1,y,1,h,col);};
+  const OUT='#1a1c2c',sk=L.skin,skD=shade(sk,-26);
+  const hc=L.hairColor,hcD=shade(hc,-22),hcL=shade(hc,32);
+  const H=HAIR[L.hair]||HAIR[0],top=8-H.cap;
+  const pj=L.outfit==='pijama'||L.outfit==='bata_pijama',coat=L.outfit==='bata_ropa'||L.outfit==='bata_pijama';
+  const topS=pj?'cuelloV':L.top,topC=pj?L.scrub:L.topColor,topD=shade(topC,-30),topL=shade(topC,35);
+  const panS=pj?'recto':L.pants,panC=pj?shade(L.scrub,-10):L.pantsColor,panD=shade(panC,-28);
+  const shoe=L.shoes,shoeD=shade(shoe,-45),COAT='#f4f6f8',CSH='#c9d2da',GOLD='#e6c25a';
+  p(9,46,14,2,'rgba(0,0,0,.22)');p(11,48,10,1,'rgba(0,0,0,.14)');
+  // cabello trasero
+  if(!back&&!H.buzz){
+    if(H.len>22){if(side)p(15,12,9+H.vol,H.len-12,hcD);else p(7-H.vol,12,18+2*H.vol,H.len-12,hcD);}
+    if(H.pony){if(side){p(22,12,4,13,hcD);p(23,25,3,3,hcD);}else p(24,13,2,9,hcD);}
+  }
+  // piernas
+  const leg=(x,w,lift,col,cd)=>{
+    if(panS==='shorts'){p(x,38,w,3,col);p(x,41,w,4-lift,sk);p(x+w-1,41,1,4-lift,skD);}
+    else{p(x,38,w,7-lift,col);p(x+w-1,38,1,7-lift,cd);if(panS==='jogger')p(x,43-lift,w,2,cd);if(panS==='ancho')p(x,44-lift,w,1,shade(col,18));}
+    p(x,45-lift,w,2,shoe);p(x,47-lift,w,1,shoeD);
+  };
+  if(!side){const wd=panS==='ancho'?1:0,l=f===1?1:0,r=f===2?1:0;leg(10-wd,6+wd,l,panC,panD);leg(16,6+wd,r,panC,panD);if(panS!=='shorts')p(15,38,2,2,panD);}
+  else if(f===0){leg(13,6,0,panC,panD);p(12,45,1,2,shoe);}
+  else{const a=f===1;leg(a?17:11,5,1,panD,shade(panD,-15));leg(a?10:16,6,0,panC,panD);p(a?9:15,45,1,2,shoe);}
+  p(14,22,4,4,skD);
+  // torso
+  const pat=(x1,y1,x2,y2)=>{if(pj)return;if(L.pattern===1){for(let y=y1;y<=y2;y+=3)for(let x=x1+((y/3)&1);x<=x2;x+=3)p(x,y,1,1,'#f4f4f4');}
+    else if(L.pattern===2){for(let y=y1+1;y<=y2;y+=3)p(x1,y,x2-x1+1,1,topL);}};
+  const bare=topS==='tirantes'||topS==='halter';
+  if(!side){
+    p(10,25,12,1,topC);p(9,26,14,12,topC);pat(10,29,21,36);p(9,37,14,1,topD);
+    if(!back){
+      if(topS==='playera'){p(13,25,6,1,sk);p(14,26,4,1,sk);}
+      else if(topS==='cuelloV'){p(13,25,6,1,sk);p(14,26,4,1,sk);p(15,27,2,2,sk);}
+      else if(topS==='tirantes'){p(9,25,14,3,sk);p(11,25,1,3,topC);p(20,25,1,3,topC);}
+      else if(topS==='halter'){p(9,25,14,3,sk);p(13,23,6,2,topC);p(14,25,4,2,topC);p(12,28,8,1,topD);}
+      else if(topS==='camisa'){p(12,25,3,2,topL);p(17,25,3,2,topL);p(15,27,2,10,topD);for(const y of[29,32,35])p(15,y,1,1,'#e8e8e8');}
+      else if(topS==='sudadera'){p(11,25,10,2,topD);p(13,27,1,3,'#eeeeee');p(18,27,1,3,'#eeeeee');p(11,33,10,3,topD);}
+      else if(topS==='saco'){p(13,25,6,9,'#f2f2ee');p(12,25,2,8,topD);p(18,25,2,8,topD);p(14,25,4,2,'#111');p(15,25,2,2,'#3a3a3a');p(15,29,1,1,'#d8d8d8');p(15,32,1,1,'#d8d8d8');p(15,35,1,1,topL);p(10,31,3,1,topD);}
+    }else{if(topS==='sudadera')p(10,25,12,3,topD);if(bare){p(9,25,14,topS==='halter'?4:3,sk);if(topS==='tirantes'){p(11,25,1,3,topC);p(20,25,1,3,topC);}}}
+  }else{
+    p(12,25,9,1,topC);p(11,26,11,12,topC);pat(12,29,21,36);p(11,37,11,1,topD);
+    if(bare){p(11,25,11,3,sk);p(15,25,1,3,topC);}else if(topS==='cuelloV'||topS==='playera')p(11,25,3,2,sk);else if(topS==='camisa')p(11,25,3,2,topL);else if(topS==='saco'){p(11,25,3,3,'#f2f2ee');p(11,25,2,1,'#111');}
+  }
+  // bata
+  if(coat){
+    if(!side){
+      p(10,24,12,1,COAT);p(8,25,16,16,COAT);p(8,40,16,1,CSH);
+      if(!back){
+        p(14,25,4,14,topC);if(L.pattern===1&&!pj){p(15,29,1,1,'#f4f4f4');p(16,32,1,1,'#f4f4f4');p(15,35,1,1,'#f4f4f4');}
+        if(topS==='cuelloV'||topS==='playera'){p(14,25,4,1,sk);p(15,26,2,2,sk);}else if(bare)p(14,25,4,3,sk);else if(topS==='saco'){p(14,25,4,8,'#f2f2ee');p(14,25,4,2,'#111');p(15,25,2,2,'#3a3a3a');}
+        p(13,25,1,14,CSH);p(18,25,1,14,CSH);p(9,33,4,1,CSH);p(19,33,4,1,CSH);p(20,31,1,2,'#2f6db5');p(10,28,3,2,L.tag);
+      }else{p(15,31,2,9,CSH);p(12,35,8,1,CSH);}
+    }else{p(10,25,13,16,COAT);p(10,40,13,1,CSH);p(10,25,2,14,topC);p(12,25,1,14,CSH);}
+  }
+  // brazos
+  const sleeve=coat?10:bare?0:(topS==='sudadera'||topS==='saco')?10:pj?4:5,slC=coat?'#e9edf1':topC;
+  const arm=(x,y)=>{p(x,y,3,sleeve,slC);p(x,y+sleeve,3,11-sleeve,sk);p(x,y+11,3,2,sk);p(x,y+12,3,1,skD);if(sleeve===10)p(x,y+9,3,1,coat?CSH:topS==='saco'?'#f2f2ee':topD);};
+  const wrist=(x,y)=>{if(!L.bracelet)return;if(L.bracelet===2){p(x,y,3,1,'#2a2a2a');p(x+1,y,1,1,'#e8e8e8');}else p(x,y,3,1,GOLD);};
+  if(!side){const a=f===2?1:0,b=f===1?1:0;arm(6,26+a);arm(23,26+b);wrist(23,36+b);}
+  else{const sw=f===1?-2:f===2?2:0;arm(15+sw,26);wrist(15+sw,36);}
+  // collar y estetoscopio
+  if(L.necklace&&!back){const nc=L.necklace===1?'#15151a':GOLD;
+    if(!side){p(13,25,1,2,nc);p(18,25,1,2,nc);p(14,27,1,1,nc);p(17,27,1,1,nc);p(15,28,2,1,nc);if(L.necklace===1)p(15,29,2,1,'#9a8a6a');}
+    else p(11,25,1,3,nc);}
+  if(L.steth){const gr='#3d4250';
+    if(back)p(10,25,12,1,gr);
+    else if(!side){p(11,25,1,6,gr);p(20,25,1,6,gr);p(12,31,1,1,gr);p(19,31,1,1,gr);p(13,32,6,1,gr);p(15,33,2,1,gr);p(14,34,4,3,'#b8c4cc');p(15,35,2,1,'#7f8c96');}
+    else{p(12,25,1,8,gr);p(11,33,3,3,'#b8c4cc');}}
+  // cabeza
+  if(!side){p(9,8,14,1,sk);p(8,9,16,12,sk);p(9,21,14,1,sk);p(11,22,10,1,skD);
+    p(7,13,1,4,sk);p(24,13,1,4,sk);p(7,14,1,2,skD);p(24,14,1,2,skD);}
+  else{p(10,8,12,1,sk);p(9,9,14,12,sk);p(10,21,12,1,sk);p(11,22,9,1,skD);p(8,16,1,3,sk);p(8,18,1,1,skD);p(17,13,2,4,skD);}
+  // cara
+  const brow=shade(hc,hc==='#e8e8e8'?-60:-15),bd=L.beard,MOUTH='#a8574f';
+  if(dir===0){
+    p(10,13,3,1,brow);p(19,13,3,1,brow);
+    if(fx.blink){p(10,16,3,1,OUT);p(19,16,3,1,OUT);}
+    else{p(10,14,3,1,OUT);p(19,14,3,1,OUT);p(10,15,1,2,'#fff');p(11,15,2,2,L.eyes);p(12,16,1,1,OUT);p(21,15,1,2,'#fff');p(19,15,2,2,L.eyes);p(19,16,1,1,OUT);}
+    p(15,18,2,1,skD);
+    p(14,20,4,1,MOUTH);p(13,19,1,1,'#c27a6c');p(18,19,1,1,'#c27a6c');
+    c.globalAlpha=.3;p(9,18,2,1,'#e06b6b');p(21,18,2,1,'#e06b6b');c.globalAlpha=1;
+    if(L.freckles)for(const[x,y]of[[11,18],[13,17],[19,17],[21,18],[12,19]])p(x,y,1,1,shade(sk,-45));
+    if(bd){
+      if(bd===1){c.globalAlpha=.35;p(8,17,2,4,hc);p(22,17,2,4,hc);p(9,20,14,1,hc);p(10,21,12,1,hc);p(11,22,10,1,hc);p(13,19,6,1,hc);c.globalAlpha=1;}
+      if(bd===2||bd===3){p(13,19,6,1,hc);p(12,20,1,1,hc);p(19,20,1,1,hc);}
+      if(bd===3){p(14,21,4,2,hc);p(13,21,1,1,hc);p(18,21,1,1,hc);}
+      if(bd>=4){c.globalAlpha=bd===4?.8:1;p(8,16,2,5,hc);p(22,16,2,5,hc);p(9,19,4,3,hc);p(19,19,4,3,hc);p(13,19,6,1,hc);p(10,21,12,1,hc);p(11,22,10,1,hc);if(bd===5){p(11,23,10,1,hc);p(12,24,8,1,hc);}c.globalAlpha=1;}
+      if(bd>=2)p(14,20,4,1,MOUTH);
+    }
+    if(fx.sick>0){const s=fx.sick;
+      c.globalAlpha=Math.min(.42,s*.45);p(8,8,16,15,'#9cc98a');c.globalAlpha=1;
+      if(s>.3&&!fx.blink){p(10,15,3,1,shade(sk,-30));p(19,15,3,1,shade(sk,-30));}
+      c.globalAlpha=Math.min(.5,s*.5);p(10,17,3,1,'#6a4a6a');p(19,17,3,1,'#6a4a6a');c.globalAlpha=1;
+      if(!fx.mouth&&s>.25){p(13,19,6,2,sk);p(14,20,4,1,'#7a3f3a');p(13,21,1,1,'#7a3f3a');p(18,21,1,1,'#7a3f3a');}
+      if(s>.45){const d=Math.floor((fx.t||0)*7)%7;p(23,10+d,1,2,'#7cc4ea');p(8,12+((d+3)%7),1,2,'#7cc4ea');}
+    }
+    if(fx.mouth){p(14,20,4,2,'#4a1f1f');p(15,21,2,1,'#c25a5a');}
+  }else if(side){
+    p(10,13,3,1,brow);
+    if(fx.blink)p(10,16,2,1,OUT);else{p(10,14,2,1,OUT);p(10,15,2,2,L.eyes);p(10,16,1,1,OUT);p(12,15,1,2,'#fff');}
+    p(10,20,2,1,MOUTH);c.globalAlpha=.3;p(12,18,2,1,'#e06b6b');c.globalAlpha=1;
+    if(L.freckles){p(11,18,1,1,shade(sk,-45));p(13,17,1,1,shade(sk,-45));}
+    if(bd){
+      if(bd===1){c.globalAlpha=.35;p(9,20,10,2,hc);p(11,22,8,1,hc);p(15,14,2,6,hc);c.globalAlpha=1;}
+      if(bd===2||bd===3)p(9,19,4,1,hc);
+      if(bd===3)p(9,21,3,2,hc);
+      if(bd>=4){c.globalAlpha=bd===4?.8:1;p(9,19,4,1,hc);p(9,20,10,2,hc);p(11,22,8,1,hc);p(15,14,2,7,hc);if(bd===5)p(10,23,7,1,hc);c.globalAlpha=1;}
+      if(bd>=2)p(10,20,2,1,MOUTH);
+    }
+    if(fx.mouth)p(10,20,2,2,'#4a1f1f');
+  }
+  if(L.earrings&&!back){if(side)p(17,17,1,2,GOLD);else{p(7,17,1,2,GOLD);p(24,17,1,2,GOLD);}}
+  // cabello frontal
+  if(H.buzz){c.globalAlpha=.9;
+    if(back)p(8,8,16,14,hc);else if(side){p(10,7,12,2,hc);p(9,9,14,3,hc);p(18,9,5,9,hc);}else{p(9,7,14,1,hc);p(8,8,16,4,hc);p(8,12,1,4,hc);p(23,12,1,4,hc);}
+    c.globalAlpha=1;}
+  else if(back){
+    const end=Math.max(H.len,21);
+    p(10,top,12,1,hc);p(8,top+1,16,end-top-1,hc);if(H.cap>=2)p(7,top+2,18,end-top-2,hc);
+    if(H.len>22)p(7-H.vol,12,18+2*H.vol,H.len-12,hc);else if(H.vol)p(8-H.vol,10,16+2*H.vol,H.len-10,hc);
+    p(12,top+2,6,1,hcL);p(11,top+3,2,1,hcL);
+    if(H.bun){p(12,top-5,8,6,hc);p(14,top-5,3,1,hcL);}
+    if(H.pony){p(14,17,4,1,'#c2427a');p(14,18,4,12,hc);p(13,20,6,8,hc);p(15,20,1,8,hcL);}
+  }else if(side){
+    p(11,top,10,1,hc);p(9,top+1,14,12-top-1,hc);if(H.cap>=2)p(9,top+2,15,12-top-2,hc);
+    if(H.len>22)p(15,10,9+H.vol,H.len-10,hc);else p(19,10,4+H.vol,Math.min(H.len+3,21)-10,hc);
+    if(H.bang==='side'||H.bang==='full'||H.bang==='curtain')p(9,12,5,2,hc);
+    if(H.bang==='curtain')p(9,14,2,2,hc);if(H.bang==='middle')p(9,12,2,4,hc);
+    if(H.bang==='up'){p(9,top-2,10,2,hc);p(10,top-3,6,1,hc);}
+    if(H.bun)p(19,top-4,6,5,hc);
+    if(H.pony)p(21,12,2,2,'#c2427a');
+    p(12,top+1,5,1,hcL);
+  }else{
+    p(10,top,12,1,hc);p(8,top+1,16,12-top-1,hc);if(H.cap>=2)p(7,top+2,18,12-top-2,hc);
+    p(11,top+1,5,1,hcL);p(10,top+2,2,1,hcL);
+    if(H.len>22){p(7-H.vol,10,2+H.vol,H.len-10,hc);p(23,10,2+H.vol,H.len-10,hc);p(8,10,1,H.len-12,hcD);p(23,10,1,H.len-12,hcD);}
+    else{const e=Math.min(H.len,18);p(8,10,1,e-10,hc);p(23,10,1,e-10,hc);if(H.vol){p(8-H.vol,10,H.vol,e-10,hc);p(24,10,H.vol,e-10,hc);}}
+    if(H.bang==='side'){p(9,12,10,1,hc);p(9,13,5,1,hc);p(9,14,2,1,hc);}
+    else if(H.bang==='curtain'){p(9,12,6,1,hc);p(8,13,4,1,hc);p(8,14,2,2,hc);p(17,12,6,1,hc);p(20,13,4,1,hc);p(22,14,2,2,hc);p(15,top+1,2,3,hcD);}
+    else if(H.bang==='middle'){p(15,top+1,2,4,hcD);p(8,12,3,4,hc);p(21,12,3,4,hc);}
+    else if(H.bang==='full'){p(8,12,16,2,hc);for(const x of[9,13,17,21])p(x,14,2,1,hc);}
+    else if(H.bang==='up'){p(11,top-2,10,2,hc);p(13,top-3,6,1,hc);p(14,top-2,3,1,hcL);}
+    if(H.bun){p(12,top-5,8,5,hc);p(13,top-6,6,1,hc);p(14,top-5,2,1,hcL);}
+  }
+  // textura: ondas y rizos
+  if(H.tex&&!H.buzz){
+    const st=H.tex===2?3:6,bh=H.tex===2?2:3;
+    if(!side){
+      if(H.len>22){const xl=6-H.vol,xr=25+H.vol;for(let y=12;y<H.len-1;y+=st){p(xl,y,1,bh,hc);p(xr,y+(st>>1),1,bh,hc);}
+        for(let x=7-H.vol;x<=24+H.vol;x+=3)p(x,H.len,2,1,hc);}
+      for(const x of[9,13,18])p(x,top-1,2,1,hc);
+      if(H.tex===2){for(let y=top+1;y<Math.max(H.len,12);y++)for(let x=6-H.vol;x<=25+H.vol;x++){if((x*3+y*5)%7)continue;
+        const ok=back?y<Math.max(H.len,21)&&x>=7-H.vol:((x<=8||x>=23)&&y>=10&&y<H.len)||(y<12&&x>=8&&x<=23);
+        if(ok)p(x,y,1,1,hcD);}}
+    }else{for(let y=12;y<H.len-1;y+=st)p(24+H.vol,y,1,bh,hc);for(const x of[11,15,19])p(x,top-1,2,1,hc);
+      if(H.tex===2)for(let y=top+1;y<H.len;y++)for(let x=15;x<=23+H.vol;x++)if(!((x*3+y*5)%7)&&(y<12||x>=15))p(x,y,1,1,hcD);}
+  }
+  // lentes
+  if(L.glasses&&!back){const gc=L.glasses===1?'#1e1e24':L.glasses===2?'#c9a14a':'#8a6a3a';
+    if(!side){if(L.glasses===3){for(const x0 of[9,18]){p(x0+1,13,3,1,gc);p(x0+1,17,3,1,gc);p(x0,14,1,3,gc);p(x0+4,14,1,3,gc);}}
+      else{box(9,13,5,5,gc);box(18,13,5,5,gc);}p(14,15,4,1,gc);}
+    else{box(9,13,4,5,gc);p(13,15,5,1,gc);}}
+}
+
+// ---------- objetos del mundo (cada uno con una descripción corta)
+const objs=[];
+let blockedT=new Uint8Array(MW*MH);
+function buildWorld(){
+  objs.length=0;
+  for(let w=0;w<NW;w++){
+    const ix=(wardX0(w)+1)*T,Y=(rel,h)=>wyOf(w,rel,h),top=WARDS[w].top;
+    objs.push({type:'poster',ward:w,x:top?ix+36:ix+106,y:top?T+2:17*T+2,w:18,h:11,solid:false});
+    objs.push({type:'deco',ward:w,x:ix+108,y:Y(4,22),w:30,h:22,solid:true,
+      label:()=>subjOfWard(w)?null:null,desc:()=>{const th=themeOf(subjOfWard(w));return th.n==='General'?'':'Mobiliario de '+th.n+'.';}});
+    objs.push({type:'door',ward:w,x:(wardX0(w)+4)*T,y:top?12*T:17*T,w:3*T,h:T,solid:true,ty:top?13*T+10:16*T+6,
+      act:()=>openSubjectPanel(w),label:()=>subjOfWard(w)?null:'🔒 Abrir este servicio',
+      desc:()=>'Servicio cerrado y con la luz apagada: no se puede entrar. Presiona E para abrirlo con una de tus materias (o abre varias a la vez en Recepción).'});
+    objs.push({type:'desk',ward:w,x:ix+4,y:Y(8,14),w:28,h:14,solid:true,act:()=>openSubjectPanel(w),
+      label:()=>subjOfWard(w)?'Estación de enfermería':null,
+      desc:()=>subjOfWard(w)?'Computadora del servicio: temas, fecha de examen, prioridad del doctor, tarjetas y 📝 tus apuntes.':'Servicio vacío: presiona E para asignarle una de tus materias.'});
+    objs.push({type:'ibed',ward:w,x:ix+60,y:Y(6,30),w:24,h:30,solid:true,act:()=>openIndexPanel(w),label:()=>subjOfWard(w)?'Paciente índice':null,
+      desc:()=>'Este paciente refleja tu calificación proyectada en la materia. Mejora conforme repasas; con 9.5 o más ¡lo das de alta!'});
+    objs.push({type:'monitor',ward:w,x:ix+88,y:Y(8,16),w:10,h:16,solid:true});
+    objs.push({type:'npc',ward:w,x:ix+42,y:Y(36,0),w:0,h:0,solid:false,act:()=>openAdscrito(w),label:()=>subjOfWard(w)?'Hablar con '+docOf(subjOfWard(w),w).name:null,
+      desc:()=>'El adscrito te pregunta qué vieron hoy en clase y te dice qué pacientes (temas) repasar primero.'});
+    for(let i=0;i<8;i++){const col=i%4,row=i>>2;
+      objs.push({type:'bed',ward:w,slot:i,x:ix+10+col*34,y:Y(56+row*44,22),w:16,h:22,solid:true,
+        act:()=>{const t=topicAt(w,i);if(t)openTopicPanel(t.id,true);},label:()=>{const t=topicAt(w,i);return t?'Atender: '+t.name:null;},
+        desc:()=>{const t=topicAt(w,i);return t?`Un tema de la materia. Cuadrito ${TRI_L[t.color].split(' ·')[0].toLowerCase()}: ${TRI_L[t.color].split('· ')[1]||''}. Presiona E para ver su expediente y atenderlo.`:'';}});}
+  }
+  const L=LX*T;
+  objs.push({type:'board',x:L+16*T,y:17*T+2,w:44,h:12,solid:false,act:openTriage,label:()=>'Tablero de triage',desc:()=>'Lista de TODOS tus temas ordenados por urgencia. Desde aquí el juego te guía a la cama del que elijas.'});
+  objs.push({type:'elevator',x:L+20*T,y:17*T,w:30,h:15,solid:false,act:openElevator,label:()=>'Elevador · Piso '+(S.floor||'?'),
+    desc:()=>'Cada piso del hospital es un semestre. Cambiar de piso estará disponible en el modo en línea (Gran Hospital).'});
+  objs.push({type:'locker',x:L+31*T,y:18*T,w:26,h:18,solid:true,act:()=>openCreator({kind:'player'}),label:()=>'Vestidor',desc:()=>'Cambia tu apariencia: cabello, vello facial, ropa, accesorios y color de gafete.'});
+  objs.push({type:'nurse',x:L+25*T+8,y:21*T+3,w:0,h:0,solid:false});
+  objs.push({type:'reception',x:L+22*T,y:21*T,w:7*T,h:18,solid:true,act:openReception,label:()=>'Recepción',desc:()=>'Ajustes (sonido, zoom, metas), alta rápida de varias materias y ayuda de cómo funciona el juego.'});
+  objs.push({type:'terminal',x:L+34*T+2,y:24*T,w:14,h:16,solid:true,act:openArchive,label:()=>'Archivo clínico',desc:()=>'Exporta o importa un respaldo de todos tus datos (apuntes, tarjetas y progreso).'});
+  objs.push({type:'lab',x:L+15*T+2,y:21*T,w:20,h:30,solid:true,act:openLab,label:()=>'Laboratorio',desc:()=>'Aquí tu estudiante analiza las "muestras" (tus repasos) y te trae resultados. Presiona Q para hablar con tu estudiante.'});
+  objs.push({type:'plant',x:L+15*T+3,y:18*T+2,w:10,h:12,solid:true});
+  objs.push({type:'plant',x:L+15*T+3,y:29*T,w:10,h:12,solid:true});
+  objs.push({type:'plant',x:L+35*T+3,y:29*T,w:10,h:12,solid:true});
+  objs.push({type:'bench',x:L+17*T+8,y:26*T,w:40,h:10,solid:true});
+  objs.push({type:'bench',x:L+30*T,y:27*T,w:40,h:10,solid:true});
+  objs.push({type:'entrance',x:L+24*T,y:31*T,w:48,h:16,solid:false});
+  for(let x=12;x<MW-3;x+=12)objs.push({type:'plant',x:x*T+3,y:13*T+1,w:10,h:12,solid:true});
+  updateDoors(true);
+}
+function rebuildBlocked(){
+  blockedT=new Uint8Array(MW*MH);
+  for(let y=0;y<MH;y++)for(let x=0;x<MW;x++){const t=gt(x,y);if(t===WL||t===V){blockedT[y*MW+x]=1;continue;}
+    const cx=x*T+8,cy=y*T+8;for(const o of objs)if(o.solid&&cx>=o.x&&cx<o.x+o.w&&cy>=o.y&&cy<o.y+o.h){blockedT[y*MW+x]=1;break;}}
+}
+// servicio sin materia = puerta bloqueada; con materia = puerta abierta
+function updateDoors(force){let ch=!!force;
+  for(const o of objs)if(o.type==='door'){const closed=!subjOfWard(o.ward);if(o.solid!==closed){o.solid=closed;ch=true;}}
+  if(ch)rebuildBlocked();}
+function drawClosed(c){for(let w=0;w<NW;w++){if(subjOfWard(w))continue;const{x0,top}=WARDS[w];
+  c.fillStyle='rgba(8,10,22,.74)';c.fillRect((x0+1)*T,top?T:18*T,9*T,11*T);}}
+function bfs(sx,sy,tx,ty){
+  const N=MW*MH,start=sy*MW+sx,tgt=ty*MW+tx;if(start<0||start>=N||tgt<0||tgt>=N)return null;
+  const prev=new Int32Array(N).fill(-1);const q=[start];prev[start]=start;let h=0;
+  while(h<q.length){const cur=q[h++];if(cur===tgt)break;const cx=cur%MW,cy=(cur/MW)|0;
+    for(const[dx,dy]of[[1,0],[-1,0],[0,1],[0,-1]]){const nx=cx+dx,ny=cy+dy;if(nx<0||ny<0||nx>=MW||ny>=MH)continue;const ni=ny*MW+nx;
+      if(prev[ni]!==-1||(blockedT[ni]&&ni!==tgt))continue;prev[ni]=cur;q.push(ni);}}
+  if(prev[tgt]===-1)return null;const path=[];let c=tgt;while(c!==start){path.push([c%MW,(c/MW)|0]);c=prev[c];}path.push([sx,sy]);return path.reverse();
+}
+
+// ---------- dibujo de objetos
+let tAnim=0;
+function drawBed(c,x,y,st){
+  c.fillStyle='#5f6b78';c.fillRect(x,y,16,22);c.fillStyle='#f6f7f8';c.fillRect(x+1,y+1,14,20);
+  c.fillStyle='#4b5563';c.fillRect(x,y+21,2,2);c.fillRect(x+14,y+21,2,2);
+  c.fillStyle='#ffffff';c.fillRect(x+3,y+2,10,5);c.fillStyle='#d7dee3';c.fillRect(x+3,y+6,10,1);
+  if(st){
+    const L=patLook(st.id);
+    c.fillStyle=L.skin;c.fillRect(x+5,y+2,6,5);c.fillStyle=L.hairColor;c.fillRect(x+5,y+1,6,2);
+    c.fillStyle='#1a1c2c';c.fillRect(x+6,y+4,1,1);c.fillRect(x+9,y+4,1,1);
+    const bl=BLANKET[st.color];c.fillStyle=bl;c.fillRect(x+1,y+8,14,13);c.fillStyle=shade(bl,25);c.fillRect(x+1,y+8,14,2);
+    if(!(st.color==='rojo'&&Math.floor(tAnim*3)%2)){c.fillStyle='#1a1c2c';c.fillRect(x+11,y-7,6,6);c.fillStyle=COL[st.color];c.fillRect(x+12,y-6,4,4);}
+  }else{c.fillStyle='#cfd8dd';c.fillRect(x+2,y+14,12,5);}
+}
+function drawIBed(c,x,y,s){
+  c.fillStyle='#55606c';c.fillRect(x,y,24,30);c.fillStyle='#f6f7f8';c.fillRect(x+2,y+2,20,26);
+  c.fillStyle='#3d6b8a';c.fillRect(x,y,24,3);c.fillStyle='#4b5563';c.fillRect(x,y+29,3,2);c.fillRect(x+21,y+29,3,2);
+  c.fillStyle='#fff';c.fillRect(x+6,y+3,12,6);c.fillStyle='#d7dee3';c.fillRect(x+6,y+8,12,1);
+  if(!s){c.fillStyle='#cfd8dd';c.fillRect(x+3,y+20,18,6);return;}
+  const g=cache.subj.get(s.id)?.grade||0,st=pstate(g),L=patLook(s.id);
+  if(st<=2){
+    c.fillStyle=L.skin;c.fillRect(x+9,y+4,6,6);c.fillStyle=L.hairColor;c.fillRect(x+9,y+3,6,2);
+    c.fillStyle='#1a1c2c';if(st<2){c.fillRect(x+10,y+7,2,1);c.fillRect(x+13,y+7,2,1);}else{c.fillRect(x+10,y+6,1,2);c.fillRect(x+13,y+6,1,2);}
+    const bl=['#6b7a99','#8f84b0','#5fa8d3'][st];c.fillStyle=bl;c.fillRect(x+2,y+11,20,17);c.fillStyle=shade(bl,25);c.fillRect(x+2,y+11,20,2);
+    c.fillStyle=L.skin;c.fillRect(x+4,y+15,2,5);c.fillRect(x+18,y+15,2,5);
+    if(st===0){c.fillStyle='#8fd3ea';c.fillRect(x+12,y+9,1,2);c.fillRect(x+12,y+10,12,1);c.fillRect(x+23,y+4,1,7);}
+    if(st===1){c.fillStyle='#bde3f2';c.fillRect(x-4,y+2,3,5);c.fillStyle='#8a94a0';c.fillRect(x-3,y+7,1,16);c.fillStyle='#8fd3ea';c.fillRect(x-2,y+7,1,1);c.fillRect(x-1,y+8,6,1);}
+  }else if(st===3){
+    c.fillStyle='#dfe6ea';c.fillRect(x+4,y+2,16,9);
+    c.fillStyle=L.skin;c.fillRect(x+9,y+2,6,6);c.fillStyle=L.hairColor;c.fillRect(x+9,y+1,6,2);
+    c.fillStyle='#1a1c2c';c.fillRect(x+10,y+4,1,2);c.fillRect(x+13,y+4,1,2);c.fillStyle='#b5655a';c.fillRect(x+11,y+6,2,1);
+    c.fillStyle='#9ec9e2';c.fillRect(x+7,y+8,10,7);c.fillStyle=L.skin;c.fillRect(x+5,y+10,2,5);c.fillRect(x+17,y+10,2,5);
+    c.fillStyle='#63c7a0';c.fillRect(x+2,y+15,20,13);c.fillStyle='#8ee0bd';c.fillRect(x+2,y+15,20,2);
+  }else{
+    c.fillStyle='#9fd5f0';c.fillRect(x+3,y+20,18,6);
+    drawPerson(c,x-8,y+27,0,0,{...L,scrub:'#9ec9e2'});
+    if(Math.floor(tAnim*4)%2){c.fillStyle='#fee761';c.fillRect(x-14,y+2,2,2);c.fillRect(x-2,y+4,2,2);c.fillRect(x-9,y,2,2);}
+  }
+}
+function drawMonitor(c,x,y,s){
+  c.fillStyle='#8a94a0';c.fillRect(x+4,y+8,2,8);c.fillRect(x+1,y+15,8,1);
+  c.fillStyle='#22272e';c.fillRect(x,y,10,9);c.fillStyle='#0d1a14';c.fillRect(x+1,y+1,8,6);
+  if(!s)return;
+  const g=cache.subj.get(s.id)?.grade||0;
+  const col=g<4?'#e43b44':g<8?'#fee761':'#63c74d',sp=g<4?14:g<8?9:6,ph=Math.floor(tAnim*sp)%8;
+  c.fillStyle=col;for(let i=0;i<8;i++){const dy=i===ph?-2:i===(ph+1)%8?1:0;c.fillRect(x+1+i,y+4+dy,1,1);}
+}
+function drawObj(c,o){
+  const {x,y,w,h}=o;
+  switch(o.type){
+    case'deco':drawDeco(c,x,y,themeKey(subjOfWard(o.ward)));break;
+    case'door':if(subjOfWard(o.ward))break;
+      c.fillStyle='#3d4655';c.fillRect(x,y,w,h);c.fillStyle='#566173';c.fillRect(x+2,y+2,w/2-3,h-3);c.fillRect(x+w/2+1,y+2,w/2-3,h-3);
+      c.fillStyle='#2a303b';c.fillRect(x+w/2-1,y,2,h);c.fillStyle='#9aa5b4';c.fillRect(x+w/2-4,y+7,2,3);c.fillRect(x+w/2+2,y+7,2,3);
+      for(let i=0;i<w;i+=4){c.fillStyle=(i/4)%2?'#1a1c2c':'#fee761';c.fillRect(x+i,y+5,4,3);}
+      c.fillStyle='#e43b44';c.fillRect(x+w/2-3,y+1,6,3);c.fillStyle='#fff';c.fillRect(x+w/2-2,y+2,4,1);break;
+    case'poster':drawPoster(c,x,y,themeKey(subjOfWard(o.ward)));break;
+    case'bed':drawBed(c,x,y,subjOfWard(o.ward)?topicAt(o.ward,o.slot):null);break;
+    case'ibed':drawIBed(c,x,y,subjOfWard(o.ward));break;
+    case'monitor':drawMonitor(c,x,y,subjOfWard(o.ward));break;
+    case'npc':{const s=subjOfWard(o.ward);if(s){const face=Math.hypot(P.x-x,P.y-y)<60?(Math.abs(P.x-x)>Math.abs(P.y-y)?(P.x<x?2:3):(P.y<y?1:0)):0;drawPerson(c,x,y,face,0,docOf(s,o.ward).look);}break;}
+    case'nurse':drawPerson(c,x,y,0,0,NURSE);break;
+    case'desk':{const has=!!subjOfWard(o.ward);
+      c.fillStyle='#8fa6b5';c.fillRect(x,y+4,w,h-4);c.fillStyle='#c9d6df';c.fillRect(x,y,w,5);c.fillStyle='#6f8796';c.fillRect(x,y+h-1,w,1);
+      c.fillStyle='#2a2f3a';c.fillRect(x+4,y-6,9,7);c.fillStyle=has?'#4fc3f7':'#7a8a99';c.fillRect(x+5,y-5,7,4);c.fillRect(x+8,y+1,2,1);
+      c.fillStyle='#f7d774';c.fillRect(x+17,y+1,7,3);c.fillStyle='#e8a23a';c.fillRect(x+18,y,7,2);
+      if(!has&&Math.floor(tAnim*2)%2){c.fillStyle='#1a1c2c';c.fillRect(x+12,y-17,6,9);c.fillStyle='#fee761';c.fillRect(x+13,y-16,4,7);c.fillStyle='#1a1c2c';c.fillRect(x+14,y-15,2,3);c.fillRect(x+14,y-11,2,1);}
+      break;}
+    case'board':{c.fillStyle='#4a3b32';c.fillRect(x,y,w,h);c.fillStyle='#f4f4f4';c.fillRect(x+1,y+1,w-2,h-2);
+      const cnt={rojo:0,naranja:0,amarillo:0,verde:0,azul:0};for(const st of cache.topic.values())if(!st.archived&&cnt[st.color]!=null)cnt[st.color]++;
+      ['rojo','naranja','amarillo','verde','azul'].forEach((k,i)=>{const hh=Math.min(8,cnt[k]);c.fillStyle=COL[k];c.fillRect(x+3+i*8,y+10-hh,6,Math.max(1,hh));});break;}
+    case'elevator':c.fillStyle='#5f6b78';c.fillRect(x,y,w,h);c.fillStyle='#b8c2cc';c.fillRect(x+2,y+3,w/2-3,h-3);c.fillRect(x+w/2+1,y+3,w/2-3,h-3);
+      c.fillStyle='#8996a3';c.fillRect(x+w/2-1,y+3,2,h-3);c.fillStyle='#1d1d22';c.fillRect(x+w/2-5,y,10,3);c.fillStyle='#fee761';c.font='3px monospace';c.fillText(String(S.floor||'?'),x+w/2-1,y+2.5);
+      c.fillStyle='#e43b44';c.fillRect(x+w+1,y+6,3,3);break;
+    case'locker':c.fillStyle='#8996a3';c.fillRect(x,y,w,h);c.fillStyle='#a9b6c2';c.fillRect(x+1,y+1,11,h-2);c.fillRect(x+14,y+1,11,h-2);
+      c.fillStyle='#6b7785';for(let i=0;i<3;i++){c.fillRect(x+3,y+3+i*2,7,1);c.fillRect(x+16,y+3+i*2,7,1);}c.fillRect(x+10,y+10,1,2);c.fillRect(x+15,y+10,1,2);break;
+    case'reception':c.fillStyle='#8a5a3b';c.fillRect(x,y+4,w,h-4);c.fillStyle='#c58c5c';c.fillRect(x,y,w,5);c.fillStyle='#6e452c';c.fillRect(x,y+h-2,w,2);
+      c.fillStyle='#a36d49';for(let i=8;i<w;i+=16)c.fillRect(x+i,y+7,8,7);
+      c.fillStyle='#2a2f3a';c.fillRect(x+70,y-6,9,7);c.fillStyle='#4fc3f7';c.fillRect(x+71,y-5,7,4);c.fillStyle='#fee761';c.fillRect(x+20,y-2,4,3);break;
+    case'terminal':c.fillStyle='#6b5446';c.fillRect(x,y+6,w,h-6);c.fillStyle='#2a2f3a';c.fillRect(x+1,y-2,12,9);c.fillStyle='#63c74d';c.fillRect(x+2,y-1,10,6);
+      c.fillStyle='#0d1a14';if(Math.floor(tAnim*2)%2)c.fillRect(x+3,y+3,3,1);break;
+    case'lab':c.fillStyle='#8fa6b5';c.fillRect(x,y+3,w,h-3);c.fillStyle='#e8eef0';c.fillRect(x,y,w,4);c.fillStyle='#6f8796';c.fillRect(x,y+h-1,w,1);
+      c.fillStyle='#3d4250';c.fillRect(x+4,y-7,3,8);c.fillRect(x+3,y-8,6,2);c.fillRect(x+2,y,8,2);
+      [['#e43b44',12],['#fee761',14],['#6a4fb3',16]].forEach(([col,xx])=>{c.fillStyle='#dfe8ec';c.fillRect(x+xx,y-6,1,6);c.fillStyle=col;c.fillRect(x+xx,y-3,1,3);});
+      c.fillStyle='#c9d6df';c.fillRect(x+3,y+12,14,6);c.fillStyle=Math.floor(tAnim*2)%2?'#63c74d':'#2e8b57';c.fillRect(x+5,y+14,2,2);break;
+    case'plant':c.fillStyle='#a0522d';c.fillRect(x+2,y+7,6,5);c.fillStyle='#7a3e22';c.fillRect(x+2,y+11,6,1);
+      c.fillStyle='#3e8948';c.fillRect(x,y+1,10,6);c.fillStyle='#63c74d';c.fillRect(x+2,y-2,3,5);c.fillRect(x+6,y,3,4);break;
+    case'bench':c.fillStyle='#4f6f99';c.fillRect(x,y,w,6);c.fillStyle='#6a8caf';c.fillRect(x,y,w,2);c.fillStyle='#333c57';c.fillRect(x+2,y+6,2,4);c.fillRect(x+w-4,y+6,2,4);break;
+    case'entrance':c.fillStyle='#41606f';c.fillRect(x,y,w,h);c.fillStyle='#9fd8ef';c.fillRect(x+2,y+2,21,12);c.fillRect(x+25,y+2,21,12);
+      c.fillStyle='#d8f2fb';c.fillRect(x+4,y+3,4,6);c.fillRect(x+27,y+3,4,6);c.fillStyle='#b13e53';c.fillRect(x+4,y-6,40,5);break;
+  }
+}
+
+// ---------- jugador, estudiante, guía, entrada
+const P={x:(LX+25)*T+8,y:27*T,dir:1,anim:0,moving:false};
+const pet={x:(LX+25)*T-8,y:27*T+6,dir:1,anim:0,moving:false,state:'follow',path:null,i:0,timer:0,trail:[],ready:false,batch:[],repath:0};
+const cam={x:0,y:0};
+const keys={};
+const ui={open:false};
+// ---------- controles táctiles: joystick (mover; hasta el borde = correr) y botones E / Q / M
+const joy={on:false,x:0,y:0,run:false,id:null};
+function joyReset(){joy.on=false;joy.x=joy.y=0;joy.run=false;joy.id=null;const k=$('#joy i');if(k)k.style.transform='';}
+function setupTouch(){
+  const tc=document.createElement('div');tc.id='tc';
+  tc.innerHTML=`<div id=joy><i></i></div><div id=tbtn><button class=pet onclick="callPet()">Q<br>🎒</button><button class=act onclick="interact()">E<br>✋</button><button class=map onclick="openMap()">M<br>🗺️</button></div>`;
+  document.body.appendChild(tc);const J=$('#joy'),K=$('#joy i');
+  const mv=e=>{const r=J.getBoundingClientRect(),R=r.width/2;let x=(e.clientX-r.left-R)/R,y=(e.clientY-r.top-R)/R;const l=Math.hypot(x,y);if(l>1){x/=l;y/=l;}
+    joy.x=x;joy.y=y;joy.run=l>0.95;K.style.transform=`translate(${x*R*0.6}px,${y*R*0.6}px)`;};
+  J.addEventListener('pointerdown',e=>{joy.on=true;joy.id=e.pointerId;J.setPointerCapture(e.pointerId);mv(e);e.preventDefault();});
+  J.addEventListener('pointermove',e=>{if(joy.on&&e.pointerId===joy.id)mv(e);});
+  for(const ev of['pointerup','pointercancel','lostpointercapture'])J.addEventListener(ev,joyReset);
+  const mq=matchMedia('(pointer:coarse)');const upd=()=>document.body.classList.toggle('touch',mq.matches);upd();mq.addEventListener?.('change',upd);
+  $('#prompt').addEventListener('click',()=>{if(!ui.open)interact();}); // tocar el aviso "E · …" también interactúa
+}
+let near=null,guide=null;
+function solidAt(px,py){const t=gt(Math.floor(px/T),Math.floor(py/T));return t===WL||t===V;}
+function blocked(x,y){
+  const x1=x-5,x2=x+5,y1=y-4,y2=y;
+  if(solidAt(x1,y1)||solidAt(x2,y1)||solidAt(x1,y2)||solidAt(x2,y2))return true;
+  for(const o of objs)if(o.solid&&x1<o.x+o.w&&x2>o.x&&y1<o.y+o.h&&y2>o.y)return true;
+  return false;
+}
+const PET_OBJ={act:()=>talkPet(),desc:()=>`Tu estudiante ${pet.state==='idle'&&pet.spot?'está '+pet.spot.l.replace(/^\S+ /,''):'anda por aquí'}. Presiona E para hablarle, o Q desde cualquier lugar para llamarlo.`};
+function findNear(){
+  let best=null,bd=1e9;
+  for(const o of objs){if(!o.act)continue;const lab=o.label&&o.label();if(!lab)continue;
+    const m=o.type==='board'?16:12,w=Math.max(o.w,8),h=Math.max(o.h,4),ox=o.w?o.x:o.x-4,oy=o.h?o.y:o.y-14;
+    const px=P.x,py=P.y-2;
+    if(px>ox-m&&px<ox+w+m&&py>oy-m&&py<oy+h+m+(o.h?0:16)){const d=Math.hypot(px-(ox+w/2),py-(oy+h/2));if(d<bd){bd=d;best={o,lab};}}}
+  if(S.pet&&!PET_BUSY.includes(pet.state)){const d=Math.hypot(P.x-pet.x,P.y-pet.y);
+    if(d<26&&d<bd)best={o:PET_OBJ,lab:'Hablar con '+S.pet.name};}
+  return best;
+}
+function interact(){if(near){if(guide&&guide.obj===near.o&&!guide.tid)guide=null;near.o.act();}}
+let ZOOM=4;
+function setZoom(z){ZOOM=clamp(z,2,8);S.settings.zoom=ZOOM;save();resize();}
+document.addEventListener('keydown',e=>{
+  const k=e.key.toLowerCase();
+  const typing=/INPUT|TEXTAREA|SELECT/.test(e.target.tagName);
+  if(homeOn&&!ui.open){if(k==='escape'&&homeView!=='menu'&&!typing){homeView='menu';renderHome();}return;}
+  if(ui.open){
+    if(k==='escape'&&(S.player||homeOn)&&!(homeOn&&draft&&!S.player)){closeModal();return;}
+    if(typing)return;
+    if(mapOpen&&k==='m'){closeModal();return;}
+    if(dlg){if(k===' '||k==='enter'){e.preventDefault();dlgAdvance();}else if(/^[1-9]$/.test(k)){e.preventDefault();dlgChoose(+k-1);}return;}
+    if(sess&&!sess.finished){
+      if((k===' '||k==='enter')&&!sess.shown){e.preventDefault();reveal();return;}
+      if(sess.shown&&['1','2','3','4'].includes(k)){e.preventDefault();rate(+k);return;}
+      if(sess.shown&&k===' '){e.preventDefault();rate(3);return;}
+    }else if(sess&&sess.finished&&(k==='enter'||k===' ')){e.preventDefault();closeModal();}
+    return;
+  }
+  if(typing)return;
+  if(['arrowup','arrowdown','arrowleft','arrowright',' '].includes(k))e.preventDefault();
+  if(!e.repeat&&(k==='e'||k===' '||k==='enter')){interact();return;}
+  if(!e.repeat&&k==='q'&&S.player){callPet();return;}
+  if(!e.repeat&&k==='m'&&S.player){openMap();return;}
+  if(k==='+'||k==='='){setZoom(ZOOM+2);return;}
+  if(k==='-'||k==='_'){setZoom(ZOOM-2);return;}
+  keys[k]=true;if(e.shiftKey)keys.shift=true;
+});
+document.addEventListener('keyup',e=>{keys[e.key.toLowerCase()]=false;if(!e.shiftKey)keys.shift=false;});
+window.addEventListener('blur',()=>{for(const k in keys)keys[k]=false;});
+let wheelT=0;
+window.addEventListener('wheel',e=>{if(ui.open||performance.now()-wheelT<150)return;wheelT=performance.now();setZoom(ZOOM+(e.deltaY<0?2:-2));},{passive:true});
+
+function update(dt){
+  let dx=0,dy=0;
+  if(keys.a||keys.arrowleft)dx--;if(keys.d||keys.arrowright)dx++;if(keys.w||keys.arrowup)dy--;if(keys.s||keys.arrowdown)dy++;
+  if(joy.on&&Math.hypot(joy.x,joy.y)>0.18){dx=joy.x;dy=joy.y;}
+  P.moving=!!(dx||dy);
+  if(P.moving){const l=Math.hypot(dx,dy),mag=Math.min(1,l),sp=(keys.shift||joy.run?1.7:1)*72,vx=dx/l*sp*mag*dt,vy=dy/l*sp*mag*dt;
+    if(!blocked(P.x+vx,P.y))P.x+=vx;if(!blocked(P.x,P.y+vy))P.y+=vy;
+    P.dir=dx&&Math.abs(dx)>=Math.abs(dy)?(dx<0?2:3):(dy<0?1:0);P.anim+=dt*8*Math.max(.5,mag);}else P.anim=0;
+  near=findNear();
+  if(guide){
+    guide.t-=dt;if(guide.t<=0){guide.t=.25;guide.path=bfs(Math.floor(P.x/T),Math.floor((P.y-3)/T),Math.floor(guide.x/T),Math.floor(guide.y/T));}
+    if(!guide.arrived&&Math.hypot(P.x-guide.x,P.y-guide.y)<18){guide.arrived=true;
+      toast(guide.bed?`🛏️ Llegaste con «${esc(guide.label)}». Presiona <b>E</b> frente a la cama para atenderlo.`:guide.tid?`🖥️ «${esc(guide.label)}» no tiene cama libre: presiona <b>E</b> en la estación para atenderlo.`:`📍 Llegaste a «${esc(guide.label)}». Presiona <b>E</b> para interactuar.`,'gold');}
+  }
+  updatePet(dt);
+}
+function petMove(tx,ty,sp,dt){const dx=tx-pet.x,dy=ty-pet.y,d=Math.hypot(dx,dy);if(d<.5)return true;const st=Math.min(d,sp*dt);pet.x+=dx/d*st;pet.y+=dy/d*st;
+  pet.dir=Math.abs(dx)>Math.abs(dy)?(dx<0?2:3):(dy<0?1:0);pet.moving=true;pet.anim+=dt*9;return d<=st+.5;}
+function walkPath(dt,sp){if(!pet.path||pet.i>=pet.path.length)return true;const[tx,ty]=pet.path[pet.i];if(petMove(tx*T+8,ty*T+12,sp,dt))pet.i++;return pet.i>=pet.path.length;}
+// El estudiante anda en sus cosas por el lobby; solo viene cuando lo llamas (Q) o le hablas (E).
+const PET_SPOTS=[
+ {x:()=>(LX+17)*T+28,y:()=>26*T-1,a:'book',l:'📖 repasando apuntes'},
+ {x:()=>(LX+17)*T+16,y:()=>26*T-1,a:'sleep',l:'💤 se quedó dormido'},
+ {x:()=>(LX+16)*T+30,y:()=>22*T+8,a:'micro',l:'🔬 viendo laminillas'},
+ {x:()=>(LX+24)*T+4,y:()=>23*T+10,a:'coffee',l:'☕ tomando café'},
+ {x:()=>(LX+30)*T+22,y:()=>27*T-1,a:'phone',l:'📱 checando el grupo'},
+ {x:()=>(LX+33)*T+4,y:()=>21*T,a:'book',l:'📚 haciendo su historia clínica'}];
+const PET_BUSY=['toLab','lab','back'];
+function petTile(){return[Math.floor(pet.x/T),Math.floor((pet.y-3)/T)];}
+function goIdle(){const cur=pet.spot;let sp;do{sp=pick(PET_SPOTS);}while(PET_SPOTS.length>1&&sp===cur);
+  pet.spot=sp;pet.state='toIdle';pet.path=null;pet.timer=45+Math.random()*50;}
+function callPet(){
+  if(!S.pet)return;
+  if(PET_BUSY.includes(pet.state)){openPet();return;}
+  if(Math.hypot(P.x-pet.x,P.y-pet.y)<40){talkPet();return;}
+  pet.state='come';pet.path=null;pet.repath=0;toast(`📣 Llamaste a ${esc(S.pet.name)}: viene para acá.`);
+}
+function talkPet(){pet.state='with';pet.withT=0;pet.dir=P.x<pet.x?2:3;openPet();}
+function updatePet(dt){
+  if(!S.pet)return;pet.moving=false;
+  if(pet.state==='follow'||!pet.state){pet.spot=null;goIdle();pet.x=pet.spot.x();pet.y=pet.spot.y();pet.state='idle';}
+  if(pet.state==='idle'){pet.dir=0;pet.timer-=dt;if(pet.timer<=0)goIdle();}
+  else if(pet.state==='toIdle'){
+    const tx=pet.spot.x(),ty=pet.spot.y();
+    if(!pet.path){const[sx,sy]=petTile();pet.path=bfs(sx,sy,Math.floor(tx/T),Math.floor((ty-3)/T))||[];pet.i=0;}
+    if(walkPath(dt,60)&&petMove(tx,ty,60,dt)){pet.state='idle';pet.dir=0;}
+  }else if(pet.state==='come'){
+    pet.repath-=dt;if(!pet.path||pet.repath<=0){pet.repath=.7;const[sx,sy]=petTile();pet.path=bfs(sx,sy,Math.floor(P.x/T),Math.floor((P.y-3)/T));pet.i=0;
+      if(!pet.path){pet.x=P.x-14;pet.y=P.y+2;}}
+    walkPath(dt,150);
+    if(Math.hypot(P.x-pet.x,P.y-pet.y)<24){if(ui.open){pet.state='with';pet.withT=0;}else talkPet();}
+  }else if(pet.state==='with'){
+    pet.dir=Math.abs(P.x-pet.x)>Math.abs(P.y-pet.y)?(P.x<pet.x?2:3):(P.y<pet.y?1:0);
+    if(!ui.open){pet.withT+=dt;if(pet.withT>1.5||Math.hypot(P.x-pet.x,P.y-pet.y)>60)goIdle();}else pet.withT=0;
+  }else if(pet.state==='toLab'){
+    const lab=objs.find(o=>o.type==='lab');
+    if(!pet.path){pet.path=bfs(Math.floor(pet.x/T),Math.floor((pet.y-3)/T),Math.floor((lab.x+lab.w+8)/T),Math.floor((lab.y+lab.h/2)/T))||[];pet.i=0;}
+    if(walkPath(dt,85)){pet.state='lab';pet.timer=12;pet.dir=2;}
+  }else if(pet.state==='lab'){pet.timer-=dt;pet.dir=2;if(pet.timer<=0){pet.state='back';pet.path=null;pet.repath=0;}}
+  else if(pet.state==='back'){
+    pet.repath-=dt;if(!pet.path||pet.repath<=0){pet.repath=1;pet.path=bfs(Math.floor(pet.x/T),Math.floor((pet.y-3)/T),Math.floor(P.x/T),Math.floor((P.y-3)/T))||[];pet.i=0;}
+    walkPath(dt,150);
+    if(Math.hypot(P.x-pet.x,P.y-pet.y)<24){pet.state='with';pet.withT=0;pet.ready=true;}
+  }
+  if(!pet.moving)pet.anim=0;
+  if(pet.ready&&!ui.open)showResults();
+}
+
+// ---------- render
+const g=$('#g'),ctx=g.getContext('2d'),o=$('#o'),ox=o.getContext('2d');
+function resize(){g.width=Math.ceil(innerWidth*2/ZOOM);g.height=Math.ceil(innerHeight*2/ZOOM);g.style.width=(g.width*ZOOM/2)+'px';g.style.height=(g.height*ZOOM/2)+'px';o.width=innerWidth;o.height=innerHeight;ctx.imageSmoothingEnabled=false;}
+window.addEventListener('resize',resize);
+function inWard(w){const x0=wardX0(w)*T;if(!(P.x>x0&&P.x<x0+11*T))return false;return WARDS[w].top?P.y<12*T+6:(P.y>17*T+10&&P.y<29*T);}
+function drawPetNow(c){
+  const idle=pet.state==='idle'&&pet.spot,a=idle?pet.spot.a:null,x=Math.round(pet.x),y=Math.round(pet.y);
+  const bob=a==='sleep'?0:0;
+  drawPerson(c,x,y+bob,pet.dir,pet.moving?[1,0,2,0][Math.floor(pet.anim)%4]:0,S.pet.look,a==='sleep'||a==='book'||a==='micro'?{blink:true}:{blink:(tAnim%3.7)<.12},.78);
+  if(!a)return;const R=(dx,dy,w,h,col)=>{c.fillStyle=col;c.fillRect(x+dx,y+dy,w,h);};
+  if(a==='book'){const fl=Math.floor(tAnim*.5)%2;R(-5,-15,10,6,'#c2427a');R(-4,-15,4,5,'#f4f4f4');R(1,-15,4,5,fl?'#f4f4f4':'#e8e8e8');R(0,-15,1,6,'#8a2a5a');}
+  else if(a==='coffee'){R(4,-16,4,5,'#f4f4f4');R(4,-16,4,1,'#6b3f22');R(8,-15,1,2,'#f4f4f4');const s=Math.floor(tAnim*3)%3;c.globalAlpha=.6;R(5+(s===1?1:0),-19-s,1,2,'#ffffff');c.globalAlpha=1;}
+  else if(a==='phone'){R(3,-16,3,5,'#1d1d22');R(4,-15,1,3,Math.floor(tAnim*2)%2?'#7cc4ea':'#bfe6f5');}
+  else if(a==='micro'){R(-9,-14,3,2,'#3d4250');}
+  else if(a==='sleep'){const s=tAnim%2.4;c.fillStyle='#5a6988';c.globalAlpha=Math.max(0,1-s/2.4);
+    const zx=x+6+Math.round(s*3),zy=y-30-Math.round(s*5);c.fillRect(zx,zy,4,1);c.fillRect(zx+2,zy+1,1,1);c.fillRect(zx+1,zy+2,1,1);c.fillRect(zx,zy+3,4,1);c.globalAlpha=1;}
+}
+function inLobby(){return P.y>17*T&&P.x>(LX+14)*T&&P.x<(LX+37)*T;}
+function label(text,wx,wy,bg='#1a1c2cdd',fg='#fff',size=12){
+  size=Math.max(10,Math.round(size*ZOOM/4));
+  const sx=(wx-cam.x)*ZOOM,sy=(wy-cam.y)*ZOOM;ox.font=`bold ${size}px "Courier New",monospace`;
+  const tw=ox.measureText(text).width;ox.fillStyle=bg;ox.fillRect(Math.round(sx-tw/2-4),Math.round(sy-size),Math.round(tw+8),size+5);
+  ox.fillStyle=fg;ox.textAlign='center';ox.textBaseline='alphabetic';ox.fillText(text,sx,sy);
+}
+const trunc=(s,n)=>s.length>n?s.slice(0,n-1)+'…':s;
+function render(){
+  const VW=g.width/2,VH=g.height/2,MWp=MW*T,MHp=MH*T;
+  let cx=P.x-VW/2,cy=P.y-12-VH/2;
+  cx=MWp<VW?(MWp-VW)/2:clamp(cx,0,MWp-VW);cy=MHp<VH?(MHp-VH)/2:clamp(cy,0,MHp-VH);
+  const ccx=Math.round(cx*2),ccy=Math.round(cy*2);cam.x=ccx/2;cam.y=ccy/2;
+  ctx.setTransform(1,0,0,1,0,0);ctx.fillStyle='#1a1c2c';ctx.fillRect(0,0,g.width,g.height);
+  ctx.setTransform(2,0,0,2,-ccx,-ccy);ctx.imageSmoothingEnabled=false;
+  ctx.drawImage(mapC,0,0);
+  // huellas de guía
+  if(guide&&guide.path){
+    for(let i=1;i<guide.path.length;i++){const[tx,ty]=guide.path[i];const ph=((i-tAnim*7)%6+6)%6;
+      ctx.globalAlpha=ph<1.2?1:.4;ctx.fillStyle='#fee761';const px=tx*T+8,py=ty*T+8;
+      ctx.fillRect(px-3,py-1+(i%2),2,3);ctx.fillRect(px+1,py-2+((i+1)%2),2,3);}
+    ctx.globalAlpha=1;
+  }
+  const list=objs.map(ob=>({k:(ob.type==='board'||ob.type==='poster')?ob.y:(ob.h?ob.y+ob.h:ob.y),ob}));
+  if(S.player){list.push({k:P.y,who:'p'});if(S.pet)list.push({k:pet.y,who:'pet'});}
+  list.sort((a,b)=>a.k-b.k);
+  for(const it of list){
+    if(it.ob)drawObj(ctx,it.ob);
+    else if(it.who==='p')drawPerson(ctx,P.x,P.y,P.dir,P.moving?[1,0,2,0][Math.floor(P.anim)%4]:0,S.player);
+    else drawPetNow(ctx);
+  }
+  drawClosed(ctx);
+  // flecha sobre el destino
+  if(guide){const ax=guide.ox,ay=guide.oy-16+Math.round(Math.sin(tAnim*6)*2);
+    ctx.fillStyle='#1a1c2c';for(let r=0;r<6;r++)ctx.fillRect(ax-7+r,ay+r,14-2*r,1);ctx.fillRect(ax-3,ay-6,6,6);
+    ctx.fillStyle='#fee761';for(let r=0;r<4;r++)ctx.fillRect(ax-5+r,ay+r,10-2*r,1);ctx.fillRect(ax-2,ay-5,4,6);}
+  ctx.setTransform(1,0,0,1,0,0);
+  // etiquetas
+  ox.clearRect(0,0,o.width,o.height);
+  for(let w=0;w<NW;w++){const s=subjOfWard(w),dxw=(wardX0(w)+5)*T+8;
+    label(s?themeOf(s).i+' '+trunc(s.name.toUpperCase(),20):'🔒 CERRADO',dxw,WARDS[w].top?12*T+11:17*T+11,s?'#3a5a6c':'#3d4655');
+    if(s&&inWard(w)){
+      for(let i=0;i<8;i++){const t=topicAt(w,i);if(!t)continue;const b=objs.find(ob=>ob.type==='bed'&&ob.ward===w&&ob.slot===i);label(trunc(t.name,14),b.x+8,b.y+33,'#ffffffdd','#1a1c2c',11);}
+      const ib=objs.find(ob=>ob.type==='ibed'&&ob.ward===w);const gr=cache.subj.get(s.id)?.grade||0;
+      label('Índice '+gr.toFixed(1)+'/10',ib.x+12,ib.y-3,'#1a1c2cdd',gr<4?'#f08a8f':gr<8?'#fee761':'#94d68a',11);
+      const np=objs.find(ob=>ob.type==='npc'&&ob.ward===w);const dd=docOf(s,w);label(dd.name,np.x,np.y-26,(dd.look.tag||'#2f6db5')+'dd','#fff',10);
+    }
+  }
+  const L=LX*T;
+  label('TRIAGE',L+16*T+22,17*T,'#b13e53');label('VESTIDOR',L+31*T+13,18*T-1,'#5a6988');label('RECEPCIÓN',L+25*T+8,21*T-24,'#8a5a3b');
+  label('ARCHIVO',L+34*T+9,24*T-4,'#5a6988',undefined,10);label('LABORATORIO',L+15*T+12,21*T-9,'#6a4fb3',undefined,10);
+  if(S.player){label(S.player.name||'Yo',P.x,P.y-26,(S.player.tag||'#f77622')+'ee','#fff',11);
+    if(S.pet){const st={toLab:'🧪 llevando muestras',lab:'🔬 analizando…',back:'📄 ¡resultados!',come:'🏃 ¡voy!',idle:pet.spot?pet.spot.l:''}[pet.state];
+      label(st?S.pet.name+' · '+st:S.pet.name,pet.x,pet.y-30,st?'#6a4fb3ee':'#1a1c2c99','#fff',9);}}
+  const pr=$('#prompt');
+  if(near&&!ui.open){pr.innerHTML='<b>E</b>'+esc(near.lab);pr.classList.remove('hidden');}else pr.classList.add('hidden');
+}
+function hintText(){
+  if(!S.player)return'Crea a tu personaje para entrar al hospital.';
+  if(ui.open)return dlg?'💬 Conversación: Espacio o Enter para avanzar · si hay opciones, elige con clic o con las teclas 1-9 · Esc para salir.':sess?'🩺 Piensa la respuesta ANTES de mostrarla. Luego califícate con honestidad: así el algoritmo sabe cuándo volver a preguntarte.':'Esc o el botón Cerrar para volver al hospital.';
+  if(guide)return guide.arrived?(guide.tid?`🧭 Llegaste. Presiona E frente a la ${guide.bed?'cama':'estación'} para atender «${guide.label}».`:`📍 Llegaste a «${guide.label}». Presiona E para interactuar.`):`🧭 Sigue las huellas amarillas hasta «${guide.label}»${guide.service?' ('+guide.service+')':''}. La flecha marca el destino.`;
+  if(near&&near.o.desc)return'💡 '+near.o.desc();
+  for(let w=0;w<NW;w++)if(inWard(w)){const s=subjOfWard(w);return s?`📍 ${s.name}: cada cama es un tema y el cuadrito de color es su urgencia (rojo = urgente … azul = dominado). Habla con ${docOf(s,w).name} para saber qué repasar.`:'📍 Servicio cerrado: acércate a la computadora (estación) para abrirlo con una de tus materias.';}
+  if(inLobby())return'📍 Lobby. Sal por la puerta de arriba al pasillo: a los lados están los servicios (tus materias). WASD/flechas: caminar · E: interactuar · Q: llamar a tu estudiante · M: mapa · +/− o rueda: zoom';
+  return'📍 Pasillo. Cada puerta es un servicio; el letrero dice qué materia es. Entra y habla con el adscrito.';
+}
+
+// ---------- HUD
+let online=navigator.onLine;
+window.addEventListener('online',()=>{online=true;toast('🟢 Conexión recuperada. Tus datos siguen guardados en este equipo.');setTimeout(()=>driveSyncAll(false),1500);});
+window.addEventListener('offline',()=>{online=false;toast('🔴 Sin red: el juego sigue funcionando y guardando aquí.');});
+let hudT=0;
+function updateHud(){
+  $('#hint').textContent=hintText();
+  if(!S.player){$('#hud').innerHTML='';return;}
+  const r=rankOf(S.xp),cur=RANKS[r][1],nxt=RANKS[r+1]?.[1],p=nxt?100*(S.xp-cur)/(nxt-cur):100;
+  const n=dayCount(todayKey()),goal=S.settings.dailyGoal;
+  $('#hud').innerHTML=`<div class=chip title="Tu grado y experiencia. Ganas XP al repasar; con suficiente XP asciendes (MIP → R1 → R2 → R3 → Jefe).">🩺 ${esc(S.player.name)} · ${RANKS[r][0]}<span class=bar><i style="width:${p}%"></i></span>${S.xp} XP</div>
+  <div class=chip title="Tarjetas repasadas hoy contra tu meta diaria (cámbiala en Recepción).">📅 Meta de hoy<span class=bar><i style="width:${Math.min(100,100*n/goal)}%;background:#0099db"></i></span>${n}/${goal}</div>
+  <div class=chip title="Días seguidos con al menos 10 repasos.">🔥 Guardia: ${streak()} d</div><div class=chip title="Plan de hoy en todas tus materias: repasos que tocan + tarjetas nuevas repartidas para llegar a cada examen a tiempo.">📋 Hoy: ${cache.plan} tarjetas</div>
+  <div class=chip title="Todo se guarda en este equipo; funciona sin internet.">${online?'🟢 En línea':'🔴 Sin red'} · guardado local</div>
+  <div class=chip style="cursor:pointer;background:#fee761" title="Abre el mapa del hospital: haz clic en un lugar y te guío hasta ahí (tecla M)." onclick="openMap()">🗺️ Mapa (M)</div>
+  <div class=chip style="cursor:pointer" title="Sal al frente del hospital: amigos, tops y ajustes." onclick="showHome()">🏠 Inicio</div>`;
+}
+
+// ---------- sonido "blablá"
+let actx=null;
+function blip(pitch){if(S.settings.sound===false)return;try{actx=actx||new(window.AudioContext||window.webkitAudioContext)();
+  const os=actx.createOscillator(),gn=actx.createGain();os.type='square';os.frequency.value=pitch*(0.85+Math.random()*0.3);
+  gn.gain.setValueAtTime(0.035,actx.currentTime);gn.gain.exponentialRampToValueAtTime(0.0005,actx.currentTime+0.07);
+  os.connect(gn).connect(actx.destination);os.start();os.stop(actx.currentTime+0.08);}catch(e){}}
+
+// ---------- modales
+function modal(html,cls){const m=$('#modal');m.className=cls||'';m.innerHTML=html;ui.open=true;for(const k in keys)keys[k]=false;joyReset();document.body.classList.add('mopen');
+  const h=m.querySelector('.win>h2');if(h&&(S.player||homeOn)){const x=document.createElement('button');x.className='x';x.title='Cerrar (Esc)';x.textContent='✕';x.onclick=closeModal;h.appendChild(x);}
+  const f=m.querySelector('[data-focus]');if(f&&!matchMedia('(pointer:coarse)').matches)setTimeout(()=>f.focus(),20);} // en celular no abre el teclado solo
+function closeModal(){if(!S.player&&!homeOn)return;const m=$('#modal');m.className='hidden';m.innerHTML='';ui.open=false;sess=null;draft=null;dlg=null;mapOpen=false;document.body.classList.remove('mopen');}
+
+// ---------- diálogos con retrato animado
+let dlg=null;
+const KEYTIP=matchMedia('(pointer:coarse)').matches?'Toca el cuadro: ':'Espacio / Enter: ';
+function talk(who,lines){
+  dlg={who,lines,i:0,n:0,t:0,done:false};
+  modal(`<div class=dlg style="cursor:pointer" onclick="if(!event.target.closest('button'))dlgAdvance()"><canvas id=portrait width=42 height=42></canvas><div class=dcol><div><span class=dname>${esc(who.name)}</span> <span class=muted>${esc(who.sub||'')}</span></div>
+   <div id=dtx></div><div id=dch></div><div class=tip id=dtip></div></div></div>`,'bottom');
+  showLine();
+}
+function showLine(){dlg.n=0;dlg.t=0;dlg.done=false;$('#dtx').textContent='';$('#dch').innerHTML='';$('#dtip').textContent=KEYTIP+'mostrar todo el texto';}
+function tickDlg(dt){
+  if(!dlg||!$('#dtx')||dlg.done)return;const ln=dlg.lines[dlg.i];dlg.t+=dt;
+  const tgt=Math.min(ln.t.length,Math.floor(dlg.t*42));
+  if(tgt>dlg.n){for(let k=dlg.n;k<tgt;k++)if(k%2===0&&/\S/.test(ln.t[k]))blip(dlg.who.pitch);dlg.n=tgt;$('#dtx').textContent=ln.t.slice(0,tgt);}
+  if(dlg.n>=ln.t.length)finishLine();
+}
+function finishLine(){const ln=dlg.lines[dlg.i];dlg.n=ln.t.length;dlg.done=true;$('#dtx').textContent=ln.t;
+  if(ln.choices){$('#dch').innerHTML=ln.choices.map((ch,i)=>`<button class="b ${i===0?'pri':''}" onclick="dlgChoose(${i})">${i+1} · ${esc(ch.l)}${ch.d?`<br><small>${esc(ch.d)}</small>`:''}</button>`).join('');
+    $('#dtip').textContent='Elige una opción con clic o con las teclas 1-'+ln.choices.length+'.';}
+  else $('#dtip').textContent=dlg.i<dlg.lines.length-1?KEYTIP+'continuar ▶':KEYTIP+'terminar la conversación';}
+function dlgAdvance(){if(!dlg)return;if(!dlg.done){finishLine();return;}if(dlg.lines[dlg.i].choices)return;nextLine();}
+function nextLine(){dlg.i++;if(dlg.i>=dlg.lines.length){closeModal();return;}showLine();}
+function dlgChoose(i){if(!dlg||!dlg.done)return;const ln=dlg.lines[dlg.i],ch=ln.choices&&ln.choices[i];if(!ch)return;
+  if(ch.end){closeModal();if(ch.f)ch.f();return;}
+  if(ch.f)ch.f();
+  if(ch.again){ln.choices.splice(i,1);ln.t=ln.againText||'¿Algo más?';showLine();return;}
+  nextLine();}
+function drawPortrait(){const cv=$('#portrait');if(!cv||!dlg)return;const c=cv.getContext('2d');
+  c.fillStyle='#cfe0e8';c.fillRect(0,0,42,42);c.fillStyle='#b9cfd9';c.fillRect(0,30,42,12);
+  const talking=!dlg.done,bob=talking&&Math.floor(tAnim*5)%2?1:0;
+  drawHD(c,5,4+bob,0,0,normLook(dlg.who.look),{mouth:talking&&Math.floor(tAnim*10)%2,blink:(tAnim%3.1)<.12});}
+const docWho=(s,w)=>{const d=docOf(s,w);return{name:d.name,look:d.look,pitch:140+hash(d.name)%180,sub:'Adscrito(a) de '+s.name};};
+const petWho=()=>({name:S.pet.name,look:S.pet.look,pitch:430,sub:'Tu estudiante'});
+
+// --- creador de personaje (MIP, adscritos y estudiante)
+let draft=null,ctarget={kind:'player'};
+function openCreator(target){ctarget=target||{kind:'player'};let base;
+  if(ctarget.kind==='player')base=S.player?{...S.player}:{name:''};
+  else if(ctarget.kind==='pet')base={...S.pet.look,name:S.pet.name};
+  else{const s=subjOfWard(ctarget.ward);const d=docOf(s,ctarget.ward);base={...d.look,name:d.name};}
+  draft=normLook(base);draft.name=base.name||'';renderCreator();}
+function setD(k,v){draft[k]=v;renderCreator();}
+function applyPreset(i){const n=draft.name;draft=normLook({...PRESETS[i].L,name:n});renderCreator();}
+function renderCreator(){
+  const sc=$('#modal .win')?.scrollTop||0;
+  const first=ctarget.kind==='player'&&!S.player;
+  const sw=(arr,k)=>arr.map(c=>`<span class="sw ${draft[k]===c?'on':''}" style="background:${c}" onclick="setD('${k}','${c}')"></span>`).join('');
+  const opt=(list,k)=>list.map(([v,lab])=>`<button class="b mini opt ${draft[k]===v?'on':''}" onclick='setD("${k}",${JSON.stringify(v)})'>${lab}</button>`).join('');
+  const yn=(k,lab)=>`<button class="b mini opt ${draft[k]?'on':''}" onclick='setD("${k}",${!draft[k]})'>${lab}: ${draft[k]?'sí':'no'}</button>`;
+  const pj=draft.outfit==='pijama'||draft.outfit==='bata_pijama',own=!pj;
+  const title=ctarget.kind==='player'?(first?'🏥 Pase de Visita · Crea a tu médico':'👔 Vestidor'):ctarget.kind==='pet'?'🎒 Personaliza a tu estudiante':'👩‍⚕️ Personaliza al adscrito';
+  const nameLab=ctarget.kind==='player'?'Tu nombre':ctarget.kind==='pet'?'Nombre del estudiante':'Nombre del adscrito';
+  modal(`<div class="win wide"><h2>${title}</h2>
+  <div class=creator><div class=pv><canvas id=prev width=104 height=52></canvas><p class=tip>Así se verá de frente, de lado y de espaldas. Cada detalle ayuda a que te reconozcan en el Gran Hospital.</p></div>
+  <div style="flex:1;min-width:300px">
+   <div class=row><b>${nameLab}</b><input id=pName value="${esc(draft.name)}" maxlength=22 placeholder="Ej. Dr(a). ..." oninput="draft.name=this.value"></div>
+   <div class=sec><h3>✨ Inspiración rápida</h3><div class=tip>Atajos para empezar; después ajusta cada detalle abajo.</div><div class=row>${PRESETS.map((p,i)=>`<button class="b mini" onclick="applyPreset(${i})">${p.n}</button>`).join('')}</div></div>
+   <div class=sec><h3>🙂 Cara</h3>
+    <div class=row><b>Piel</b>${sw(SKINS,'skin')}</div>
+    <div class=row><b>Ojos</b>${sw(EYES,'eyes')}</div>
+    <div class=row><b>Vello facial</b>${opt(BEARDS,'beard')}</div><div class=tip>El vello facial toma el color del cabello.</div>
+    <div class=row><b>Detalles</b>${yn('freckles','Pecas')}</div></div>
+   <div class=sec><h3>💇 Cabello</h3>
+    <div class=row><b>Estilo</b>${opt(HAIR.map((h,i)=>[i,h.n]),'hair')}</div>
+    <div class=row><b>Color</b>${sw(HAIRC,'hairColor')}</div></div>
+   <div class=sec><h3>👕 Ropa</h3><div class=tip>"Bata + mi ropa" deja ver tu ropa debajo de la bata: es lo que más te distingue de los demás.</div>
+    <div class=row><b>Atuendo</b>${opt(OUTFITS,'outfit')}</div>
+    ${pj?`<div class=row><b>Pijama</b>${sw(SCRUBS,'scrub')}</div>`:''}
+    ${own?`<div class=row><b>Parte de arriba</b>${opt(TOPS,'top')}</div><div class=row><b>Color</b>${sw(CLOTH,'topColor')}</div>
+    <div class=row><b>Estampado</b>${opt([[0,'Liso'],[1,'Lunares'],[2,'Rayas']],'pattern')}</div>
+    <div class=row><b>Pantalón</b>${opt(PANTS,'pants')}</div><div class=row><b>Color</b>${sw(CLOTH,'pantsColor')}</div>`:''}
+    <div class=row><b>Zapatos</b>${sw(SHOES,'shoes')}</div></div>
+   <div class=sec><h3>💍 Accesorios</h3>
+    <div class=row><b>Lentes</b>${opt([[0,'No'],[1,'Negros'],[2,'Dorados'],[3,'Redondos']],'glasses')}</div>
+    <div class=row><b>Collar</b>${opt([[0,'No'],[1,'Cordón'],[2,'Dorado']],'necklace')}</div>
+    <div class=row><b>Muñeca</b>${opt([[0,'Nada'],[1,'Pulsera'],[2,'Reloj']],'bracelet')}</div>
+    <div class=row><b>Otros</b>${yn('earrings','Aretes')}${yn('steth','Estetoscopio')}</div></div>
+   <div class=sec><h3>🏷️ Gafete</h3><div class=tip>Color de tu gafete y de la etiqueta con tu nombre: así te distinguen los demás MIP.</div><div class=row>${sw(TAGS,'tag')}</div></div>
+  </div></div>
+  <div class=row style="justify-content:flex-end">${first?'':'<button class=b onclick="closeModal()">Cancelar</button>'}<button class="b pri" onclick="finishCreator()">${first?'Entrar al hospital →':'Guardar'}</button></div></div>`);
+  const w=$('#modal .win');if(w)w.scrollTop=sc;
+}
+function drawPreview(){const cv=$('#prev');if(!cv||!draft)return;const c=cv.getContext('2d');c.fillStyle='#e2e9ec';c.fillRect(0,0,104,52);c.fillStyle='#d2dce0';c.fillRect(0,46,104,6);
+  const f=[1,0,2,0][Math.floor(tAnim*6)%4],L=normLook(draft);drawHD(c,1,1,0,f,L,{blink:(tAnim%3.3)<.12});drawHD(c,36,1,2,f,L);drawHD(c,71,1,1,f,L);}
+function finishCreator(){
+  const n=($('#pName')?.value||'').trim();if(!n){toast('Escribe un nombre 🙂');return;}
+  const L={...draft,name:n,updated:Date.now()};const first=ctarget.kind==='player'&&!S.player;
+  if(ctarget.kind==='player'){S.player=L;if(!S.pet)S.pet=JSON.parse(JSON.stringify(PET_DEF));}
+  else if(ctarget.kind==='pet'){S.pet={name:n,look:L};}
+  else{const s=subjOfWard(ctarget.ward);if(s){s.doctor={name:n,look:L};s.updated=Date.now();}}
+  save();draft=null;closeModal();
+  if(first)openWelcome();else toast('👔 ¡Listo, se ve muy bien!');
+}
+function openWelcome(){
+  modal(`<div class=win><h2>Bienvenido(a), ${esc(S.player.name)}</h2>
+  <p>Empiezas como <b>MIP</b>. Arriba, por el pasillo, cada <b>servicio</b> es una de tus materias. En cada uno hay:</p>
+  <ul><li>🛏️ <b>Paciente índice</b>: refleja tu calificación proyectada. Mejora hasta que lo das de <b>ALTA</b> con tu 10.</li>
+  <li>🛏️ <b>Camas</b>: cada tema que vas viendo. El cuadrito de color es su <b>triage</b> (qué tanto urge repasarlo).</li>
+  <li>👩‍⚕️ <b>Adscrito</b>: te pregunta qué vieron hoy y te guía al paciente que más urge.</li>
+  <li>🖥️ <b>Estación de enfermería</b>: para crear temas, poner fecha de examen y agregar tarjetas.</li></ul>
+  <p>🎒 Te asignaron un <b>estudiante</b> que anda en sus cosas por el lobby. Presiona <b>Q</b> para llamarlo (viene hasta donde estés) y pídele que lleve tus "muestras" (repasos) al laboratorio y te traiga resultados.</p>
+  <p class=tip>Abajo siempre verás una línea que explica qué estás viendo y qué puedes hacer. Zoom con + / − o con la rueda del mouse.</p>
+  <p><b>🛗 ¿En qué semestre (piso) estás?</b> Elige y se abren solos los servicios de tus materias:</p>${floorPicker()}
+  <div class=row><button class="b" data-focus onclick="loadSample();closeModal()">Cargar un ejemplo (Cardiología)<br><small>Una materia con 3 temas y 13 tarjetas para probar</small></button>
+  <button class=b onclick="openBulkSubjects()">Abrir mis materias<br><small>Pega la lista de tu horario, una por renglón</small></button></div></div>`);
+}
+
+// --- estación de enfermería
+function starsHtml(tid,p){return[1,2,3].map(i=>`<span class="star ${i<=p?'on':''}" title="${PRIO_L[i]}" onclick="setPrio('${tid}',${i})">★</span>`).join('');}
+function openSubjectPanel(w){
+  if(guide&&guide.w===w&&!guide.bed)guide=null;
+  const s=subjOfWard(w);
+  if(!s){
+    modal(`<div class=win><h2>Servicio cerrado · Piso ${w+1}</h2><p>Abre este servicio para una de tus materias.</p>
+    <div class=row><b>Materia</b><input id=fName placeholder="Ej. Cardiología" maxlength=40 data-focus onkeydown="if(event.key==='Enter')createSubject(${w})"></div>
+    <div class=row><b>Fecha de examen</b><input id=fExam type=date></div><div class=tip>Con la fecha, el algoritmo reparte los repasos para que llegues al examen con la mejor retención. Puedes cambiarla después.</div>
+    <div class=row><button class="b pri" onclick="createSubject(${w})">Abrir servicio</button><button class=b onclick="closeModal()">Cancelar</button>
+    <button class="b mini" onclick="openBulkSubjects('openSubjectPanel(${w})')">🏥 Abrir varias a la vez</button>
+    ${!S.subjects.some(x=>x.name==='Cardiología')?`<button class="b yel" onclick="loadSample(${w});openSubjectPanel(${w})">Usar el ejemplo de Cardiología</button>`:''}</div></div>`);
+    return;
+  }
+  refreshCache();const ss=cache.subj.get(s.id);
+  const act=s.topics.filter(t=>!t.archived),arch=s.topics.filter(t=>t.archived);
+  const rows=act.map(t=>{const st=cache.topic.get(t.id);return`<tr><td><span class=dot style="background:${COL[st.color]}" title="${TRI_L[st.color]}"></span> ${esc(t.name)}${st.seen?' <span class=muted>📌 hoy</span>':''}</td><td>${starsHtml(t.id,t.prio)}</td><td><select title="¿A qué parcial pertenece?" onchange="setParcial('${t.id}',this.value)"><option value="">—</option>${PARC.map(p=>`<option ${t.parcial===p?'selected':''}>${p}</option>`).join('')}</select>${st.role==='foco'&&ss.exam?' 🎯':''}</td><td>${st.total}</td><td>${st.due}</td><td>${pct(st.rex)}</td>
+   <td><button class="b mini" title="Estudia este tema ahora mismo" onclick="openTopicPanel('${t.id}',true)">Atender</button><button class="b mini ${t.notes?'':'opt'}" title="Ver y escribir tus apuntes y notas al margen de este tema" onclick="openNotes({tid:'${t.id}'})">📝 Apuntes${(t.marg||[]).some(n=>!n.done)?' •':''}</button><button class="b mini" title="Ver, agregar o editar sus tarjetas" onclick="openCards('${t.id}')">Tarjetas</button><button class="b mini" title="El doctor ya no lo va a preguntar: se archiva sin borrarse" onclick="archiveTopic('${t.id}',true)">Ya no entra</button></td></tr>`;}).join('');
+  const doc=docOf(s,w);
+  modal(`<div class=win><h2>🖥️ Estación de enfermería · ${esc(s.name)}</h2>
+   <div class=row><b>Materia</b><input value="${esc(s.name)}" maxlength=40 onchange="renameSubject('${s.id}',this.value)"></div>
+   <h3>📅 Parciales y exámenes</h3>
+   <table>${(s.exams||[]).map(e=>{const d=e.date?dayDiff(dateMs(e.date)):null;return`<tr><td><select onchange="setExamF('${s.id}','${e.id}','name',this.value)">${PARC.map(p=>`<option ${e.name===p?'selected':''}>${p}</option>`).join('')}${PARC.includes(e.name)?'':`<option selected>${esc(e.name)}</option>`}</select></td>
+     <td><input type=date value="${e.date||''}" onchange="setExamF('${s.id}','${e.id}','date',this.value)"></td><td class=muted>${d==null?'sin fecha':d>0?'en '+d+' días':d===0?'¡HOY!':'ya pasó'}</td>
+     <td class=muted>${s.topics.filter(t=>!t.archived&&t.parcial===e.name).length} temas</td><td><button class="b mini red" title="Quitar este examen" onclick="delExam('${s.id}','${e.id}')">✕</button></td></tr>`;}).join('')||'<tr><td class=muted>Sin fechas todavía.</td></tr>'}</table>
+   <div class=row><button class="b mini pri" onclick="addExam('${s.id}')">+ Agregar parcial</button></div>
+   ${planHtml(s,ss)}
+   <div class=tip>Asigna a cada tema su parcial (columna «Parcial» abajo). Hasta cada examen el juego se enfoca en los temas de ese parcial: reparte sus tarjetas nuevas para acabarlas con unos días de colchón (solo repaso) y nunca agenda un repaso después del examen. Los temas de parciales pasados siguen en repaso ligero para el final, y los que ya vieron del siguiente parcial van entrando poco a poco.</div>
+   <div class=row><b>Tipo de sala</b><select onchange="setTheme('${s.id}',this.value)">${Object.entries(THEMES).map(([k,th])=>`<option value="${k}" ${themeKey(s)===k?'selected':''}>${th.i} ${th.n}</option>`).join('')}</select></div>
+   <div class=tip>Cambia la decoración, el color del piso, el cartel y los síntomas de los pacientes. Si tu optativa es Laboratorio o Urgencias, elígelo aquí.</div>
+   <div class=row><b>Adscrito</b><span>${esc(doc.name)}</span><button class="b mini" onclick="openCreator({kind:'doctor',ward:${w}})">👩‍⚕️ Personalizar</button></div><div class=tip>Ponle el nombre y la apariencia de tu doctor real para que se sienta como tu clase.</div>
+   <div class=row><b>Apuntes</b><button class="b mini yel" onclick="openNotes({sid:'${s.id}'})">📝 Apuntes generales de la materia</button><span class=muted>${s.notes?Math.ceil(s.notes.length/1000)+'k caracteres':'vacío'}</span></div>
+   <div class=tip>Para lo que no es de un solo tema (temario, criterios de evaluación, lo que dijo el doctor del examen). Cada tema tiene además sus propios apuntes (botón 📝 en su renglón; el punto • indica notas al margen pendientes).</div>
+   <div class=row><b>Apuntes .md</b><label class="b mini yel" style="cursor:pointer">📤 Subir .md (uno o varios)<input type=file multiple accept=".md,.markdown,.txt,text/markdown,text/plain" style="display:none" onchange="uploadMany('${s.id}',this)"></label>
+    <span class=muted>${s.topics.filter(t=>t.upPend).length?'⏳ '+s.topics.filter(t=>t.upPend).length+' por subir':''}</span></div>
+   <div class=tip>Cada archivo se vuelve un paciente (tema) con el nombre del archivo, o se une al tema que ya se llame igual. Se suben a tu Drive en «Pase de Visita / ${esc(s.name)}» y desde 🎓 Modo clase los anotas.</div>
+   <div class=row><b>Tarjetas</b><label class="b mini pri" style="cursor:pointer" title="Archivo de texto con '## Tema' y debajo 'pregunta :: respuesta', una por renglón">🃏 Importar tarjetas de la materia<input type=file multiple accept=".txt,.md,.markdown,text/plain,text/markdown" style="display:none" onchange="importCardsFile('${s.id}',this)"></label>
+    <span class=muted>${S.cards.filter(c=>c.subjectId===s.id).length} tarjetas</span></div>
+   <div class=tip>Para el archivo «Tarjetas - ${esc(s.name)}.txt»: cada «## P1-07 Tema» va al tema que se llame igual (o lo crea con su parcial) y cada renglón «pregunta :: respuesta» es una tarjeta. Si lo vuelves a importar, no duplica las que ya tienes.</div>
+   <h3>Pacientes (temas)</h3>
+   <div class=tip>★ = prioridad que le da el doctor. ★★★ "viene seguro" apunta a 93% de retención el día del examen; ★★ 90%; ★ 85%. Haz clic en las estrellas para cambiarla.</div>
+   <table><tr><th>Tema</th><th>Prioridad</th><th title="🎯 = entra en el próximo examen">Parcial</th><th>Tarjetas</th><th>Pend.</th><th title="Qué tanto recordarás el tema el día del examen">Ret. examen</th><th></th></tr>${rows||'<tr><td colspan=7 class=muted>Aún no hay temas. Agrega el primero 👇</td></tr>'}</table>
+   <div class=row><input id=newTopic placeholder="Nuevo tema (ej. Insuficiencia cardiaca)" style="flex:1" maxlength=60 data-focus onkeydown="if(event.key==='Enter')addTopic('${s.id}')"><button class="b pri" onclick="addTopic('${s.id}')">+ Ingresar paciente</button></div>
+   <div class=tip>Cada tema nuevo aparece como un paciente en una cama. Después agrégale tarjetas para poder atenderlo.</div>
+   ${act.length>8?`<p class=muted>Hay ${act.length} temas: en las 8 camas se ven los más urgentes. Los demás se atienden desde aquí.</p>`:''}
+   ${arch.length?`<details><summary>Temas que "ya no entran" (${arch.length})</summary><table>${arch.map(t=>`<tr><td>${esc(t.name)}</td><td><button class="b mini" onclick="archiveTopic('${t.id}',false)">Reactivar</button><button class="b mini red" onclick="deleteTopic('${t.id}')">Borrar</button></td></tr>`).join('')}</table></details>`:''}
+   <div class=row style="justify-content:space-between"><button class="b red mini" onclick="deleteSubject('${s.id}')">Cerrar servicio (borrar materia)</button><button class=b onclick="closeModal()">Cerrar</button></div></div>`);
+}
+function createSubject(w){const n=($('#fName').value||'').trim();if(!n){toast('Ponle nombre a la materia');return;}
+  const fd=$('#fExam').value||'';S.subjects.push({id:uid(),name:n,exams:fd?[{id:uid(),name:'P1',date:fd}]:[],ward:w,topics:[],updated:Date.now()});save();toast('🏥 Abrió el servicio de '+esc(n));openSubjectPanel(w);}
+function setTheme(id,k){const s=subjById(id);if(!s||!THEMES[k])return;s.theme=k;s.updated=Date.now();save();refreshCache();toast(THEMES[k].i+' La sala ahora es de '+THEMES[k].n);}
+function freeWards(){return[...Array(NW).keys()].filter(w=>!subjOfWard(w));}
+function bulkSubjects(text){
+  const names=String(text||'').split('\n').map(x=>x.trim()).filter(Boolean);const free=freeWards();let n=0;const skipped=[];
+  for(const raw of names){const name=niceName(raw);
+    if(S.subjects.some(s=>deacc(s.name)===deacc(name))){skipped.push(name+' (ya existe)');continue;}
+    const w=free.shift();if(w==null){skipped.push(name+' (sin servicio libre)');continue;}
+    S.subjects.push({id:uid(),name,exams:[],ward:w,theme:guessTheme(name),topics:[],updated:Date.now()});n++;}
+  save();refreshCache();toast(`🏥 Se abrieron ${n} servicios${skipped.length?' · omitidas: '+esc(skipped.join(', ')):''}`,n?'gold':'');return n;}
+// "GASTROENTEROLOGIA" -> "Gastroenterología"
+const ACC={gastroenterologia:'gastroenterología',endocrinologia:'endocrinología',infectologia:'infectología',psiquiatria:'psiquiatría',neurologia:'neurología',
+  practica:'práctica',clinica:'clínica',psicologia:'psicología',medica:'médica',cardiologia:'cardiología',neumologia:'neumología',nefrologia:'nefrología',
+  hematologia:'hematología',reumatologia:'reumatología',dermatologia:'dermatología',pediatria:'pediatría',ginecologia:'ginecología',obstetricia:'obstetricia',
+  cirugia:'cirugía',traumatologia:'traumatología',oftalmologia:'oftalmología',geriatria:'geriatría',epidemiologia:'epidemiología',farmacologia:'farmacología',
+  patologia:'patología',fisiologia:'fisiología',anatomia:'anatomía',bioquimica:'bioquímica',genetica:'genética',etica:'ética',publica:'pública'};
+function niceName(raw){const low=raw.trim().toLowerCase();if(raw!==raw.toUpperCase())return raw.trim();
+  const words=low.split(/\s+/).map((w,i)=>{const a=ACC[w]||w;if(/^(i|ii|iii|iv|v|vi)$/.test(w))return w.toUpperCase();if(i>0&&/^(del|de|la|el|y|en|los|las)$/.test(w))return a;return i===0?a[0].toUpperCase()+a.slice(1):a;});
+  return words.join(' ');}
+// pisos del hospital = semestres (kárdex)
+const CURRICULUM={1:['ANATOMIA','BIOLOGIA CELULAR Y TISULAR','BIOQUIMICA'],
+ 2:['MORFOLOGIA DEL SISTEMA NERVIOSO','FISIOLOGIA I','BIOLOGIA DEL DESARROLLO PRENATAL','BIOLOGIA MOLECULAR','INTRODUCCION A LA SALUD PUBLICA','BIOESTADISTICA'],
+ 3:['BACTERIOLOGIA Y VIROLOGIA','PROPEDEUTICA MEDICA Y SIMULACION','ETICA PROFESIONAL MEDICA','FISIOLOGIA II','INMUNOLOGIA','METODOLOGIA DE LA INVESTIGACION'],
+ 4:['FARMACOLOGIA','ANATOMIA PATOLOGICA','TALLER IMAGENOLOGIA','NOSOLOGIA-FISIOPATOLOGIA','PARASITOLOGIA Y MICOLOGIA','EPIDEMIOLOGIA'],
+ 5:['NEUMOLOGIA','CARDIOLOGIA','DERMATOLOGIA','TALLER DE SINDROME METABOLICO','ALERGOLOGIA','NEFROLOGIA','SEMINARIO DE INTEGRACION I','PRACTICA CLINICA I'],
+ 6:['GASTROENTEROLOGIA','ENDOCRINOLOGIA','INFECTOLOGIA DEL ADULTO','PSIQUIATRIA','NEUROLOGIA','PRACTICA CLINICA II','PSICOLOGIA MEDICA','SALUD AMBIENTAL','OPTATIVA PROFESIONALIZANTE I'],
+ 7:['TECNICAS QUIRURGICAS','CIRUGIA GENERAL','OTORRINOLARINGOLOGIA','OFTALMOLOGIA','ANGIOLOGIA','UROLOGIA','TALLER DE SOPORTE VITAL','PRACTICA CLINICA III','MEDICINA PREVENTIVA','SEMINARIO DE INTEGRACION II'],
+ 8:['ORTOPEDIA','REHABILITACION','REUMATOLOGIA','MEDICINA COMUNITARIA','PRACTICA CLINICA IV','MEDICINA BASADA EN EVIDENCIAS','BIOETICA','NUTRICION Y ORIENTACION ALIMENTARIA'],
+ 9:['GINECOLOGIA','OBSTETRICIA','HEMATOLOGIA','ONCOLOGIA','HISTORIA DE LA MEDICINA','GERIATRIA','PRACTICA CLINICA V','SEMINARIO DE INTEGRACION III'],
+ 10:['PEDIATRIA','INFECTOLOGIA PEDIATRICA','GENETICA MEDICA','TALLER DE PRESCRIPCION MEDICA','SALUD MENTAL FAMILIAR','MEDICINA LEGAL','PRACTICA CLINICA VI','OPTATIVA PROFESIONALIZANTE II','TALLER DE NEONATOLOGIA']};
+function guessFloor(){let best=0,bn=0;for(const k in CURRICULUM){const n=CURRICULUM[k].filter(m=>S.subjects.some(s=>deacc(s.name).startsWith(deacc(niceName(m)).slice(0,10)))).length;if(n>bn){bn=n;best=+k;}}return best||null;}
+function loadSemester(n){if(!CURRICULUM[n])return;S.floor=n;bulkSubjects(CURRICULUM[n].join('\n'));save();closeModal();toast('🛗 Bienvenido(a) al piso '+n+': se abrieron los servicios de tu semestre','gold');}
+function floorPicker(){return `<div class=row style="flex-wrap:wrap">${Object.keys(CURRICULUM).map(k=>`<button class="b mini pri" onclick="loadSemester(${k})" title="${esc(CURRICULUM[k].map(niceName).join(' · '))}">Piso ${k}</button>`).join('')}</div>`;}
+function openElevator(){if(!S.floor)S.floor=guessFloor();
+  modal(`<div class=win><h2>🛗 Elevador · Piso ${S.floor||'?'}</h2><p>Cada piso del hospital es un semestre.</p>
+   ${S.subjects.length?`<div class=tip>🔒 Cambiar de piso solo estará disponible en el <b>modo en línea</b> (Gran Hospital), para no mezclar tus servicios.</div>`:`<p>Elige tu semestre y se abren solos sus servicios:</p>${floorPicker()}`}
+   <div class=row style="justify-content:flex-end"><button class=b data-focus onclick="closeModal()">Cerrar</button></div></div>`);}
+function openBulkSubjects(back){
+  modal(`<div class=win><h2>🏥 Abrir varias materias a la vez</h2>
+   <p>Escribe o pega tus materias, <b>una por renglón</b> (como vienen en tu horario). Cada una abre su propio servicio, decorado según la especialidad.</p>
+   <textarea id=bulkS rows=10 style="width:100%" data-focus placeholder="GASTROENTEROLOGIA&#10;ENDOCRINOLOGIA&#10;PSIQUIATRIA"></textarea>
+   <div class=tip>Servicios libres: ${freeWards().length} de ${NW}. Las que estén en MAYÚSCULAS se acomodan con acentos. Después pon la fecha de examen de cada una en su estación de enfermería.</div>
+   <div class=row style="justify-content:flex-end"><button class=b onclick="${back||'closeModal()'}">Cancelar</button><button class="b pri" onclick="if(bulkSubjects($('#bulkS').value))closeModal()">Abrir servicios</button></div></div>`);
+}
+function renameSubject(id,v){const s=subjById(id);v=v.trim();if(s&&v){s.name=v;s.updated=Date.now();save();}}
+function setExam(id,v){const s=subjById(id);if(s){s.examDate=v;s.updated=Date.now();save();openSubjectPanel(s.ward);}}
+// parciales
+function addExam(sid){const s=subjById(sid);if(!s)return;s.exams=s.exams||[];const used=s.exams.map(e=>e.name);
+  s.exams.push({id:uid(),name:PARC.find(p=>!used.includes(p))||'Final',date:''});s.updated=Date.now();save();refreshCache();openSubjectPanel(s.ward);}
+function setExamF(sid,id,k,v){const s=subjById(sid);const e=s&&(s.exams||[]).find(x=>x.id===id);if(!e)return;e[k]=v;s.updated=Date.now();save();refreshCache();openSubjectPanel(s.ward);}
+function delExam(sid,id){const s=subjById(sid);if(!s||!confirm('¿Quitar este examen? Los temas conservan su parcial.'))return;s.exams=(s.exams||[]).filter(x=>x.id!==id);s.updated=Date.now();save();refreshCache();openSubjectPanel(s.ward);}
+function setParcial(tid,v){const[t,s]=topicById(tid);if(!t)return;t.parcial=v||'';t.updated=Date.now();save();refreshCache();openSubjectPanel(s.ward);}
+function planHtml(s,ss){
+  if(!ss.exam)return`<div class=react>📋 <b>Hoy:</b> ${ss.due} repasos + ${ss.qF} nuevas <span class=muted>(sin fecha de examen: se usa tu límite de ${S.settings.newPerDay} nuevas al día)</span></div>`;
+  const d=ss.dte,tot=ss.nF+ss.done,perDay=d>0?Math.ceil(tot/ss.fb):0,col=d-ss.fb;
+  return`<div class=react>📋 <b>Hoy:</b> ${ss.due} repasos + ${ss.qF+ss.qO} nuevas · <b>${esc(ss.exam.name)}</b> ${d===0?'es <b>HOY</b>: solo repaso, ¡éxito!':`en ${d} días`}<br>
+   ${d>0?(ss.nF?`Faltan <b>${ss.nF}</b> tarjetas nuevas de este parcial → unas <b>${perDay}/día</b> para acabarlas ${col>0?`${col} día(s) antes del examen y dejar esos días solo para repasar`:'justo a tiempo'}.`:'✅ Ya viste todas las tarjetas de este parcial: ahora todo es repaso para que lleguen frescas al examen.'):''}
+   ${ss.nO?`<br><span class=muted>${ss.nO} nuevas de otros parciales entran poco a poco (${ss.qO} hoy).</span>`:''}${perDay>80?'<br>⚠️ Vas apretado: considera subir la prioridad ★★★ solo a lo que "viene seguro".':''}</div>`;}
+function addTopic(sid){const s=subjById(sid),el=$('#newTopic'),n=(el.value||'').trim();if(!n)return;
+  s.topics.push({id:uid(),name:n,prio:2,archived:false,created:Date.now(),updated:Date.now()});save();toast('🛏️ Ingresó: '+esc(n));openSubjectPanel(s.ward);}
+function setPrio(tid,p){const[t,s]=topicById(tid);if(!t)return;t.prio=p;t.updated=Date.now();save();openSubjectPanel(s.ward);}
+function archiveTopic(tid,v){const[t,s]=topicById(tid);if(!t)return;t.archived=v;t.updated=Date.now();save();openSubjectPanel(s.ward);}
+function markSeen(tid){const[t]=topicById(tid);if(!t)return;t.seen=todayKey();t.updated=Date.now();save();toast('📌 «'+esc(t.name)+'» marcado como visto hoy: sube en el triage');}
+function deleteTopic(tid){const[t,s]=topicById(tid);if(!t)return;const n=S.cards.filter(c=>c.topicId===tid).length;
+  if(!confirm(`¿Borrar "${t.name}" y sus ${n} tarjetas? No se puede deshacer.`))return;
+  s.topics=s.topics.filter(x=>x.id!==tid);S.cards=S.cards.filter(c=>c.topicId!==tid);save();openSubjectPanel(s.ward);}
+function deleteSubject(sid){const s=subjById(sid);const n=S.cards.filter(c=>c.subjectId===sid).length;
+  if(!confirm(`¿Cerrar el servicio de "${s.name}"? Se borran sus ${s.topics.length} temas y ${n} tarjetas. No se puede deshacer (te recomiendo exportar un respaldo en el Archivo antes).`))return;
+  removeSubject(sid);closeModal();}
+// al cerrar un servicio, si estás adentro sales al pasillo (la puerta se bloquea)
+function removeSubject(sid){const s=subjById(sid);if(!s)return;const w=s.ward,inside=inWard(w);
+  S.subjects=S.subjects.filter(x=>x.id!==sid);S.cards=S.cards.filter(c=>c.subjectId!==sid);
+  if(guide&&guide.w===w)guide=null;save();refreshCache();
+  if(inside){const d=objs.find(o=>o.type==='door'&&o.ward===w);P.x=d.x+d.w/2;P.y=d.ty;}}
+
+// --- tarjetas
+const CLOZE=/\{\{c\d+::(.+?)(?:::(.+?))?\}\}/g;
+function fmtText(s){return esc(s).replace(/\n/g,'<br>');}
+function renderFront(c){return fmtText(c.front).replace(CLOZE,(m,a,h)=>`<span class=cloze>[${h||'…'}]</span>`);}
+function renderBack(c){const isC=/\{\{c\d+::/.test(c.front);
+  let h=isC?fmtText(c.front).replace(CLOZE,(m,a)=>`<span class=ans>${a}</span>`):'';if(c.back)h+=(h?'<hr>':'')+fmtText(c.back);return h||'<span class=muted>(sin reverso)</span>';}
+function openCards(tid){
+  const[t,s]=topicById(tid);const cs=S.cards.filter(c=>c.topicId===tid);
+  const st=c=>c.state==='new'?'🆕 Nueva':c.state==='learning'?'🔁 Aprendiendo':`📈 cada ${c.ivl} d`;
+  modal(`<div class=win><h2>📁 Expediente · ${esc(t.name)}</h2><p class=muted>${esc(s.name)}</p>
+   <div class=tip>Una tarjeta = una pregunta (frente) y su respuesta (reverso). Para "llenar el espacio" escribe {{c1::respuesta}} dentro del frente.</div>
+   <div class=row><textarea id=cF rows=2 style="flex:1" data-focus placeholder="Frente (pregunta). Ej. La ICFEr tiene FEVI {{c1::≤ 40 %}}"></textarea></div>
+   <div class=row><textarea id=cB rows=2 style="flex:1" placeholder="Reverso (respuesta). Opcional si usaste {{c1::…}}"></textarea></div>
+   <button class="b pri" onclick="addCard('${tid}')">+ Añadir tarjeta</button>
+   <details><summary>Añadir muchas a la vez</summary><div class=tip>Una por renglón: <b>frente :: reverso</b> (con espacios alrededor de ::) o separado por tabulador, como exporta Anki en texto.</div>
+   <textarea id=bulk rows=8 style="width:100%"></textarea><button class="b pri" onclick="bulkAdd('${tid}')">Importar renglones</button></details>
+   <h3>Tarjetas (${cs.length})</h3>
+   <table>${cs.map(c=>`<tr><td style="font-family:system-ui">${esc(trunc(c.front,80))}</td><td class=muted title="Nueva: aún no la estudias · Aprendiendo: la fallaste hace poco · Repaso: cada cuántos días vuelve">${st(c)}</td><td><button class="b mini" onclick="editCard('${c.id}')">Editar</button><button class="b mini red" onclick="delCard('${c.id}')">✕</button></td></tr>`).join('')||'<tr><td class=muted>Sin tarjetas aún.</td></tr>'}</table>
+   <div class=row style="justify-content:space-between"><button class=b onclick="openSubjectPanel(${s.ward})">← Estación de enfermería</button><button class=b onclick="guideTo('${tid}')">🧭 Llévame a su cama</button></div></div>`);
+}
+function addCard(tid){const[t,s]=topicById(tid);const f=$('#cF').value.trim(),b=$('#cB').value.trim();
+  if(!f){toast('Escribe el frente');return;}if(!b&&!/\{\{c\d+::/.test(f)){toast('Falta el reverso (o usa {{c1::…}})');return;}
+  S.cards.push(newCard(s.id,tid,f,b));t.updated=Date.now();save();toast('🃏 Tarjeta añadida');openCards(tid);}
+function bulkAdd(tid){const[t,s]=topicById(tid);let ok=0,bad=0;
+  for(const raw of $('#bulk').value.split('\n')){const line=raw.trim();if(!line)continue;
+    const parts=line.split(/\t|\s::\s/);
+    if(parts.length>=2&&parts[0].trim()){S.cards.push(newCard(s.id,tid,parts[0].trim(),parts.slice(1).join(' · ').trim()));ok++;}
+    else if(/\{\{c\d+::/.test(line)){S.cards.push(newCard(s.id,tid,line,''));ok++;}else bad++;}
+  save();toast(`🃏 ${ok} tarjetas añadidas${bad?` · ${bad} renglones sin formato válido`:''}`);openCards(tid);}
+// --- 🃏 importar tarjetas de toda una materia: archivo con "## <tema>" y debajo "pregunta :: respuesta" o {{c1::huecos}}
+function parseCardLine(line){const parts=line.split(/\t|\s::\s/);if(parts.length>=2&&parts[0].trim())return[parts[0].trim(),parts.slice(1).join(' · ').trim()];
+  if(/\{\{c\d+::/.test(line))return[line,''];return null;}
+async function importCardsFile(sid,inp){const s=subjById(sid);const fs=await readFiles(inp.files);inp.value='';if(!s||!fs.length)return;
+  let ok=0,dup=0,bad=0,newT=0,cur=null;const touched=new Set();
+  const seen=new Set(S.cards.filter(c=>c.subjectId===sid).map(c=>c.topicId+'|'+normTxt(c.front))); // reimportar el mismo archivo no duplica
+  for(const f of fs){cur=null;for(const raw of f.text.split(/\r?\n/)){const line=raw.trim();if(!line||line==='```'||/^```/.test(line))continue;
+    if(/^##\s+/.test(line)){const full=line.replace(/^##\s+/,'').replace(/\.md$/i,'').trim(),tn=mdTitle(full);
+      cur=s.topics.find(x=>normTxt(x.name)===normTxt(tn))||s.topics.find(x=>normTxt(x.name)===normTxt(full));
+      if(!cur){cur={id:uid(),name:tn,prio:2,archived:false,created:Date.now(),updated:Date.now()};s.topics.push(cur);newT++;}
+      const pm=/^P([1-4])\b/i.exec(full);if(pm&&!cur.parcial)cur.parcial='P'+pm[1];continue;}
+    if(/^#\s/.test(line))continue; // "# Materia"
+    const p=parseCardLine(line.replace(/^[-*•]\s+/,'').replace(/^\d+[.)]\s+/,''));
+    if(!p||!cur){bad++;continue;}
+    const key=cur.id+'|'+normTxt(p[0]);if(seen.has(key)){dup++;continue;}seen.add(key);
+    S.cards.push(newCard(s.id,cur.id,p[0],p[1]));cur.updated=Date.now();touched.add(cur.id);ok++;}}
+  s.updated=Date.now();save();refreshCache();
+  toast(`🃏 ${ok} tarjetas en ${touched.size} temas${newT?` · ${newT} temas nuevos`:''}${dup?` · ${dup} ya existían`:''}${bad?` · ${bad} renglones sin formato`:''}`,ok?'gold':'');
+  openSubjectPanel(s.ward);}
+function editCard(id){const c=S.cards.find(x=>x.id===id);if(!c)return;const f=prompt('Frente:',c.front);if(f==null)return;const b=prompt('Reverso:',c.back);if(b==null)return;
+  c.front=f.trim()||c.front;c.back=b.trim();c.updated=Date.now();save();openCards(c.topicId);}
+function delCard(id){const c=S.cards.find(x=>x.id===id);if(!c||!confirm('¿Borrar esta tarjeta?'))return;S.cards=S.cards.filter(x=>x.id!==id);save();openCards(c.topicId);}
+
+// --- apuntes (por tema y generales de la materia) + notas al margen
+function inlineMd(s){return s.replace(/\*\*(.+?)\*\*/g,'<b>$1</b>').replace(/==(.+?)==/g,'<mark>$1</mark>').replace(/(^|[\s(])_(.+?)_(?=[\s.,;:)]|$)/g,'$1<i>$2</i>');}
+function mdLite(src){return String(src||'').split('\n').map(line=>{const l=esc(line);
+  if(/^### /.test(line))return'<h4>'+inlineMd(l.slice(4))+'</h4>';
+  if(/^## /.test(line))return'<h3>'+inlineMd(l.slice(3))+'</h3>';
+  if(/^# /.test(line))return'<h3 style="font-size:18px;border-bottom:2px solid #c2c3c7">'+inlineMd(l.slice(2))+'</h3>';
+  if(/^\s*[-•*] /.test(line))return'<div class=li>• '+inlineMd(l.replace(/^\s*[-•*] /,''))+'</div>';
+  if(!line.trim())return'<div style="height:8px"></div>';
+  return'<div>'+inlineMd(l)+'</div>';}).join('');}
+let noteCtx=null;
+function noteTarget(ctx){if(ctx.tid){const[t,s]=topicById(ctx.tid);return{o:t,s,title:t?t.name:'',ward:s?s.ward:0};}
+  const s=subjById(ctx.sid);return{o:s,s,title:s?'Apuntes generales · '+s.name:'',ward:s?s.ward:0};}
+function openNotes(ctx,mode){const{o}=noteTarget(ctx);if(!o)return;
+  if(!mode&&!o.notes&&o.driveMd){noteCtx=Object.assign({},ctx,{mode:'clase'});renderClass();return;} // apunte .md subido/vinculado: se abre directo en Modo clase
+  noteCtx=Object.assign({},ctx,{mode:mode||(o.notes?'ver':'editar')});renderNotes();}
+function noteMode(m){noteCtx.mode=m;renderNotes();}
+function renderNotes(){
+  const{o,s,title}=noteTarget(noteCtx);if(!o)return;const m=noteCtx.mode,marg=o.marg||[],open=marg.filter(x=>!x.done).length;
+  const topics=s.topics.filter(t=>!t.archived);
+  const fecha=ts=>new Date(ts).toLocaleDateString('es-MX',{day:'numeric',month:'short'});
+  modal(`<div class="win wide"><h2>📝 ${esc(title)}</h2>
+   <div class=row><button class="b mini opt ${m==='ver'?'on':''}" onclick="noteMode('ver')" title="Leer tus apuntes con formato">📖 Ver</button><button class="b mini opt ${m==='editar'?'on':''}" onclick="noteMode('editar')" title="Escribir o pegar tus apuntes">✏️ Editar</button>
+    <button class="b mini yel" onclick="openClass()" title="Abre el apunte de Drive en grande y anota cambios o info extra; se suben a Drive cuando haya internet">🎓 Modo clase${pendCount(o)?` (${pendCount(o)}⏳)`:''}</button>
+    <span class=muted>${o.notes?'Guardado automático · '+o.notes.length+' caracteres':'Sin apuntes aún'}</span></div>
+   ${m==='editar'?`<div class=row>
+     <button class="b mini" onmousedown="event.preventDefault()" onclick="nLine('# ')" title="Convierte el renglón en título"># Título</button>
+     <button class="b mini" onmousedown="event.preventDefault()" onclick="nWrap('**','**','texto')" title="Pon en negritas lo seleccionado"><b>N</b></button>
+     <button class="b mini" onmousedown="event.preventDefault()" onclick="nWrap('==','==','importante')" title="Resalta en amarillo lo seleccionado" style="background:#fee761">Resaltar</button>
+     <button class="b mini" onmousedown="event.preventDefault()" onclick="nLine('- ')" title="Convierte el renglón en viñeta">• Lista</button></div>
+    <textarea id=nTxt rows=15 data-focus placeholder="Escribe o pega aquí tus apuntes de clase…" oninput="noteInput(this)">${esc(o.notes||'')}</textarea>
+    <div class=tip>Se guarda solo mientras escribes. Formato: # Título · **negritas** · ==resaltado== · - lista. Pulsa 📖 Ver para leerlo bonito.</div>`
+   :`<div class=notes id=nView>${o.notes?mdLite(o.notes):'<span class=muted>Aún no hay apuntes aquí. Pulsa ✏️ Editar para escribir o pegar los tuyos.</span>'}</div>`}
+   <div class=row>${noteCtx.tid?'':`<select id=nTopic title="Tema al que irá la tarjeta">${topics.map(t=>`<option value="${t.id}">${esc(t.name)}</option>`).join('')}</select>`}
+    <button class="b mini yel" onmousedown="event.preventDefault()" onclick="selToCard()" ${!noteCtx.tid&&!topics.length?'disabled':''}>🃏 Selección → tarjeta</button>
+    <span class=tip style="margin:0">Subraya un fragmento con el mouse y conviértelo en una pregunta de repaso.</span></div>
+   <h3>🗒️ Notas al margen ${open?`(${open} pendientes)`:''}</h3>
+   <div class=tip>Dudas, cosas que recalcó el doctor, "preguntar en clase"… Márcalas ✓ al resolverlas o vuélvelas tarjeta 🃏.</div>
+   <table>${marg.map(n=>`<tr><td style="font-family:system-ui;${n.done?'text-decoration:line-through;opacity:.55':''}">${esc(n.txt)} <span class=muted>· ${fecha(n.at)}</span></td>
+     <td style="white-space:nowrap"><button class="b mini" title="${n.done?'Marcar como pendiente':'Marcar como resuelta'}" onclick="margOp('${n.id}','done')">${n.done?'↺':'✓'}</button><button class="b mini" title="Convertir en tarjeta: la nota será la pregunta" onclick="margOp('${n.id}','card')">🃏</button><button class="b mini red" title="Borrar nota" onclick="margOp('${n.id}','del')">✕</button></td></tr>`).join('')||'<tr><td class=muted>Sin notas al margen.</td></tr>'}</table>
+   <div class=row><input id=nMarg style="flex:1" maxlength=300 placeholder="Ej. Preguntar por qué la digoxina no baja mortalidad" onkeydown="if(event.key==='Enter')addMarg()"><button class="b pri" onclick="addMarg()">+ Nota</button></div>
+   <div class=row style="justify-content:space-between"><button class=b onclick="noteBack()">← ${noteCtx.from==='bed'?'Volver a la cama':'Estación de enfermería'}</button><button class=b onclick="closeModal()">Cerrar</button></div></div>`);
+}
+function noteBack(){const c=noteCtx,{ward}=noteTarget(c);if(c.from==='bed'&&c.tid)openTopicPanel(c.tid,true);else openSubjectPanel(ward);}
+function noteInput(ta){const{o}=noteTarget(noteCtx);if(!o)return;o.notes=ta.value;o.updated=Date.now();save();}
+function nWrap(a,b,ph){const ta=$('#nTxt');if(!ta)return;const s0=ta.selectionStart,s1=ta.selectionEnd,v=ta.value,mid=v.slice(s0,s1)||ph;
+  ta.value=v.slice(0,s0)+a+mid+b+v.slice(s1);ta.focus();ta.selectionStart=s0+a.length;ta.selectionEnd=s0+a.length+mid.length;noteInput(ta);}
+function nLine(prefix){const ta=$('#nTxt');if(!ta)return;const s0=ta.selectionStart,v=ta.value,ls=v.lastIndexOf('\n',s0-1)+1;
+  ta.value=v.slice(0,ls)+prefix+v.slice(ls);ta.focus();ta.selectionStart=ta.selectionEnd=s0+prefix.length;noteInput(ta);}
+function getSel(){const ta=$('#nTxt');if(ta&&ta.selectionEnd>ta.selectionStart)return ta.value.slice(ta.selectionStart,ta.selectionEnd);return String(window.getSelection()||'');}
+function makeCardFrom(tid,front,back){const[t,s]=topicById(tid);if(!t)return;S.cards.push(newCard(s.id,tid,front.trim(),back.trim()));t.updated=Date.now();save();toast('🃏 Tarjeta creada en «'+esc(t.name)+'». Aparecerá como nueva al atender al paciente.','gold');}
+function selToCard(){
+  const sel=getSel().replace(/[*=#]/g,'').trim();if(!sel){toast('Primero subraya con el mouse un fragmento de tus apuntes 🖱️');return;}
+  const tid=noteCtx.tid||$('#nTopic')?.value;if(!tid){toast('Elige el tema de la tarjeta');return;}
+  if(sel.includes(' :: ')){const[f,...b]=sel.split(' :: ');makeCardFrom(tid,f,b.join(' · '));return;}
+  const f=prompt('¿Qué pregunta responde este fragmento?\n\n«'+trunc(sel,220)+'»');if(f==null||!f.trim())return;makeCardFrom(tid,f,sel);}
+function addMarg(){const el=$('#nMarg'),v=(el&&el.value||'').trim();if(!v)return;const{o}=noteTarget(noteCtx);
+  (o.marg=o.marg||[]).push({id:uid(),txt:v,at:Date.now(),done:false});o.updated=Date.now();save();renderNotes();setTimeout(()=>$('#nMarg')?.focus(),30);}
+function margOp(id,op){const{o}=noteTarget(noteCtx);const i=(o.marg||[]).findIndex(x=>x.id===id);if(i<0)return;const n=o.marg[i];
+  if(op==='done')n.done=!n.done;
+  else if(op==='del'){if(!confirm('¿Borrar esta nota al margen?'))return;o.marg.splice(i,1);}
+  else if(op==='card'){const tid=noteCtx.tid||$('#nTopic')?.value;if(!tid){toast('Elige el tema de la tarjeta');return;}
+    const b=prompt('Respuesta para la tarjeta:\n\n«'+trunc(n.txt,200)+'»');if(b==null||!b.trim())return;makeCardFrom(tid,n.txt,b);n.done=true;}
+  o.updated=Date.now();save();renderNotes();}
+
+// --- 🎓 modo clase: apunte de Drive + anotaciones que se suben al .md al haber internet
+const pendCount=o=>(o&&o.cls||[]).filter(x=>!x.synced).length;
+const noteOwners=()=>S.subjects.flatMap(s=>[s,...s.topics]);
+const allPend=()=>noteOwners().reduce((n,o)=>n+pendCount(o),0);
+let clsKind='extra';
+function openClass(){const{o}=noteTarget(noteCtx);if(!o)return;noteCtx.mode='clase';renderClass();}
+function renderClass(){
+  const{o,title}=noteTarget(noteCtx);if(!o)return;const cls=o.cls||[],pend=pendCount(o);
+  const hora=ts=>new Date(ts).toLocaleString('es-MX',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'});
+  const body=o.driveMd||o.notes;
+  modal(`<div class="win wide"><h2>🎓 Modo clase · ${esc(title)}</h2>
+   <div class=row>${o.upPend?`<span class=muted>⏳ «${esc(o.upPend.name)}» espera subirse a tu Drive (se sube solo al haber internet)</span>`
+    :o.drive?`<span class=muted title="Archivo de Drive vinculado">☁️ ${esc(o.drive.name)}${o.driveAt?' · bajado '+hora(o.driveAt):''}</span>
+     <button class="b mini" onclick="drivePullUI()" title="Vuelve a bajar el .md de Drive (por si se actualizó)">📥 Actualizar</button>
+     <button class="b mini" onclick="driveLinkUI()">🔗 Cambiar archivo</button>`
+    :`<button class="b mini pri" onclick="driveLinkUI()" title="Elige qué apunte .md de Drive corresponde a este tema">🔗 Vincular con su .md de Drive</button><span class=muted>Sin vincular: puedes anotar igual y vincularlo después.</span>`}
+    <label class="b mini yel" style="cursor:pointer" title="Elige un .md de tu compu o celular: el juego lo sube a tu Drive (carpeta «Pase de Visita») y lo vincula aquí">📤 Subir .md<input type=file accept=".md,.markdown,.txt,text/markdown,text/plain" style="display:none" onchange="uploadOne(this)"></label></div>
+   <div class=notes style="max-height:46vh;overflow:auto">${body?mdLite(body):'<span class=muted>Aún no hay apunte. Vincúlalo con Drive (necesita internet una vez) o escribe tus apuntes en ✏️ Editar.</span>'}</div>
+   <h3>✍️ Anotaciones de esta clase ${pend?`(${pend} por subir)`:''}</h3>
+   <div class=row><button class="b mini opt ${clsKind==='extra'?'on':''}" onclick="clsKind='extra';renderClass()" title="Algo que no venía en el apunte">➕ Info extra</button>
+    <button class="b mini opt ${clsKind==='cambio'?'on':''}" onclick="clsKind='cambio';renderClass()" title="Algo del apunte que el doctor corrigió o actualizó">✏️ Cambio/corrección</button>
+    <button class="b mini opt ${clsKind==='duda'?'on':''}" onclick="clsKind='duda';renderClass()" title="Pregunta para después">❓ Duda</button></div>
+   <div class=row><input id=cAdd style="flex:1" maxlength=600 data-focus placeholder="Escribe y pulsa Enter. Ej. El doctor dijo que la meta de HbA1c en adulto mayor es < 8 %" onkeydown="if(event.key==='Enter')addCls()"><button class="b pri" onclick="addCls()">+ Anotar</button></div>
+   <table>${cls.slice().reverse().map(n=>`<tr><td style="font-family:system-ui">${n.kind==='cambio'?'✏️':n.kind==='duda'?'❓':'➕'} ${esc(n.txt)} <span class=muted>· ${hora(n.at)}</span></td>
+     <td style="white-space:nowrap" class=muted>${n.synced?'☁️ en Drive':'⏳ pendiente'}</td>
+     <td>${n.synced?'':`<button class="b mini red" title="Borrar anotación" onclick="delCls('${n.id}')">✕</button>`}</td></tr>`).join('')||'<tr><td class=muted>Sin anotaciones todavía.</td></tr>'}</table>
+   <div class=tip>Todo se guarda en este equipo aunque no haya internet. Al conectarte se agregan al final del .md de Drive en una sección «📝 Notas de clase» con la fecha; el resto del apunte no se toca.</div>
+   <div class=row style="justify-content:space-between"><button class=b onclick="noteMode('ver')">← Mis apuntes</button>
+    <button class="b pri" onclick="driveSyncAll(true)" ${pend&&o.drive?'':'disabled'} title="${o.drive?'':'Primero vincula el .md de Drive'}">☁️ Subir a Drive ahora</button></div></div>`);
+}
+function addCls(){const el=$('#cAdd'),v=(el&&el.value||'').trim();if(!v)return;const{o}=noteTarget(noteCtx);
+  (o.cls=o.cls||[]).push({id:uid(),txt:v,kind:clsKind,at:Date.now(),synced:false});o.updated=Date.now();save();renderClass();setTimeout(()=>$('#cAdd')?.focus(),30);
+  if(online&&gTok&&Date.now()<gExp)driveSyncAll(false);}
+function delCls(id){const{o}=noteTarget(noteCtx);o.cls=(o.cls||[]).filter(x=>x.id!==id||x.synced);save();renderClass();}
+// Google Drive (Google Identity Services + Drive API v3)
+let gTok=null,gExp=0,gTC=null,gBusy=false;
+function gLoad(){return new Promise((res,rej)=>{if(window.google&&google.accounts&&google.accounts.oauth2)return res();
+  const s=document.createElement('script');s.src='https://accounts.google.com/gsi/client';s.onload=res;s.onerror=()=>rej(new Error('No se pudo cargar Google (¿sin internet?)'));document.head.appendChild(s);});}
+// Permiso: por defecto solo los archivos que el juego crea o sube (drive.file: sin auditoría de Google).
+// "Todo mi Drive" es solo para pruebas personales (máx. 100 usuarios de prueba sin auditoría).
+const GCID_DEF='596603933403-issjaiepat5bihh5tfchbilo7tfthagd.apps.googleusercontent.com';
+const gScope=()=>'openid profile email https://www.googleapis.com/auth/'+(S.settings.gFull?'drive':'drive.file');
+async function gToken(interactive){
+  if(gTok&&Date.now()<gExp)return gTok;
+  if(!interactive)return null;
+  if(!S.settings.gcid)S.settings.gcid=GCID_DEF;if(!S.settings.gcid){toast('Falta el ID de cliente de Google: ponlo en 🛎️ Recepción','red');return null;}
+  if(location.protocol==='file:'){toast('Abre el juego desde http://localhost:8765 para conectar con Google','red');return null;}
+  await gLoad();
+  return new Promise(res=>{gTC=google.accounts.oauth2.initTokenClient({client_id:S.settings.gcid,scope:gScope(),
+    callback:r=>{if(r.error){toast('Google: '+esc(r.error),'red');return res(null);}gTok=r.access_token;gExp=Date.now()+(r.expires_in-60)*1000;gProfile();res(gTok);},
+    error_callback:e=>{toast('Google: '+esc(e.type||'ventana cerrada'),'red');res(null);}});
+    gTC.requestAccessToken({prompt:''});});}
+async function gApi(url,opt={}){const t=await gToken(false);if(!t)throw new Error('sin sesión de Google');
+  const r=await fetch(url,Object.assign({},opt,{headers:Object.assign({Authorization:'Bearer '+t},opt.headers||{})}));
+  if(r.status===401){gTok=null;throw new Error('la sesión de Google expiró');}
+  if(!r.ok)throw new Error('Drive '+r.status);return r;}
+const DQ=q=>'https://www.googleapis.com/drive/v3/files?pageSize=1000&fields=files(id,name,modifiedTime,parents)&q='+encodeURIComponent(q);
+async function driveListMd(){
+  const fs=(await (await gApi(DQ("name = '📘 Apuntes por tema' and mimeType = 'application/vnd.google-apps.folder' and trashed = false"))).json()).files||[];
+  let out=[];for(const f of fs){const r=await (await gApi(DQ(`'${f.id}' in parents and trashed = false`))).json();out=out.concat(r.files||[]);}
+  // con drive.file Google solo deja ver lo que el juego subió: se suman todos los .md visibles
+  out=out.concat((await (await gApi(DQ("(mimeType = 'text/markdown' or name contains '.md') and trashed = false"))).json()).files||[]);
+  const seen=new Set();return out.filter(f=>/\.md$/i.test(f.name)&&!seen.has(f.id)&&seen.add(f.id));}
+async function driveFetch(id){return (await gApi('https://www.googleapis.com/drive/v3/files/'+id+'?alt=media')).text();}
+const normTxt=s=>String(s||'').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/\.md$/,'').replace(/[^a-z0-9ñ ]+/g,' ');
+function simil(a,b){const A=new Set(normTxt(a).split(' ').filter(w=>w.length>2)),B=normTxt(b).split(' ').filter(w=>w.length>2);return B.filter(w=>A.has(w)).length;}
+let driveFiles=[];
+async function driveLinkUI(){
+  if(!(await gToken(true)))return;toast('☁️ Buscando tus apuntes en Drive…');
+  try{driveFiles=await driveListMd();}catch(e){toast('⚠️ '+esc(e.message),'red');return;}
+  const{title}=noteTarget(noteCtx);const list=driveFiles.map(f=>({f,sc:simil(title,f.name)})).sort((a,b)=>b.sc-a.sc||a.f.name.localeCompare(b.f.name));
+  modal(`<div class="win wide"><h2>🔗 ¿Qué .md corresponde a «${esc(title)}»?</h2>
+   <div class=row><input id=dFil style="flex:1" data-focus placeholder="Filtrar por nombre…" oninput="for(const tr of document.querySelectorAll('#dTab tr'))tr.style.display=tr.dataset.n.includes(normTxt(this.value))?'':'none'"></div>
+   <table id=dTab style="max-height:55vh;overflow:auto;display:block">${list.map(({f,sc})=>`<tr data-n="${esc(normTxt(f.name))}"><td>${sc?'⭐ ':''}${esc(f.name)}</td><td><button class="b mini pri" onclick="driveLink('${f.id}')">Vincular</button></td></tr>`).join('')||'<tr><td class=muted>No encontré archivos .md.</td></tr>'}</table>
+   <div class=row><button class=b onclick="renderClass()">← Volver</button></div></div>`);}
+async function driveLink(id){const f=driveFiles.find(x=>x.id===id);const{o}=noteTarget(noteCtx);o.drive={id,name:f?f.name:id};save();await drivePullUI();}
+async function drivePullUI(){const{o}=noteTarget(noteCtx);if(!o.drive)return;
+  if(!(await gToken(true)))return;
+  try{o.driveMd=await driveFetch(o.drive.id);o.driveAt=Date.now();save();toast('📥 Apunte bajado: ya lo puedes leer sin internet');}catch(e){toast('⚠️ '+esc(e.message),'red');}
+  renderClass();}
+function clsSection(items){const d=new Date().toLocaleDateString('es-MX',{weekday:'long',day:'numeric',month:'long',year:'numeric'});
+  return `\n\n## 📝 Notas de clase · ${d}\n`+items.map(n=>`- ${n.kind==='cambio'?'✏️ **Cambio:** ':n.kind==='duda'?'❓ **Duda:** ':'➕ '}${n.txt}`).join('\n')+'\n';}
+async function driveSyncAll(interactive){
+  if(gBusy)return;const ups=noteOwners().filter(o=>o.upPend);
+  if(!ups.length&&!noteOwners().some(o=>pendCount(o)&&o.drive)){if(interactive)toast(allPend()?'Hay anotaciones sin vincular a un .md: vincúlalas en 🎓 Modo clase':'☁️ Nada pendiente por subir');return;}
+  if(!online){if(interactive)toast('🔴 Sin internet: se subirán solas al reconectar');return;}
+  if(!(await gToken(interactive))){if(!interactive)toast(`☁️ Hay cambios esperando subirse a Drive: entra a 🎓 Modo clase o 🛎️ Recepción → Conectar`);return;}
+  gBusy=true;let ok=0,nu=0;
+  try{for(const o of ups){await driveUploadOwner(o);nu++;}
+    if(nu)toast(`📤 ${nu} apunte(s) .md subidos a tu Drive (carpeta «Pase de Visita»)`,'gold');
+    for(const o of noteOwners().filter(o=>pendCount(o)&&o.drive)){const items=o.cls.filter(x=>!x.synced);
+      const cur=await driveFetch(o.drive.id);const next=cur.replace(/\s*$/,'')+clsSection(items);
+      await gApi('https://www.googleapis.com/upload/drive/v3/files/'+o.drive.id+'?uploadType=media',{method:'PATCH',headers:{'Content-Type':'text/markdown; charset=UTF-8'},body:next});
+      items.forEach(x=>x.synced=true);o.driveMd=next;o.driveAt=Date.now();ok+=items.length;save();}
+    if(ok)toast(`☁️ ${ok} anotaciones agregadas a tus .md de Drive`,'gold');}
+  catch(e){toast('⚠️ No se pudo subir todo: '+esc(e.message)+'. Lo reintento al reconectar.','red');}
+  gBusy=false;if(noteCtx&&noteCtx.mode==='clase'&&ui.open)renderClass();}
+
+// --- 📤 subir .md desde el juego → carpeta «Pase de Visita / <materia>» en el Drive del usuario
+const FOLDER='application/vnd.google-apps.folder';
+async function driveFolder(name,parent){
+  const q=`name = '${name.replace(/\\/g,'\\\\').replace(/'/g,"\\'")}' and mimeType = '${FOLDER}' and trashed = false`+(parent?` and '${parent}' in parents`:'');
+  const f=((await (await gApi(DQ(q))).json()).files||[])[0];if(f)return f.id;
+  const r=await gApi('https://www.googleapis.com/drive/v3/files?fields=id',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({name,mimeType:FOLDER,parents:parent?[parent]:undefined})});
+  return (await r.json()).id;}
+async function subjFolder(s){const G=S.settings.gfold=S.settings.gfold||{subj:{}};
+  if(!G.root)G.root=await driveFolder('Pase de Visita');
+  if(!G.subj[s.id])G.subj[s.id]=await driveFolder(s.name,G.root);save();return G.subj[s.id];}
+async function driveUploadOwner(o){const s=o.topics?o:S.subjects.find(x=>x.topics.includes(o));if(!s){o.upPend=null;return;}
+  const{name,text}=o.upPend;const meta={name,mimeType:'text/markdown',parents:[await subjFolder(s)]};
+  const fd=new FormData();fd.append('metadata',new Blob([JSON.stringify(meta)],{type:'application/json'}));fd.append('file',new Blob([text],{type:'text/markdown'}));
+  let r;try{r=await gApi('https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart&fields=id,name',{method:'POST',body:fd});}
+  catch(e){if(/Drive 404/.test(e.message)){S.settings.gfold=null;save();}throw e;} // la carpeta ya no existe: se recrea la próxima vez
+  const f=await r.json();o.drive={id:f.id,name:f.name};o.driveAt=Date.now();o.upPend=null;o.updated=Date.now();save();}
+const mdTitle=fn=>fn.replace(/\.md$/i,'').replace(/^(P\d+|LAB|URG)[-\s]*\d*\s*/i,'').replace(/[_]+/g,' ').trim()||fn;
+function readFiles(files){return Promise.all([...files].map(f=>new Promise((res,rej)=>{const r=new FileReader();r.onload=()=>res({name:f.name.replace(/\.(markdown|txt)$/i,'.md'),text:String(r.result)});r.onerror=rej;r.readAsText(f);})));}
+function queueUpload(o,f){o.upPend={name:/\.md$/i.test(f.name)?f.name:f.name+'.md',text:f.text};o.driveMd=f.text;o.driveAt=Date.now();o.updated=Date.now();}
+// un archivo para el tema/materia abierto en Modo clase
+async function uploadOne(inp){const fs=await readFiles(inp.files);inp.value='';if(!fs.length)return;const{o}=noteTarget(noteCtx);
+  queueUpload(o,fs[0]);save();toast(online?'📤 Subiendo «'+esc(fs[0].name)+'» a tu Drive…':'📥 Guardado aquí: se sube a tu Drive al reconectar');renderClass();driveSyncAll(true);}
+// varios archivos en la estación de enfermería: cada .md se vuelve (o se une a) un tema
+async function uploadMany(sid,inp){const s=subjById(sid);const fs=await readFiles(inp.files);inp.value='';if(!s||!fs.length)return;let nw=0;
+  for(const f of fs){const tn=mdTitle(f.name);let t=s.topics.find(x=>normTxt(x.name)===normTxt(tn));
+    if(!t){t={id:uid(),name:tn,prio:2,archived:false,created:Date.now(),updated:Date.now()};s.topics.push(t);nw++;}
+    const pm=/^P([1-4])\b/i.exec(f.name);if(pm&&!t.parcial)t.parcial='P'+pm[1]; // "P2-05 …" → parcial 2
+    queueUpload(t,f);}
+  s.updated=Date.now();save();refreshCache();toast(`📤 ${fs.length} apunte(s) listos${nw?' · '+nw+' temas nuevos':''}. ${online?'Subiendo a tu Drive…':'Se suben a tu Drive al reconectar.'}`,'gold');
+  openSubjectPanel(s.ward);driveSyncAll(true);}
+// perfil de Google (nombre y foto para la pantalla de inicio y los tops)
+async function gProfile(){try{const r=await fetch('https://www.googleapis.com/oauth2/v3/userinfo',{headers:{Authorization:'Bearer '+gTok}});if(!r.ok)return;
+  const u=await r.json();S.account={sub:u.sub,name:u.name||u.given_name||'',pic:u.picture||''};save();if(homeOn)renderHome();}catch(e){}}
+
+// --- guía hasta el paciente
+function guideToObj(ob,label,service,extra){
+  const pt=!ob.h;
+  guide=Object.assign({tid:null,w:ob.ward,bed:false,obj:ob,label,service,x:ob.x+(ob.w||0)/2,y:ob.ty!=null?ob.ty:pt?ob.y+10:ob.y+ob.h+8,ox:ob.x+(ob.w||0)/2,oy:pt?ob.y-24:ob.y,path:null,t:0,arrived:false},extra||{});
+  if(ui.open)closeModal();
+  toast(`🧭 Sigue las huellas amarillas hasta «${esc(label)}»${service?' en '+esc(service):''}.`);
+}
+function guideTo(tid){
+  refreshCache();const[t,s]=topicById(tid);if(!t)return;const w=s.ward;
+  const i=(cache.ward[w]||[]).findIndex(x=>x.id===tid);const bed=i>=0&&i<8;
+  const ob=bed?objs.find(x=>x.type==='bed'&&x.ward===w&&x.slot===i):objs.find(x=>x.type==='desk'&&x.ward===w);
+  guideToObj(ob,t.name,s.name,{tid,bed});
+}
+// --- mapa del hospital
+let mapOpen=false;
+function openMap(){mapOpen=true;
+  modal(`<div class="win wide"><h2>🗺️ Mapa del hospital</h2>
+   <div class=tip>Haz clic en cualquier lugar (un servicio, una cama, el laboratorio…) y el juego te marca el camino con huellas. M o Esc para cerrar.</div>
+   <canvas id=mapv width=${MW*T} height=${MH*T} style="width:100%;image-rendering:pixelated;border:3px solid #1a1c2c;cursor:pointer" onclick="mapClick(event)"></canvas>
+   <div class=row style="justify-content:flex-end"><span class=muted>🟠 Tú · 🟢 tu estudiante · 🟡 destino marcado</span><button class=b data-focus onclick="closeModal()">Cerrar (M)</button></div></div>`);}
+function drawMapView(){const cv=$('#mapv');if(!cv)return;const c=cv.getContext('2d');c.imageSmoothingEnabled=false;
+  c.drawImage(mapC,0,0);for(const ob of objs)drawObj(c,ob);drawClosed(c);
+  c.font='bold 12px "Courier New",monospace';c.textAlign='center';c.textBaseline='alphabetic';
+  const tag=(t,x,y,bg)=>{const w=c.measureText(t).width+8;c.fillStyle=bg;c.fillRect(x-w/2,y-11,w,15);c.fillStyle='#fff';c.fillText(t,x,y);};
+  for(let w=0;w<NW;w++){const s=subjOfWard(w),cx=(wardX0(w)+5.5)*T,cy=WARDS[w].top?6*T:23*T;
+    tag(s?trunc(s.name,16):'Servicio cerrado',cx,cy-2,s?'#3a5a6c':'#5a6988');
+    if(s){const ss=cache.subj.get(s.id);if(ss)tag(themeOf(s).i+' '+ss.grade.toFixed(1)+'/10 · '+ss.due+' pend.',cx,cy+14,'#1a1c2ccc');}}
+  const L=LX*T;
+  tag('Pasillo',(MW/2)*T,14*T+4,'#5a6988');tag('Lobby',L+25*T,24*T+8,'#8a5a3b');tag('Triage',L+17*T+6,19*T+6,'#b13e53');
+  tag('Laboratorio',L+17*T+6,23*T,'#6a4fb3');tag('Vestidor',L+32*T,20*T+10,'#5a6988');tag('Archivo',L+35*T,23*T+6,'#5a6988');tag('Recepción',L+25*T+8,20*T,'#8a5a3b');
+  if(guide){c.fillStyle='#1a1c2c';c.fillRect(guide.ox-1,guide.oy-14,2,16);c.fillStyle='#fee761';c.fillRect(guide.ox+1,guide.oy-14,10,7);}
+  if(S.pet){c.fillStyle='#1a1c2c';c.beginPath();c.arc(pet.x,pet.y-4,5,0,7);c.fill();c.fillStyle='#63c74d';c.beginPath();c.arc(pet.x,pet.y-4,3.5,0,7);c.fill();}
+  const r=7+Math.sin(tAnim*6)*2;c.strokeStyle='#f77622';c.lineWidth=3;c.beginPath();c.arc(P.x,P.y-4,r,0,7);c.stroke();
+  c.fillStyle=S.player.tag||'#f77622';c.beginPath();c.arc(P.x,P.y-4,4,0,7);c.fill();tag('Tú',P.x,P.y-16,'#f77622');}
+function mapClick(e){const cv=$('#mapv'),r=cv.getBoundingClientRect();const wx=(e.clientX-r.left)*cv.width/r.width,wy=(e.clientY-r.top)*cv.height/r.height;
+  let best=null,bd=28;
+  for(const ob of objs){if(!ob.act)continue;const lab=ob.label&&ob.label();if(!lab)continue;const cx=ob.x+(ob.w||0)/2,cy=ob.h?ob.y+ob.h/2:ob.y-10;const d=Math.hypot(wx-cx,wy-cy);if(d<bd){bd=d;best={ob,lab};}}
+  if(best){const s=best.ob.ward!=null?subjOfWard(best.ob.ward):null;
+    if(best.ob.type==='bed'){const t=topicAt(best.ob.ward,best.ob.slot);if(t){guideTo(t.id);return;}}
+    guideToObj(best.ob,best.lab.replace(/^Atender: /,''),s?s.name:'');return;}
+  const w=wardOfTile(Math.floor(wx/T),Math.floor(wy/T));
+  if(w>=0){const s=subjOfWard(w);
+    const ob=s?objs.find(o=>o.type==='npc'&&o.ward===w):objs.find(o=>o.type==='door'&&o.ward===w);
+    guideToObj(ob,s?docOf(s,w).name:'Servicio cerrado',s?s.name:'');return;}
+  toast('Haz clic sobre un servicio, una cama o un mueble del lobby.');}
+
+// --- cama de un paciente
+function vital(l,v,tt){return`<div class=vital title="${tt||''}"><span>${l}</span><b>${v}</b></div>`;}
+function openTopicPanel(tid,atBed){
+  refreshCache();const[t,s]=topicById(tid);const st=cache.topic.get(tid);
+  if(guide&&guide.tid===tid)guide=null;
+  const ssq=cache.subj.get(s.id),nLeft=st.role==='foco'||st.role==='libre'?ssq.qF:ssq.qO;
+  const sc=JSON.stringify({subjectId:s.id,topicId:t.id});
+  const start=st.total?`<button class="b pri" data-focus onclick='startSession(${sc})'>▶ Atender paciente<br><small>${st.due} pendientes + ${Math.min(st.nw,nLeft)} nuevas</small></button>
+     ${st.nw?`<button class=b onclick='startSession(${sc},10)'>+10 nuevas extra<br><small>Ignora el límite diario de nuevas</small></button>`:''}`:`<p>Este paciente aún no tiene expediente. Agrégale tarjetas para poder atenderlo.</p>`;
+  modal(`<div class=win><h2><span class=dot style="background:${COL[st.color]}"></span> Cama · ${esc(t.name)}</h2>
+   <p class=muted>${esc(s.name)} · Prioridad del doctor: ${PRIO_L[t.prio]} · Triage: ${TRI_L[st.color]}${t.parcial?' · Parcial: '+esc(t.parcial):''}${{foco:ssq.exam?' · 🎯 entra en el '+esc(ssq.exam.name):'',repaso:' · 🔁 parcial ya presentado: repaso ligero',despues:' · ⏭️ es de un parcial siguiente: entra poco a poco'}[st.role]||''}</p>
+   <div class=vitals>${vital('Tarjetas',st.total)}${vital('Pendientes hoy',st.due,'El algoritmo decidió que hoy toca repasarlas')}${vital('Nuevas sin ver',st.nw)}${vital('Retención hoy',pct(st.rnow),'Probabilidad estimada de recordarlas ahora')}${vital('Retención el día del examen',pct(st.rex),'Si no repasas más, cuánto recordarías ese día')}</div>
+   ${atBed?start:(st.total?`<button class="b pri" data-focus onclick="guideTo('${t.id}')">🧭 Guíame a su cama<br><small>Te marco el camino con huellas</small></button><button class="b mini" onclick='startSession(${sc})'>o atender desde aquí</button>`:start)}
+   <button class=b onclick="openCards('${t.id}')">📁 Expediente (tarjetas)<br><small>Ver, agregar o editar preguntas</small></button><button class=b onclick="openNotes({tid:'${t.id}',from:'bed'})">📝 Apuntes<br><small>${t.notes?'Leer o editar tus notas':'Escribir o pegar tus notas'}</small></button><button class=b onclick="closeModal()">Cerrar</button>
+   <div class=tip>Al atenderlo verás al paciente con sus síntomas: mejora con cada respuesta correcta.</div></div>`);
+}
+// --- paciente índice
+function openIndexPanel(w){
+  refreshCache();const s=subjOfWard(w);const ss=cache.subj.get(s.id);const st=pstate(ss.grade);
+  modal(`<div class=win><h2>🛏️ Paciente índice · ${esc(s.name)}</h2>
+   <div class=row><div class=big>${ss.grade.toFixed(1)}<small style="font-size:18px">/10</small></div><div><b>${PSTATE_L[st]}</b><br><span class=muted>Calificación proyectada en la materia</span></div></div>
+   <div class=vitals>${vital('SatO₂ · cobertura del temario',Math.round(80+20*ss.cov)+'% ('+pct(ss.cov)+')','Qué parte de tus tarjetas ya estudiaste al menos una vez')}${vital('TA · retención al examen',pct(ss.rex),'Cuánto recordarías el día del examen')}${vital('FC · constancia (7 días)',cache.cons+'/7','Días de la última semana con 10 o más repasos')}${vital('Examen',ss.dte==null?'sin fecha':ss.dte>0?'en '+ss.dte+' d':ss.dte===0?'¡HOY!':'ya pasó')}${vital('Pendientes',ss.due)}${vital('Nuevas sin ver',ss.nw)}</div>
+   <div class=tip>Proyección = cobertura × retención esperada el día del examen, ponderada por la prioridad que el doctor dio a cada tema.</div>
+   ${ss.cards?`<button class="b pri" data-focus onclick='startSession(${JSON.stringify({subjectId:s.id})})'>▶ Pase de visita: atender todo<br><small>Mezcla todos los temas pendientes (ayuda a diferenciarlos)</small></button>`:'<p>Aún no hay tarjetas en esta materia. Ve a la estación de enfermería.</p>'}
+   <button class=b onclick="openSubjectPanel(${w})">🖥️ Estación de enfermería</button><button class=b onclick="closeModal()">Cerrar</button></div>`);
+}
+// --- adscrito (diálogo)
+const TIPS=['Intenta recordar ANTES de voltear la tarjeta: recuperar la información es lo que la fija, no releerla.',
+ 'Mezclar patologías parecidas te ayuda a distinguirlas en los casos clínicos del examen.',
+ 'Mejor 20 minutos diarios que 3 horas el domingo. El espaciado le gana al atracón.',
+ 'Si fallas una tarjeta no pasa nada: el algoritmo te la vuelve a traer antes. Fallar también enseña.',
+ 'Dormir bien es parte del estudio: la memoria se consolida de noche.',
+ 'Cuando entiendas un tema, explícalo con tus palabras. Si puedes enseñarlo, ya lo sabes.'];
+function openAdscrito(w){
+  refreshCache();const s=subjOfWard(w),ss=cache.subj.get(s.id),who=docWho(s,w);
+  const h=new Date().getHours(),saludo=h<12?'¡Buenos días':h<19?'¡Buenas tardes':'¡Buenas noches';
+  const act=s.topics.filter(t=>!t.archived);
+  const urgent=(cache.ward[w]||[]).filter(t=>t.total>0&&(t.due>0||t.nw>0)).slice(0,3);
+  const lines=[{t:`${saludo}, ${S.player.name}! Soy ${who.name}, ${who.sub.toLowerCase()}.`},
+   {t:ss.cards?`Nuestro paciente índice está en ${ss.grade.toFixed(1)} de 10: ${PSTATE_L[pstate(ss.grade)].slice(2).toLowerCase()}.${ss.exam&&ss.dte>0?` El ${ss.exam.name} es en ${ss.dte} días: hoy te toca ${ss.due} repasos y ${ss.qF+ss.qO} nuevas.`:ss.exam&&ss.dte===0?` ¡Hoy es el ${ss.exam.name}! Mucho éxito.`:''}`:'Todavía no me has presentado ningún paciente de este servicio.'}];
+  if(act.length)lines.push({t:'Cuéntame, ¿qué temas vimos hoy en clase?',againText:'¿Vimos algo más?',
+    choices:[...act.slice(0,6).map(t=>({l:t.name,d:'Lo marco como visto hoy: sube en el triage para repasarlo hoy mismo.',f:()=>markSeen(t.id),again:true})),
+      {l:'+ Un tema nuevo',d:'Abre la estación para darlo de alta.',f:()=>openSubjectPanel(w),end:true},
+      {l:'Nada más / hoy no hubo clase',d:'Seguimos con el repaso.'}]});
+  else lines.push({t:'Ve a la computadora de la estación de enfermería y da de alta los temas que vayamos viendo. Yo te espero.'});
+  if(urgent.length)lines.push({t:`Hoy te toca revisar a: ${urgent.map(u=>u.name).join(', ')}. ¿Te llevo con el que más urge?`,
+    choices:[...urgent.map(u=>({l:'🧭 Llévame con '+u.name,d:`${u.due} pendientes · ${u.nw} nuevas · triage ${u.color}`,f:()=>guideTo(u.id),end:true})),{l:'Después, gracias',d:'Puedes volver cuando quieras.'}]});
+  else if(ss.cards)lines.push({t:'Hoy todos los pacientes están estables. ¡Excelente trabajo! Si quieres, adelanta tarjetas nuevas.'});
+  lines.push({t:'Un consejo: '+pick(TIPS)});
+  talk(who,lines);
+}
+// --- tablero de triage
+function openTriage(){
+  refreshCache();const all=[...cache.topic.values()].filter(t=>!t.archived&&t.total>0).sort((a,b)=>b.U-a.U);
+  modal(`<div class=win><h2>🚦 Tablero de triage · todo el hospital</h2>
+   <div class=tip>Ordenado por urgencia = prioridad del doctor × lo que falta por dominar × cercanía del examen. "Guíame" te marca el camino a la cama.</div>
+   <table><tr><th>Triage</th><th>Paciente</th><th>Servicio</th><th>Pend.</th><th>Nuevas</th><th>Ret. examen</th><th></th></tr>
+   ${all.map(t=>`<tr><td><span class=dot style="background:${COL[t.color]}" title="${TRI_L[t.color]}"></span></td><td>${esc(t.name)}</td><td>${esc(subjById(t.subjectId).name)}</td><td>${t.due}</td><td>${t.nw}</td><td>${pct(t.rex)}</td><td><button class="b mini pri" onclick="guideTo('${t.id}')">🧭 Guíame</button></td></tr>`).join('')||'<tr><td colspan=7 class=muted>Sin pacientes con expediente todavía.</td></tr>'}</table>
+   <div class=row style="justify-content:flex-end"><button class=b data-focus onclick="closeModal()">Cerrar</button></div></div>`);
+}
+// --- recepción
+function openReception(){
+  modal(`<div class=win><h2>🛎️ Recepción</h2>
+   <div class=row><b>Nuevas por día</b><input type=number min=1 max=300 value="${S.settings.newPerDay}" onchange="S.settings.newPerDay=clamp(+this.value||25,1,300);save()"></div><div class=tip>Cuántas tarjetas nunca vistas entran al día. Más = avanzas rápido, pero mañana tendrás más repasos.</div>
+   <div class=row><b>Meta diaria</b><input type=number min=5 max=1000 value="${S.settings.dailyGoal}" onchange="S.settings.dailyGoal=clamp(+this.value||50,5,1000);save()"> <span class=muted>repasos</span></div>
+   <div class=row><b>Sonido</b><button class="b mini opt ${S.settings.sound!==false?'on':''}" onclick="S.settings.sound=!(S.settings.sound!==false);save();openReception()">Voces "blablá": ${S.settings.sound!==false?'sí':'no'}</button></div>
+   <div class=row><b>Google Drive</b><input id=gcid style="flex:1" placeholder="ID de cliente OAuth (…apps.googleusercontent.com)" value="${esc(S.settings.gcid||'')}" onchange="S.settings.gcid=this.value.trim();gTok=null;save()">
+    <button class="b mini pri" onclick="driveSyncAll(true)">☁️ Conectar y subir${allPend()?` (${allPend()})`:''}</button></div>
+   <div class=tip>Para el 🎓 Modo clase: tus anotaciones se guardan aquí sin internet y se agregan al final del .md de Drive al conectarte. Abre el juego desde http://localhost:8765 (Google no permite conectar desde un archivo abierto con doble clic).</div>
+   <div class=row><b>Acceso a Drive</b><button class="b mini opt ${S.settings.gFull?'':'on'}" onclick="S.settings.gFull=false;gTok=null;save();openReception()">📁 Solo lo que sube el juego</button><button class="b mini opt ${S.settings.gFull?'on':''}" onclick="S.settings.gFull=true;gTok=null;save();openReception()">🗂️ Todo mi Drive (pruebas)</button></div>
+   <div class=tip>"Solo lo que sube el juego" es el modo para todos los usuarios: el juego solo ve y edita los .md que tú subes con 📤. "Todo mi Drive" deja vincular los .md que ya tienes en Drive, pero Google solo lo permite a cuentas de prueba (máx. 100) mientras la app no pase su auditoría.</div>
+   <div class=row><b>Zoom</b><button class="b mini" onclick="setZoom(ZOOM-2)">−</button><span>×${ZOOM/2}</span><button class="b mini" onclick="setZoom(ZOOM+2);openReception()">+</button></div>
+   <div class=row><b>Materias</b><button class="b mini yel" onclick="openBulkSubjects('openReception()')">🏥 Abrir varias materias a la vez</button><span class=muted>${S.subjects.length}/${NW} servicios ocupados</span></div>
+   ${freeWards().length&&!S.subjects.some(x=>x.name==='Cardiología')?`<div class=row><button class="b mini" onclick="loadSample();closeModal()">Cargar materia de ejemplo (Cardiología)</button></div>`:''}
+   <h3>¿Cómo funciona?</h3>
+   <ul><li><b>Materia = servicio</b> (arriba). <b>Tema = paciente</b> en una cama. <b>Tarjetas</b> = su expediente.</li>
+   <li>El color de cada cama es su <b>triage</b>: rojo urgente, naranja hoy, amarillo pronto, verde estable, azul dominado.</li>
+   <li>Cada tarjeta usa <b>FSRS</b> (el algoritmo de Anki): te pregunta justo antes de que la olvides y nunca después de tu examen.</li>
+   <li>Tu <b>estudiante</b> anda en sus cosas por el lobby; con Q lo llamas y viene hasta ti. Lleva tus repasos al laboratorio y te dice qué tema va más flojo.</li></ul>
+   <h3>Controles</h3><p>WASD / flechas · Shift correr · E interactuar · Q llamar a tu estudiante · M mapa · +/− zoom · Esc cerrar.<br>Estudiando: Espacio muestra la respuesta; 1-2-3-4 califica (Espacio = Bien).</p>
+   <div class=row style="justify-content:flex-end"><button class=b data-focus onclick="closeModal()">Cerrar</button></div></div>`);
+}
+// --- archivo
+function openArchive(){
+  modal(`<div class=win><h2>🗄️ Archivo clínico</h2>
+   <p>Todo vive en este navegador. Exporta un respaldo de vez en cuando, sobre todo antes de borrar los datos del navegador.</p>
+   <p class=muted>${S.subjects.length} materias · ${S.subjects.reduce((a,s)=>a+s.topics.length,0)} temas · ${S.cards.length} tarjetas</p>
+   <div class=row><button class="b pri" data-focus onclick="exportData()">⬇ Exportar respaldo (.json)<br><small>Descarga un archivo con todo tu progreso</small></button>
+   <label class="b" style="display:inline-block;cursor:pointer">⬆ Importar respaldo<br><small>Reemplaza tus datos por los del archivo</small><input type=file accept=".json,application/json" style="display:none" onchange="importData(this)"></label></div>
+   <details><summary>Zona de peligro</summary><button class="b red" onclick="resetAll()">Borrar todo y empezar de cero</button></details>
+   <div class=row style="justify-content:flex-end"><button class=b onclick="closeModal()">Cerrar</button></div></div>`);
+}
+function exportData(){persist();const blob=new Blob([JSON.stringify(S,null,1)],{type:'application/json'});const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='pase-de-visita-respaldo-'+todayKey()+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000);toast('💾 Respaldo exportado');}
+function importData(inp){const f=inp.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{try{const d=JSON.parse(r.result);if(!Array.isArray(d.subjects)||!Array.isArray(d.cards))throw new Error('formato inválido');
+  if(!confirm(`Esto reemplaza tus datos actuales por el respaldo (${d.subjects.length} materias, ${d.cards.length} tarjetas). ¿Continuar?`))return;
+  const def=defaultState();S=Object.assign(def,d,{settings:Object.assign(def.settings,d.settings||{}),lab:d.lab||{samples:[]}});migrateWards();for(const s of S.subjects)if(!s.exams){s.exams=s.examDate?[{id:uid(),name:'P1',date:s.examDate}]:[];delete s.examDate;}if(S.player)S.player=normLook(S.player);if(S.player&&!S.pet)S.pet=JSON.parse(JSON.stringify(PET_DEF));
+  save();persist();closeModal();toast('✅ Respaldo importado');if(!S.player)openCreator({kind:'player'});}catch(e){toast('⚠️ No pude leer el archivo: '+esc(e.message),'red');}};r.readAsText(f);}
+function resetAll(){if(!confirm('¿Borrar TODO (personaje, materias, tarjetas y progreso)? No se puede deshacer.'))return;if(!confirm('¿Seguro? Última oportunidad.'))return;
+  localStorage.removeItem(KEY);S=defaultState();save();$('#modal').className='hidden';ui.open=false;guide=null;openCreator({kind:'player'});}
+
+// --- estudiante y laboratorio
+function openPet(){
+  if(!S.pet)return;
+  if(PET_BUSY.includes(pet.state)){talk(petWho(),[{t:pet.state==='lab'?'¡Sigo en el laboratorio! Ya casi están los resultados. 🔬':pet.state==='toLab'?'¡Voy en camino al laboratorio con tus muestras! 🧪':'¡Voy para allá con los resultados!'}]);return;}
+  const n=S.lab.samples.length;
+  talk(petWho(),[{t:`¿Qué hacemos, ${S.player.name}? Traigo ${n} muestra${n===1?'':'s'} de tus repasos.`,choices:[
+    {l:'🧪 Lleva las muestras al laboratorio',d:n>=5?'Analiza tus últimos repasos y te dice qué tema va más flojo.':'Necesitas al menos 5 repasos.',f:sendToLab,end:true},
+    {l:'👕 Cambiar su apariencia',d:'Abre el vestidor de tu estudiante.',f:()=>openCreator({kind:'pet'}),end:true},
+    {l:'Nada por ahora',d:'Regresa a lo que estaba haciendo.'}]}]);
+}
+function sendToLab(){
+  if(S.lab.samples.length<5){talk(petWho(),[{t:'Aún no hay suficientes muestras. Atiende al menos 5 tarjetas y me las llevo. 🧪'}]);return;}
+  pet.batch=S.lab.samples.splice(0);save();pet.state='toLab';pet.path=null;toast('🧪 Tu estudiante va al laboratorio (en el lobby). Vuelve con resultados en un momento.');
+}
+function showResults(){
+  pet.ready=false;const b=pet.batch||[];const n=b.length,ok=b.filter(x=>x.g>1).length,acc=n?ok/n:0;
+  const per={};for(const x of b){const q=per[x.tid]||(per[x.tid]={n:0,f:0});q.n++;if(x.g===1)q.f++;}
+  let worst=null;for(const[tid,q]of Object.entries(per))if(q.f>0&&(!worst||q.f/q.n>worst.r))worst={tid,r:q.f/q.n,f:q.f,n:q.n};
+  const xp=Math.min(40,n);S.xp+=xp;save();
+  const lines=[{t:`¡Ya volví del laboratorio! Analizamos ${n} muestras de tus repasos.`},
+    {t:`Aciertos: ${Math.round(acc*100)}%. ${acc>=.85?'¡Resultados excelentes!':acc>=.7?'Bien, pero hay valores por reforzar.':'Varios valores alterados: conviene repasar más seguido.'}`}];
+  const[wt]=worst?topicById(worst.tid):[null];
+  if(wt)lines.push({t:`El resultado más alterado: «${wt.name}» (${worst.f} de ${worst.n} fallidas). Te recomiendo verlo pronto.`,
+    choices:[{l:'🧭 Llévame con ese paciente',d:'Te marco el camino con huellas.',f:()=>guideTo(worst.tid),end:true},{l:'Gracias, luego lo veo'}]});
+  else lines.push({t:'Ningún resultado alterado: ¡todo dentro de rangos normales! 🎉'});
+  lines.push({t:`Por mandar muestras ganaste +${xp} XP. ¡Sigue así!`});
+  talk(petWho(),lines);
+}
+function openLab(){
+  const n=S.lab.samples.length;
+  modal(`<div class=win><h2>🔬 Laboratorio</h2>
+   <p>Cada tarjeta que atiendes deja una <b>muestra</b>. Tu estudiante las trae aquí y te regresa un análisis: porcentaje de aciertos y el tema con más fallas.</p>
+   <p>Muestras listas para analizar: <b>${n}</b> ${n<5?'(se necesitan al menos 5)':''}</p>
+   <div class=tip>Presiona Q en cualquier momento para hablar con tu estudiante.</div>
+   <div class=row style="justify-content:flex-end"><button class="b pri" data-focus onclick="closeModal();openPet()">🎒 Hablar con mi estudiante</button><button class=b onclick="closeModal()">Cerrar</button></div></div>`);
+}
+
+// ---------- sesión de estudio (con el paciente a un lado)
+let sess=null;
+const LBL=['','Otra vez','Difícil','Bien','Fácil'];
+const RDESC=['','No lo recordaste: vuelve en minutos','Lo sacaste con esfuerzo','Lo recordaste bien','Sin pensarlo: se espacia más'];
+const REACT={1:['Uy… me siento peor, doc. ¿Lo revisamos otra vez?','Me estoy desaturando…'],
+ 2:['Algo mejor… creo.','Mmm, me siento un poquito mejor.'],
+ 3:['¡Eso me ayudó mucho, doc!','Ya respiro mejor. 😮‍💨','Siento que funciona el tratamiento.'],
+ 4:['¡Me siento como nuevo(a)! 🌟','¡Qué buen diagnóstico!','Ya hasta tengo hambre. 😄']};
+const SYMPT=[[/coronari|infarto|sica|angina|isquem/i,['Me duele el pecho… siento que me aprietan','El dolor se me va al brazo izquierdo','Estoy sudando frío…']],
+ [/insuficiencia card|icc|falla card/i,['No puedo respirar acostado(a)…','Se me hinchan mucho los pies','Me canso con nada']],
+ [/hipertens|presi[oó]n/i,['Me duele muchísimo la cabeza…','Veo lucecitas','Me zumban los oídos']],
+ [/arritm|fibril|taquic/i,['Siento el corazón muy acelerado…','Me late raro el pecho']],
+ [/diabet|glucem|cetoac/i,['Tengo muchísima sed…','Orino a cada rato','Me siento muy débil']],
+ [/neumon|asma|epoc|pulmon|respir|tuberc/i,['¡Cof, cof!… me cuesta respirar','Tengo fiebre y escalofríos']],
+ [/gastr|hepat|pancrea|abdom|colecist|apendic|intest|cirro/i,['Me duele mucho la panza…','Tengo náuseas…']],
+ [/renal|ri[ñn]|nefr|urin/i,['Casi no orino…','Me duele la espalda baja']],
+ [/neuro|cefal|epilep|ictus|evc|menin/i,['Me da vueltas todo…','Me duele la cabeza y me molesta la luz']],
+ [/anemia|hemat|leuc|linfom/i,['Me siento muy cansado(a)…','Estoy muy pálido(a)']],
+ [/infecc|sepsis|fiebre|viral|bacter/i,['Tengo mucha fiebre…','Tengo escalofríos']]];
+const SYMPT_DEF=['Doc… no me siento nada bien','Me siento muy débil…','¿Me va a poder ayudar?','Me duele todo…'];
+SYMPT.push([/tiroid|hipotiroid|hipertiroid|graves|hashimoto/i,['Siento el corazón acelerado y tiemblo','Tengo mucho frío y se me cae el pelo','Se me hinchó el cuello…']],
+ [/cushing|addison|suprarrenal|hipofis|acromegal|prolactin/i,['Me siento sin fuerzas…','Mi cuerpo ha cambiado mucho']],
+ [/depres|ansiedad|esquizo|bipolar|psicos|toc|estr[eé]s|suicid|insomni|adicci|alcohol/i,['No he podido dormir nada…','Siento que nada tiene sentido','Estoy muy ansioso(a), doc','Escucho cosas que otros no oyen…']],
+ [/vih|sida|tubercul|dengue|hepatitis viral|sepsis|neumon/i,['Tengo fiebre desde hace días…','Bajé mucho de peso','Sudo mucho en las noches']],
+ [/parkinson|esclerosis|demencia|alzheimer|migra|cefalea|convuls/i,['Se me olvidan las cosas…','Me tiembla la mano','Me dan unos dolores de cabeza horribles']]);
+const symptoms=(name,sid)=>{for(const[re,a]of SYMPT)if(re.test(name))return a;const th=themeOf(subjById(sid));return th.sym.length?th.sym:SYMPT_DEF;};
+const XPG=[0,3,8,10,12];
+function startSession(scope,extra){
+  refreshCache();const now=Date.now(),eod=endOfToday();
+  const inScope=c=>{if(c.subjectId!==scope.subjectId)return false;if(scope.topicId)return c.topicId===scope.topicId;const st=cache.topic.get(c.topicId);return st&&!st.archived;};
+  const due=S.cards.filter(c=>inScope(c)&&isDue(c,now,eod));
+  if(scope.topicId)due.sort((a,b)=>a.due-b.due);else shuffle(due);
+  const s=subjById(scope.subjectId),ss=cache.subj.get(s.id);
+  // nuevas: primero las del parcial que viene (más prioridad primero), luego un goteo de las demás
+  const role=c=>cache.topic.get(c.topicId)?.role||'libre',prio=c=>cache.topic.get(c.topicId)?.prio||2;
+  const fresh=S.cards.filter(c=>inScope(c)&&c.state==='new').sort((a,b)=>prio(b)-prio(a)||a.created-b.created);
+  const fq=fresh.filter(c=>role(c)==='foco'||role(c)==='libre'),oq=fresh.filter(c=>role(c)==='repaso'||role(c)==='despues');
+  const lim=extra||ss.qF;
+  const nw=extra?fq.concat(oq).slice(0,extra):fq.slice(0,lim).concat(oq.slice(0,ss.qO));
+  const q=due.concat(nw);
+  if(!q.length){toast(fresh.length&&!extra?(ss.exam?`Ya cumpliste las nuevas de hoy para llegar al ${esc(ss.exam.name)} a tiempo. Usa "+10 nuevas extra" si quieres adelantar 😎`:'Ya llegaste al límite de nuevas de hoy. Usa "+10 nuevas extra" o descansa 😴'):'Nada pendiente aquí 🎉 Paciente estable.','gold');return;}
+  if(guide&&scope.topicId===guide.tid)guide=null;
+  sess={scope,q,cur:null,shown:false,done:0,ok:0,xp:0,msg:'',msgT:0,symT:0,sym:'',finished:false,rank0:rankOf(S.xp),title:s.name};
+  nextCard();
+}
+function sessSev(){const st=cache.topic.get(sess.cur.topicId);const base={rojo:1,naranja:.85,amarillo:.72,verde:.55,azul:.4,gris:.7}[st?.color||'gris'];
+  return clamp(base-0.13*sess.ok+0.08*(sess.done-sess.ok),0.05,1);}
+function nextCard(){
+  if(!sess.q.length){sess.finished=true;renderStudy();return;}
+  const now=Date.now();let i=sess.q.findIndex(c=>c.state!=='learning'||c.due<=now);if(i<0)i=0;
+  sess.cur=sess.q.splice(i,1)[0];sess.shown=false;
+  const st=cache.topic.get(sess.cur.topicId);sess.patLook=patLook(sess.cur.topicId);sess.blanket=BLANKET[st?.color||'gris'];
+  sess.sym=pick(symptoms(st?.name||'',sess.cur.subjectId));sess.symT=0;
+  renderStudy();
+}
+function reveal(){if(!sess||sess.finished)return;sess.shown=true;renderStudy();}
+function fmtIvl(c){if(c.state==='learning'){const m=Math.max(1,Math.round((c.due-Date.now())/60000));return m+' min';}const d=c.ivl;return d<30?d+' d':d<365?(d/30).toFixed(1)+' m':(d/365).toFixed(1)+' a';}
+function rate(gr){
+  if(!sess||!sess.shown||sess.finished)return;
+  const c=sess.cur,wasNew=c.state==='new',k=todayKey();
+  schedule(c,gr,Date.now());
+  sess.done++;if(gr>1)sess.ok++;
+  const before=dayCount(k);S.days[k]=before+1;
+  if(wasNew){S.newDays[k]=(S.newDays[k]||0)+1;if(!S.newSubj||S.newSubj.d!==k)S.newSubj={d:k,n:{}};S.newSubj.n[c.subjectId]=(S.newSubj.n[c.subjectId]||0)+1;}
+  S.lab.samples.push({tid:c.topicId,g:gr});if(S.lab.samples.length>400)S.lab.samples.shift();
+  const gain=XPG[gr]+(streak()>=3?2:0);S.xp+=gain;sess.xp+=gain;
+  if(c.state==='learning')sess.q.push(c);
+  sess.msg=pick(REACT[gr]);sess.msgT=3.5;
+  if(before<S.settings.dailyGoal&&before+1>=S.settings.dailyGoal){toast('🎯 ¡Meta del día cumplida! +50 XP','gold');S.xp+=50;sess.xp+=50;}
+  const r=rankOf(S.xp);if(r>sess.rank0){toast('🎖️ ¡Ascenso! Ahora eres '+RANKS[r][0],'gold');sess.rank0=r;}
+  save();refreshCache();nextCard();
+}
+function sevLabel(v){return v>.75?'🔴 Grave':v>.5?'🟠 Delicado':v>.25?'🟡 Mejorando':'🟢 Estable';}
+function renderStudy(){
+  if(!sess)return;
+  if(sess.finished){
+    modal(`<div class=win><h2>📋 Entrega de guardia · ${esc(sess.title)}</h2>
+     <div class=vitals>${vital('Atendidas',sess.done)}${vital('Aciertos',sess.done?pct(sess.ok/sess.done):'—')}${vital('XP ganada','+'+sess.xp)}${vital('Racha',streak()+' d 🔥')}${vital('Muestras para el lab',S.lab.samples.length)}</div>
+     <p>${sess.done?'Buen pase de visita. Los pacientes quedan estables hasta su próxima revisión.':'Sin cambios.'}</p>
+     <div class=tip>${S.lab.samples.length>=5?'Tienes muestras suficientes: presiona Q para que tu estudiante las lleve al laboratorio.':'El algoritmo ya agendó la próxima revisión de cada tarjeta.'}</div>
+     <div class=row style="justify-content:flex-end"><button class="b pri" data-focus onclick="closeModal()">Volver al piso (Enter)</button></div></div>`);
+    return;
+  }
+  const c=sess.cur,[t]=topicById(c.topicId);
+  const prev=sess.shown?[1,2,3,4].map(gr=>fmtIvl(schedule(c,gr,Date.now(),true))):null;
+  const tag=c.state==='new'?'🆕 Nueva':c.state==='learning'?'🔁 Reaprendiendo':'📈 Repaso';
+  modal(`<div class="win wide"><h2>🩺 ${esc(sess.title)} · ${esc(t?.name||'')}</h2>
+   <div class=study>
+    <div class=pcol><canvas id=ppat width=48 height=46></canvas><div class=pstat id=pstat></div><div class=bubble id=psym></div></div>
+    <div class=ccol>
+     <div class=row><span class=muted>Restantes: ${sess.q.length+1} · Atendidas: ${sess.done} · +${sess.xp} XP</span><span style="flex:1"></span><span class=muted title="Nueva: primera vez · Reaprendiendo: la fallaste hace poco · Repaso: ya la sabías">${tag}</span></div>
+     <div class=card>${renderFront(c)}</div>
+     ${sess.shown?`<div class="card ansbox">${renderBack(c)}</div>
+       <div class="row rates">${[1,2,3,4].map(gr=>`<button class="b ${['','red','org','pri','blu'][gr]}" title="${RDESC[gr]}" onclick="rate(${gr})">${gr} · ${LBL[gr]} <small>(${prev[gr-1]})</small><br><small>${RDESC[gr]}</small></button>`).join('')}</div>
+       <div class=tip>Entre paréntesis: cuándo volverá a preguntarte. Sé honesto(a): así el paciente (y tu calificación) mejora de verdad.</div>
+       ${t&&t.notes?`<details><summary>📖 Ver mis apuntes de este tema</summary><div class=notes style="max-height:34vh">${mdLite(t.notes)}</div></details>`:''}`
+       :`<button class="b yel" data-focus onclick="reveal()">Mostrar respuesta (Espacio)</button><div class=tip>Primero piensa o di la respuesta en voz alta; luego revísala.</div>`}
+     <div class=row style="justify-content:flex-end"><button class=b onclick="closeModal()">Salir (Esc)<br><small>Tu avance ya quedó guardado</small></button></div>
+    </div></div></div>`);
+  updatePatientText();
+}
+function updatePatientText(){const ps=$('#psym'),pt=$('#pstat');if(!ps||!sess||sess.finished)return;const v=sessSev();
+  pt.textContent='Estado: '+sevLabel(v);
+  ps.textContent='🗨️ '+(sess.msgT>0?sess.msg:v<.25?'¡Ya me siento mucho mejor, gracias doc!':sess.sym);}
+function drawPatient(dt){
+  const cv=$('#ppat');if(!cv||!sess||sess.finished)return;const c=cv.getContext('2d');
+  sess.msgT-=dt;sess.symT+=dt;if(sess.symT>5){sess.symT=0;const st=cache.topic.get(sess.cur.topicId);sess.sym=pick(symptoms(st?.name||'',sess.cur.subjectId));}
+  if(Math.floor(tAnim*4)!==Math.floor((tAnim-dt)*4))updatePatientText();
+  const v=sessSev(),shake=v>.6&&Math.floor(tAnim*14)%2?1:0,cough=v>.45&&(tAnim%4)<.45;
+  c.fillStyle='#dfe8ec';c.fillRect(0,0,48,46);c.fillStyle='#c9d6dd';c.fillRect(0,32,48,14);
+  c.fillStyle='#8a94a0';c.fillRect(43,3,1,40);c.fillStyle='#bde3f2';c.fillRect(41,4,5,7);c.fillStyle='#8fd3ea';c.fillRect(43,11,1,2);c.fillRect(40,13,4,1);
+  c.fillStyle='#3d6b8a';c.fillRect(3,9,36,4);c.fillStyle='#ffffff';c.fillRect(7,12,28,8);
+  drawHD(c,5+shake,2,0,0,normLook(sess.patLook),{sick:v,mouth:cough?1:0,blink:(tAnim%3.4)<.14||v>.85&&(tAnim%1.6)<.5,t:tAnim});
+  c.fillStyle=sess.blanket;c.fillRect(1,35,40,11);c.fillStyle=shade(sess.blanket,22);c.fillRect(1,35,40,2);
+  if(v>.55){c.fillStyle='#e43b44';c.fillRect(1,1,9,4);c.fillStyle='#fff';c.fillRect(2,2,1,2);c.fillRect(4,2,3,1);c.fillRect(8,2,1,2);} // termómetro / alerta
+  if(cough){c.fillStyle='#ffffffcc';c.fillRect(2+shake,23,3,2);c.fillRect(0,21,2,2);}
+}
+
+// ---------- ejemplo: Cardiología
+function loadSample(wPref){
+  const w=(wPref!=null&&!subjOfWard(wPref))?wPref:[...Array(NW).keys()].find(w=>!subjOfWard(w));
+  if(w==null){toast('No hay servicios libres');return;}
+  const sid=uid(),s={id:sid,name:'Cardiología',exams:[{id:uid(),name:'P1',date:todayKey(new Date(Date.now()+30*DAY))}],ward:w,topics:[],updated:Date.now()};
+  const data=[
+   ['Insuficiencia cardiaca',3,[
+    ['Criterios MAYORES de Framingham para insuficiencia cardiaca (menciona al menos 4)','Disnea paroxística nocturna u ortopnea · ingurgitación yugular · estertores · cardiomegalia · edema agudo de pulmón · galope por S3 · reflujo hepatoyugular · PVC > 16 cmH₂O · pérdida de > 4.5 kg en 5 días con tratamiento'],
+    ['¿Cuántos criterios de Framingham se necesitan para diagnosticar IC?','2 mayores, o 1 mayor + 2 menores'],
+    ['La IC con FE reducida (ICFEr) se define con FEVI {{c1::≤ 40 %}}','ICFE levemente reducida: 41–49 % · ICFE preservada: ≥ 50 %'],
+    ['Los 4 pilares farmacológicos de la ICFEr','1) IECA / ARA-II / ARNI (sacubitrilo-valsartán) · 2) Betabloqueador (bisoprolol, carvedilol, metoprolol succinato) · 3) Antagonista mineralocorticoide (espironolactona, eplerenona) · 4) iSGLT2 (dapagliflozina, empagliflozina)'],
+    ['Punto de corte de NT-proBNP para descartar IC en contexto NO agudo','< 125 pg/mL (en contexto agudo: < 300 pg/mL)']]],
+   ['Hipertensión arterial',2,[
+    ['Definición de HTA según ACC/AHA 2017','≥ 130/80 mmHg · Estadio 1: 130–139 / 80–89 · Estadio 2: ≥ 140/90'],
+    ['Diferencia entre urgencia y emergencia hipertensiva','Ambas con TA muy elevada (habitualmente ≥ 180/120 mmHg). La EMERGENCIA tiene daño agudo a órgano blanco (encefalopatía, EAP, SICA, disección aórtica, eclampsia…)'],
+    ['Grupos de primera línea para HTA','IECA o ARA-II · calcioantagonistas dihidropiridínicos · diuréticos tiazídicos o tipo tiazida'],
+    ['Emergencia hipertensiva sin indicación especial: ¿cuánto bajar la TA en la primera hora?','No más del 25 % en la primera hora; luego, si está estable, hacia 160/100 mmHg en las siguientes 2–6 h']]],
+   ['Síndrome coronario agudo',3,[
+    ['Elevación del ST diagnóstica en V2–V3 en un hombre ≥ 40 años','≥ 2 mm (hombre < 40 años: ≥ 2.5 mm; mujer: ≥ 1.5 mm). En otras derivaciones: ≥ 1 mm en 2 contiguas'],
+    ['Biomarcador de elección para diagnosticar infarto','Troponina cardiaca (I o T), idealmente de alta sensibilidad'],
+    ['IAMCEST: ¿cuándo preferir fibrinólisis sobre ICP primaria?','Cuando la ICP primaria no puede hacerse en ≤ 120 min desde el diagnóstico (con < 12 h de síntomas): fibrinólisis en ≤ 10 min desde el diagnóstico'],
+    ['Clasificación de Killip-Kimball','I: sin datos de IC · II: estertores / S3 · III: edema agudo de pulmón · IV: choque cardiogénico']]]];
+  for(const[n,p,cards]of data){const tid=uid();s.topics.push({id:tid,name:n,prio:p,archived:false,created:Date.now(),updated:Date.now()});for(const[f,b]of cards)S.cards.push(newCard(sid,tid,f,b));}
+  S.subjects.push(s);save();toast(`🏥 Cardiología abrió en el piso ${w+1}. Sube por el pasillo y habla con el adscrito.`,'gold');
+}
+
+// ---------- 🏠 pantalla de inicio: atardecer con el hospital por fuera
+let homeOn=false,homeView='menu',topTab='global',topData=null;
+const hospName=()=>S.settings.hospital||'Hospital Pase de Visita';
+const friendCode=()=>'MIP-'+(hash(S.account?.sub||S.deviceId)%2176782336).toString(36).toUpperCase().padStart(6,'0');
+const weekReviews=()=>{let n=0;for(let i=0;i<7;i++)n+=dayCount(todayKey(new Date(Date.now()-i*DAY)));return n;};
+function myEntry(){return{code:friendCode(),name:S.player?.name||S.account?.name||'Tú',xp:S.xp,week:weekReviews(),streak:streak(),rank:RANKS[rankOf(S.xp)][0],floor:S.floor||null,me:true};}
+// servidor (cuando exista): GET /api/top?scope=…  ·  POST /api/profile  ·  POST /api/friends
+async function net(path,body){const base=(S.settings.server||'').replace(/\/$/,'');if(!base)throw new Error('sin servidor');if(!online)throw new Error('sin internet');
+  const r=await fetch(base+path,{method:body?'POST':'GET',headers:Object.assign({'Content-Type':'application/json'},gTok?{Authorization:'Bearer '+gTok}:{}),body:body?JSON.stringify(body):undefined});
+  if(!r.ok)throw new Error('servidor '+r.status);return r.json();}
+function showHome(view){homeOn=true;homeView=view||'menu';if(ui.open&&S.player)closeModal();$('#home').classList.remove('hidden');document.body.classList.add('home');joyReset();$('#hud').style.display='none';$('#hint').style.display='none';renderHome();}
+function hideHome(){homeOn=false;$('#home').classList.add('hidden');document.body.classList.remove('home');$('#hud').style.display='';$('#hint').style.display='';}
+function goFloor(){hideHome();if(!S.player){openCreator({kind:'player'});return;}if(!S.subjects.length)openWelcome();else toast('🛗 Piso '+(S.floor||'?')+' · '+esc(hospName()));}
+async function homeSignIn(){if(await gToken(true)){toast('✅ Sesión iniciada con Google');syncProfile();}}
+function homeSignOut(){if(gTok&&window.google)try{google.accounts.oauth2.revoke(gTok,()=>{});}catch(e){}gTok=null;gExp=0;S.account=null;save();renderHome();toast('Sesión cerrada. Todo sigue guardado en este equipo.');}
+async function syncProfile(){try{await net('/api/profile',Object.assign(myEntry(),{classCode:S.settings.classCode||'',hospital:hospName(),friends:(S.friends||[]).map(f=>f.code)}));}catch(e){}}
+async function loadTop(tab){topTab=tab;topData=null;renderHome();
+  const me=myEntry();let rows,live=false;
+  try{const q=tab==='salon'?'&class='+encodeURIComponent(S.settings.classCode||''):tab==='amigos'?'&friends='+encodeURIComponent((S.friends||[]).map(f=>f.code).join(',')):'';
+    rows=(await net('/api/top?scope='+tab+q)).rows;live=true;rows.forEach(r=>r.me=r.code===me.code);}
+  catch(e){rows=[me];if(tab==='amigos')rows=rows.concat((S.friends||[]).map(f=>({code:f.code,name:f.name||f.code,xp:null,week:null,streak:null,rank:'—'})));}
+  topData={rows:rows.sort((a,b)=>(b.week??-1)-(a.week??-1)||(b.xp??-1)-(a.xp??-1)),live};if(homeOn&&homeView==='top')renderHome();}
+function addFriend(){const el=$('#frCode'),nm=$('#frName');let c=(el?.value||'').trim().toUpperCase().replace(/\s+/g,'');if(!c)return;if(!c.startsWith('MIP-'))c='MIP-'+c;
+  if(!/^MIP-[0-9A-Z]{6}$/.test(c)){toast('Ese código no parece válido (se ve así: MIP-AB12CD)','red');return;}
+  if(c===friendCode()){toast('Ese es tu propio código 🙂');return;}
+  S.friends=S.friends||[];if(S.friends.some(f=>f.code===c)){toast('Ya lo tienes en tus amigos');return;}
+  S.friends.push({code:c,name:(nm?.value||'').trim().slice(0,22),added:Date.now()});save();syncProfile();toast('👥 Amigo agregado');renderHome();}
+function delFriend(c){if(!confirm('¿Quitar a este amigo de tu lista?'))return;S.friends=(S.friends||[]).filter(f=>f.code!==c);save();renderHome();}
+function copyTxt(t,msg){(navigator.clipboard?navigator.clipboard.writeText(t):Promise.reject()).then(()=>toast(msg||'📋 Copiado'),()=>prompt('Copia esto:',t));}
+const inviteLink=()=>(location.protocol==='file:'?'':location.origin+location.pathname)+'?amigo='+friendCode();
+function renderHome(){
+  const ui2=$('#homeUI');if(!ui2)return;const A=S.account,me=myEntry();
+  const acct=A?`<div class=acct>${A.pic?`<img src="${esc(A.pic)}" alt="" referrerpolicy="no-referrer">`:'<span style="font-size:28px">🩺</span>'}<div style="flex:1"><b>${esc(A.name||'Tu cuenta')}</b><br><span class=muted>Conectado con Google · ${me.code}</span></div><button class="b mini inl" onclick="homeSignOut()">Salir</button></div>`
+   :`<div class=acct><span style="font-size:28px">🔐</span><div style="flex:1"><b>Sin cuenta</b><br><span class=muted>Juegas sin conexión: todo se guarda en este equipo.</span></div></div>
+     <button class="b blu" onclick="homeSignIn()">Entrar con Google<br><small>Para tus apuntes en Drive, amigos y tops</small></button>`;
+  const back=`<button class="b" onclick="homeView='menu';renderHome()">← Volver</button>`;
+  let h='';
+  if(homeView==='menu'){
+    h=`<h1>PASE DE VISITA</h1><div class=muted>${esc(hospName())}</div>${acct}
+     <button class="b pri" data-focus onclick="goFloor()">🛗 Ir a mi piso${S.floor?' · Piso '+S.floor:''}<br><small>${S.player?`${esc(S.player.name)} · ${me.rank} · ${cache.plan} tarjetas hoy`:'Crea a tu médico y entra al hospital'}</small></button>
+     <button class="b yel" onclick="showHome('top');loadTop(topTab)">🏆 Top de jugadores<br><small>Global, de tu salón y de tus amigos</small></button>
+     <button class="b" onclick="showHome('amigos')">👥 Amigos<br><small>Tu código: ${me.code} · ${(S.friends||[]).length} agregados</small></button>
+     <button class="b" onclick="showHome('hospital')">🏥 Mi hospital<br><small>Nombre del letrero y código de tu salón</small></button>
+     ${S.player?`<button class="b" onclick="openCreator({kind:'player'})">👔 Vestidor<br><small>Cambia el look de tu MIP</small></button>`:''}
+     <button class="b" onclick="openReception()">⚙️ Ajustes<br><small>Repasos por día, sonido, Google Drive</small></button>
+     <div class=tip>🔥 Guardia: ${me.streak} d · 📅 Esta semana: ${me.week} repasos · ${S.xp} XP</div>`;}
+  else if(homeView==='top'){
+    const tab=(k,l)=>`<button class="b mini ${topTab===k?'yel':''}" onclick="loadTop('${k}')">${l}</button>`;
+    const rows=topData?topData.rows.map((r,i)=>`<tr class="${r.me?'me':''}"><td>${i<3&&r.week!=null?['🥇','🥈','🥉'][i]:i+1}</td><td>${esc(r.name)}${r.me?' (tú)':''}<br><span class=muted>${esc(r.rank||'')}${r.floor?' · Piso '+r.floor:''}</span></td><td>${r.week??'—'}</td><td>${r.streak!=null?r.streak+' 🔥':'—'}</td><td>${r.xp??'—'}</td></tr>`).join(''):'<tr><td class=muted>Cargando…</td></tr>';
+    h=`<h1>🏆 TOP</h1><div class=tabs>${tab('global','🌎 Global')}${tab('salon','🏫 Mi salón')}${tab('amigos','👥 Amigos')}</div>
+     ${topTab==='salon'&&!S.settings.classCode?`<div class=tip>Aún no tienes salón. Ponle un código en 🏥 Mi hospital (el mismo para todo tu grupo, ej. «MED-6A-2027»).</div>`:''}
+     <table><tr><th>#</th><th>MIP</th><th title="Repasos en los últimos 7 días">Semana</th><th>Guardia</th><th>XP</th></tr>${rows}</table>
+     <div class=tip>Se ordena por repasos de los últimos 7 días (así cuenta la constancia, no solo quién empezó antes).</div>
+     ${topData&&!topData.live?`<div class=tip>🔌 Los tops en vivo se activan cuando el juego esté en el servidor. Por ahora solo apareces tú${topTab==='amigos'&&(S.friends||[]).length?' y tus amigos (sin puntaje todavía)':''}.</div>`:''}${back}`;}
+  else if(homeView==='amigos'){
+    h=`<h1>👥 AMIGOS</h1>
+     <h3>Tu código</h3><div class=row><b style="font-size:22px;color:#fee761;min-width:0">${me.code}</b><button class="b mini inl" onclick="copyTxt('${me.code}','📋 Código copiado')">Copiar</button>${location.protocol==='file:'?'':`<button class="b mini inl" onclick="copyTxt(inviteLink(),'🔗 Enlace de invitación copiado')">🔗 Enlace</button>`}</div>
+     <div class=tip>Pásaselo a tus compañeros: con él te agregan y salen en tu top de amigos.</div>
+     <h3>Agregar amigo</h3><input id=frCode placeholder="Código, ej. MIP-AB12CD" maxlength=12 data-focus onkeydown="if(event.key==='Enter')addFriend()"><input id=frName placeholder="¿Cómo se llama? (opcional)" maxlength=22 style="margin-top:6px" onkeydown="if(event.key==='Enter')addFriend()">
+     <button class="b pri" onclick="addFriend()">+ Agregar</button>
+     <table>${(S.friends||[]).map(f=>`<tr><td>${esc(f.name||'Amigo')}<br><span class=muted>${f.code}</span></td><td><button class="b mini inl red" onclick="delFriend('${f.code}')">✕</button></td></tr>`).join('')||'<tr><td class=muted>Aún no agregas a nadie.</td></tr>'}</table>
+     <div class=tip>🔌 Ver sus guardias y mandarles mensajes llegará con el modo en línea (Gran Hospital).</div>${back}`;}
+  else if(homeView==='hospital'){
+    h=`<h1>🏥 MI HOSPITAL</h1>
+     <h3>Nombre del letrero</h3><input id=hName maxlength=28 value="${esc(hospName())}" data-focus oninput="S.settings.hospital=this.value.trim();save()">
+     <div class=tip>Así se ve en el letrero del hospital al atardecer. Ej. «Hospital Civil», «Torre Médica San Lucas».</div>
+     <h3>Código de tu salón</h3><input id=hClass maxlength=24 value="${esc(S.settings.classCode||'')}" placeholder="Ej. MED-6A-2027" oninput="S.settings.classCode=this.value.trim().toUpperCase();save()">
+     <div class=tip>Todo tu grupo pone el mismo código y aparecen juntos en el «Top del salón».</div>
+     <h3>Piso (semestre)</h3><div class=muted>${S.floor?'Estás en el piso '+S.floor:'Aún no eliges piso'} · se cambia en el elevador del lobby.</div>${back}`;}
+  ui2.innerHTML=h;const f=ui2.querySelector('[data-focus]');if(f&&homeView!=='menu')setTimeout(()=>f.focus(),20);}
+// dibujo (resolución baja, escalada en pixel art)
+let homeSc=3;
+function drawHome(){
+  const cv=$('#homeC');if(!cv)return;homeSc=Math.max(2,Math.floor(Math.min(innerHeight/250,innerWidth/330)));
+  const W=Math.ceil(innerWidth/homeSc),H=Math.ceil(innerHeight/homeSc);
+  if(cv.width!==W||cv.height!==H){cv.width=W;cv.height=H;cv.style.width=W*homeSc+'px';cv.style.height=H*homeSc+'px';}
+  const tall=innerWidth<=640&&innerHeight>innerWidth; // celular vertical: el menú va abajo, el hospital arriba
+  const c=cv.getContext('2d');c.imageSmoothingEnabled=false;const t=tAnim,gy=Math.round(H*(tall?0.4:0.76));
+  // cielo en franjas
+  const sky=['#2b2350','#3d2a63','#5b3a73','#7f4479','#a8507c','#cf5f74','#ec7a63','#f79a5c','#fbb860','#fdd47a'];
+  for(let i=0;i<sky.length;i++){c.fillStyle=sky[i];c.fillRect(0,Math.floor(gy*i/sky.length),W,Math.ceil(gy/sky.length)+1);}
+  c.fillStyle='#fff8';for(let i=0;i<40;i++){const x=hash('st'+i)%W,y=hash('sy'+i)%Math.floor(gy*0.3);if((t*2+i)%7>0.6)c.fillRect(x,y,1,1);}
+  // sol poniente con franjas
+  const sx=Math.round(W*0.86),sy=gy-Math.round(H*0.1),sr=Math.round(H*0.13);
+  c.fillStyle='#ffd86b22';c.beginPath();c.arc(sx,sy,sr+8,0,7);c.fill();
+  for(let y=-sr;y<=sr;y++){const w=Math.round(Math.sqrt(sr*sr-y*y));if(y>-sr*0.45&&((y+Math.floor(t*4))%4===0))continue;c.fillStyle=y<-sr*0.6?'#fff0a8':'#ffd86b';c.fillRect(sx-w,sy+y,w*2,1);}
+  // nubes
+  for(let i=0;i<6;i++){const cw=24+hash('cw'+i)%30,cy=10+hash('cy'+i)%Math.floor(gy*0.5);let cx=((hash('cx'+i)%W)+t*(2+i%3))%(W+cw*2)-cw;
+    c.fillStyle=i%2?'#f6a3a0aa':'#ffc9a6aa';c.fillRect(Math.round(cx),cy,cw,3);c.fillRect(Math.round(cx)+4,cy-2,cw-10,2);}
+  // pájaros
+  c.fillStyle='#2b2350';for(let i=0;i<3;i++){const bx=((t*9+i*37)%(W+40))-20,by=24+i*7+Math.sin(t*2+i)*3,f=Math.floor(t*6+i)%2;c.fillRect(bx,by+f,2,1);c.fillRect(bx+2,by+1-f,1,1);c.fillRect(bx+3,by+f,2,1);}
+  // ciudad lejana
+  for(let x=0,i=0;x<W;i++){const w=8+hash('cb'+i)%14,h=10+hash('ch'+i)%Math.floor(H*0.22);c.fillStyle='#5a3666';c.fillRect(x,gy-h,w,h);
+    c.fillStyle='#ffcf6b';for(let wy=gy-h+3;wy<gy-3;wy+=4)for(let wx=x+2;wx<x+w-2;wx+=3)if(hash(i+':'+wx+':'+wy)%5===0)c.fillRect(wx,wy,1,2);x+=w+1;}
+  c.fillStyle='#3e2a52';for(let x=0;x<W;x+=2)c.fillRect(x,gy-4-Math.round(3*Math.sin(x/9)+2*Math.sin(x/4)),2,8);
+  // hospital (10 pisos = 10 semestres)
+  const panel=Math.min(380,innerWidth-36)/homeSc+12,hx0=innerWidth>700?panel:0,cx=Math.round((hx0+W)/2);
+  const fh=Math.max(7,Math.min(10,Math.floor((gy-40)/13))),nf=10,bw=Math.min(130,Math.max(90,Math.floor((W-hx0)*0.42))),bh=nf*fh+16,bx=cx-Math.floor(bw/2),by=gy-bh;
+  c.fillStyle='#e4cfc0';c.fillRect(bx,by,bw,bh);c.fillStyle='#c9a99b';c.fillRect(bx+bw-Math.floor(bw/4),by,Math.floor(bw/4),bh);
+  c.fillStyle='#f6dcc4';c.fillRect(bx,by,3,bh);c.fillStyle='#8a6a72';c.fillRect(bx-2,by-3,bw+4,3);
+  const nw=Math.floor((bw-8)/9);
+  for(let f=0;f<nf;f++){const fy=by+bh-16-(f+1)*fh,mine=S.floor===f+1;c.fillStyle='#b89587';c.fillRect(bx,fy+fh-1,bw,1);
+    for(let i=0;i<nw;i++){const wx=bx+5+i*9,lit=mine||(hash('w'+f+':'+i)%3!==0&&Math.sin(t*0.3+hash('f'+f+i))>-0.8);
+      c.fillStyle=lit?(mine?'#fff27a':'#ffd56b'):'#5a5470';c.fillRect(wx,fy+2,6,fh-4);if(lit){c.fillStyle='#fff6';c.fillRect(wx,fy+2,2,1);}}
+    if(mine){c.fillStyle='#fee761';const ax=bx+bw+4+Math.round(Math.sin(t*4));c.fillRect(ax,fy+fh/2-1,6,2);c.fillRect(ax,fy+fh/2-3,2,6);
+      c.font='bold 7px "Courier New",monospace';c.textAlign='left';c.textBaseline='middle';c.fillText('TU PISO',ax+8,fy+fh/2);}}
+  // lobby, marquesina y puertas
+  c.fillStyle='#d6bfae';c.fillRect(bx,gy-16,bw,16);c.fillStyle='#b13e53';c.fillRect(cx-22,gy-17,44,4);c.fillStyle='#e43b44';c.fillRect(cx-22,gy-17,44,1);
+  c.fillStyle='#8fb9cf';c.fillRect(cx-12,gy-12,24,12);c.fillStyle='#f7b37a88';c.fillRect(cx-12,gy-12,24,4);c.fillStyle='#4a4a5c';c.fillRect(cx-1,gy-12,2,12);
+  // cruz y helipuerto en la azotea
+  c.fillStyle='#f4f4f4';c.fillRect(bx+6,by-8,14,5);c.fillStyle='#1a1c2c';c.fillRect(bx+12,by-7,1,3);c.fillRect(bx+10,by-6,5,1);
+  c.fillStyle='#f4f4f4';c.fillRect(bx+bw-17,by-12,11,11);c.fillStyle='#e43b44';c.fillRect(bx+bw-13,by-11,3,9);c.fillRect(bx+bw-16,by-8,9,3);
+  // letrero con el nombre del hospital
+  const name=hospName().toUpperCase();let fs=10;c.font=`bold ${fs}px "Courier New",monospace`;while(fs>6&&c.measureText(name).width>bw+30){fs--;c.font=`bold ${fs}px "Courier New",monospace`;}
+  const tw=Math.ceil(c.measureText(name).width)+10,sgy=by-13-fs-4,flick=Math.sin(t*13)>0.97?0.4:1;
+  c.fillStyle='#3a3a4a';c.fillRect(cx-Math.floor(tw/2)+6,sgy+fs+6,2,by-sgy-fs-6);c.fillRect(cx+Math.floor(tw/2)-8,sgy+fs+6,2,by-sgy-fs-6);
+  c.fillStyle='#1a1c2c';c.fillRect(cx-Math.floor(tw/2)-2,sgy-2,tw+4,fs+10);c.fillStyle='#f4f4f4';c.fillRect(cx-Math.floor(tw/2),sgy,tw,fs+6);c.fillStyle='#3a5a6c';c.fillRect(cx-Math.floor(tw/2)+1,sgy+1,tw-2,fs+4);
+  c.globalAlpha=flick;c.fillStyle='#fee761';c.textAlign='center';c.textBaseline='middle';c.fillText(name,cx,sgy+fs/2+3);c.globalAlpha=1;
+  // suelo: pasto, banqueta y calle
+  c.fillStyle='#4b3b54';c.fillRect(0,gy,W,H-gy);c.fillStyle='#5d6b45';c.fillRect(0,gy,W,4);c.fillStyle='#b08f7a';c.fillRect(0,gy+4,W,8);
+  c.fillStyle='#c9a68e';c.fillRect(cx-12,gy,24,12);c.fillStyle='#3c3550';c.fillRect(0,gy+12,W,H-gy-12);
+  c.fillStyle='#f3d27a';for(let x=(-Math.floor(t*0)%14);x<W;x+=14)c.fillRect(x,gy+20,7,1);
+  // faroles
+  for(const lx of [bx-14,bx+bw+12]){c.fillStyle='#2b2b3a';c.fillRect(lx,gy-20,2,24);c.fillRect(lx-2,gy-21,6,2);c.fillStyle='#ffe58a';c.fillRect(lx-1,gy-19,4,2);c.fillStyle='#ffe58a22';c.fillRect(lx-6,gy-17,14,20);}
+  // ambulancia con torreta
+  const ax=bx+bw+20,ay=gy+3;c.fillStyle='#f4f4f4';c.fillRect(ax,ay-10,26,10);c.fillRect(ax+26,ay-6,6,6);c.fillStyle='#e43b44';c.fillRect(ax,ay-6,26,2);c.fillRect(ax+10,ay-10,3,3);
+  c.fillStyle='#8fb9cf';c.fillRect(ax+27,ay-5,4,2);c.fillStyle=Math.floor(t*4)%2?'#e43b44':'#0099db';c.fillRect(ax+4,ay-12,4,2);
+  c.fillStyle='#1a1c2c';c.fillRect(ax+4,ay,5,3);c.fillRect(ax+22,ay,5,3);
+  // tu MIP y tu estudiante en primer plano
+  if(S.player){const k=Math.max(1,Math.min(2,Math.floor(H/150))),px=cx-30,py=gy+11;drawPerson(c,px,py,0,0,S.player,{blink:(t%3.3)<.12},k);
+    if(S.pet)drawPerson(c,px+22*k,py,0,0,S.pet.look,{blink:((t+1.3)%3.7)<.12},k*0.85);}
+}
+// enlace de invitación: ?amigo=MIP-XXXXXX
+function checkInvite(){const m=/[?&]amigo=(MIP-[0-9A-Z]{6})/i.exec(location.search);if(!m)return;const c=m[1].toUpperCase();
+  history.replaceState(null,'',location.pathname);S.friends=S.friends||[];
+  if(c!==friendCode()&&!S.friends.some(f=>f.code===c)){S.friends.push({code:c,name:'',added:Date.now()});save();toast('👥 Agregaste a '+c+' a tus amigos','gold');}}
+
+// ---------- arranque
+migrateWards();
+for(const s of S.subjects)if(!s.exams){s.exams=s.examDate?[{id:uid(),name:'P1',date:s.examDate}]:[];delete s.examDate;}
+if(S.player)S.player=normLook(S.player);
+if(S.player&&!S.pet)S.pet=JSON.parse(JSON.stringify(PET_DEF));
+ZOOM=S.settings.zoom||(innerHeight<650?2:4);
+buildMap();renderMap();buildWorld();resize();refreshCache();
+let lastT=performance.now();
+function loop(now){
+  requestAnimationFrame(loop); // primero: un error en un cuadro nunca congela el juego
+  const dt=Math.min(0.05,(now-lastT)/1000);lastT=now;tAnim+=dt;
+  const safe=(f)=>{try{f();}catch(e){if(!loop.err){loop.err=1;console.error(e);}}};
+  safe(()=>{if(cache.dirty||Date.now()-cache.at>20000)refreshCache();});
+  if(homeOn)safe(drawHome);
+  else{
+    safe(()=>{if(!ui.open&&S.player)update(dt);else{near=null;if(S.player)updatePet(dt);}});
+    safe(render);
+    if(now-hudT>300){hudT=now;safe(updateHud);}
+  }
+  if(draft)safe(drawPreview);
+  if(dlg)safe(()=>{tickDlg(dt);drawPortrait();});
+  if(sess)safe(()=>drawPatient(dt));
+  if(mapOpen)safe(drawMapView);
+}
+requestAnimationFrame(loop);
+setupTouch();
+checkInvite();
+showHome();
+if(!S.settings.gcid)S.settings.gcid=GCID_DEF;
+if(S.account&&S.settings.gcid&&location.protocol!=='file:')setTimeout(()=>gLoad().catch(()=>{}),500); // deja lista la librería de Google
+</script>
+</body>
+</html>
