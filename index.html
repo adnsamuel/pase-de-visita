@@ -1590,24 +1590,42 @@ async function uploadMany(sid,inp){const fs=await readFiles(inp.files);inp.value
 // trae de Drive todos los .md de la carpeta «📘 Apuntes por tema» de la materia y los copia a «Pase de Visita / materia»
 async function driveImportTopics(sid){const s=subjById(sid);if(!s)return;
   if(!S.settings.gFull){toast('Activa 🗂️ Todo mi Drive en 🛎️ Recepción para leer tus carpetas de Drive','red');return;}
-  try{if(!(await gToken(true)))return;toast('🔎 Buscando tus apuntes en Drive…');
+  try{if(!(await gToken(true)))return;toast('🔎 Buscando tus apuntes en Drive…');const r=await subjMdFromDrive(s);if(!r)return;addMdFiles(sid,r.fs);}catch(e){toast('⚠️ Drive: '+esc(e.message),'red');}}
+let tpFolders=null;
+async function subjMdFromDrive(s,quiet){
     const fo=(await (await gApi(DQ("name = '📘 Apuntes por tema' and mimeType = 'application/vnd.google-apps.folder' and trashed = false"))).json()).files||[];
     const cands=[];for(const f of fo){const pid=(f.parents||[])[0];let pn='';
       if(pid)try{pn=(await (await gApi('https://www.googleapis.com/drive/v3/files/'+pid+'?fields=name')).json()).name||'';}catch(e){}
       cands.push({id:f.id,pn});}
     const key=normTxt(s.name).slice(0,6);const c=cands.find(x=>normTxt(x.pn).includes(key));
-    if(!c){toast('No encontré una carpeta «📘 Apuntes por tema» dentro de una carpeta que se llame como «'+esc(s.name)+'»','red');return;}
+    if(!c){if(!quiet)toast('No encontré una carpeta «📘 Apuntes por tema» dentro de una carpeta que se llame como «'+esc(s.name)+'»','red');return null;}
     const md=((await (await gApi(DQ(`'${c.id}' in parents and trashed = false`))).json()).files||[]).filter(f=>/\.md$/i.test(f.name));
-    if(!md.length){toast('La carpeta «'+esc(c.pn)+'» no tiene .md','red');return;}
+    if(!md.length){if(!quiet)toast('La carpeta «'+esc(c.pn)+'» no tiene .md','red');return null;}
     toast(`📥 Descargando ${md.length} apuntes de «${esc(c.pn)}»…`);const fs=[];
     for(const f of md)fs.push({name:f.name,text:await driveFetch(f.id)});
-    addMdFiles(sid,fs);}catch(e){toast('⚠️ Drive: '+esc(e.message),'red');}}
-function addMdFiles(sid,fs){const s=subjById(sid);if(!s||!fs.length)return;let nw=0;
+    return{pn:c.pn,fs};}
+// (solo el dueño) arma apuntes.json con los .md de todas sus materias, para publicarlo junto al juego
+async function exportBundle(){if(!S.settings.gFull){toast('Activa 🗂️ Todo mi Drive primero','red');return;}
+  try{if(!(await gToken(true)))return;const out={v:1,made:new Date().toISOString().slice(0,10),subjects:[]};
+    for(const s of S.subjects){const r=await subjMdFromDrive(s,true);if(r)out.subjects.push({name:s.name,files:r.fs});}
+    if(!out.subjects.length){toast('No encontré apuntes de ninguna materia','red');return;}
+    const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(out)],{type:'application/json'}));a.download='apuntes.json';a.click();
+    toast(`📦 apuntes.json listo: ${out.subjects.length} materias, ${out.subjects.reduce((n,s)=>n+s.files.length,0)} apuntes`,'gold');}catch(e){toast('⚠️ '+esc(e.message),'red');}}
+// al entrar con Google por primera vez: copia los apuntes base (apuntes.json publicado con el juego) al Drive del jugador
+async function seedFromBundle(force){if(S.settings.seeded&&!force)return;
+  let b;try{const r=await fetch('apuntes.json',{cache:'no-cache'});if(!r.ok)return;b=await r.json();}catch(e){return;}
+  let nS=0,nF=0;for(const bs of b.subjects||[]){let s=S.subjects.find(x=>normTxt(x.name)===normTxt(bs.name));
+    if(!s){const w=freeWards()[0];if(w==null)continue;s={id:uid(),name:bs.name,exams:[],ward:w,topics:[],updated:Date.now()};S.subjects.push(s);nS++;}
+    const fs=(bs.files||[]).filter(f=>!s.topics.some(t=>normTxt(t.name)===normTxt(mdTitle(f.name))&&(t.drive||t.upPend)));
+    if(fs.length){addMdFiles(s.id,fs,true);nF+=fs.length;}}
+  S.settings.seeded=b.made||1;save();refreshCache();
+  if(nF)toast(`📚 Bienvenido: ${nF} apuntes${nS?' en '+nS+' servicios nuevos':''} se están copiando a tu Drive («Pase de Visita»)`,'gold');}
+function addMdFiles(sid,fs,quiet){const s=subjById(sid);if(!s||!fs.length)return;let nw=0;
   for(const f of fs){const tn=mdTitle(f.name);let t=s.topics.find(x=>normTxt(x.name)===normTxt(tn));
     if(!t){t={id:uid(),name:tn,prio:2,archived:false,created:Date.now(),updated:Date.now()};s.topics.push(t);nw++;}
     const pm=/^P([1-4])\b/i.exec(f.name);if(pm&&!t.parcial)t.parcial='P'+pm[1]; // "P2-05 …" → parcial 2
     queueUpload(t,f);}
-  s.updated=Date.now();save();refreshCache();toast(`📤 ${fs.length} apunte(s) listos${nw?' · '+nw+' temas nuevos':''}. ${online?'Subiendo a tu Drive…':'Se suben a tu Drive al reconectar.'}`,'gold');
+  s.updated=Date.now();save();refreshCache();if(quiet){driveSyncAll(false);return;}toast(`📤 ${fs.length} apunte(s) listos${nw?' · '+nw+' temas nuevos':''}. ${online?'Subiendo a tu Drive…':'Se suben a tu Drive al reconectar.'}`,'gold');
   openSubjectPanel(s.ward);driveSyncAll(true);}
 // perfil de Google (nombre y foto para la pantalla de inicio y los tops)
 async function gProfile(){try{const r=await fetch('https://www.googleapis.com/oauth2/v3/userinfo',{headers:{Authorization:'Bearer '+gTok}});if(!r.ok)return;
@@ -1729,6 +1747,7 @@ function openReception(){
     <button class="b mini pri" onclick="driveSyncAll(true)">☁️ Conectar y subir${allPend()?` (${allPend()})`:''}</button></div>
    <div class=tip>Para el 🎓 Modo clase: tus anotaciones se guardan aquí sin internet y se agregan al final del .md de Drive al conectarte. Abre el juego desde http://localhost:8765 (Google no permite conectar desde un archivo abierto con doble clic).</div>
    <div class=row><b>Acceso a Drive</b><button class="b mini opt ${S.settings.gFull?'':'on'}" onclick="S.settings.gFull=false;gTok=null;save();openReception()">📁 Solo lo que sube el juego</button><button class="b mini opt ${S.settings.gFull?'on':''}" onclick="S.settings.gFull=true;gTok=null;save();openReception()">🗂️ Todo mi Drive (pruebas)</button></div>
+   ${S.settings.gFull?`<div class=row><b>Apuntes base</b><button class="b mini" onclick="exportBundle()" title="Junta los .md de «📘 Apuntes por tema» de todas tus materias en apuntes.json para publicarlo con el juego">📦 Exportar apuntes.json</button></div>`:''}
    <div class=tip>"Solo lo que sube el juego" es el modo para todos los usuarios: el juego solo ve y edita los .md que tú subes con 📤. "Todo mi Drive" deja vincular los .md que ya tienes en Drive, pero Google solo lo permite a cuentas de prueba (máx. 100) mientras la app no pase su auditoría.</div>
    <div class=row><b>Zoom</b><button class="b mini" onclick="setZoom(ZOOM-2)">−</button><span>×${ZOOM/2}</span><button class="b mini" onclick="setZoom(ZOOM+2);openReception()">+</button></div>
    <div class=row><b>Materias</b><button class="b mini yel" onclick="openBulkSubjects('openReception()')">🏥 Abrir varias materias a la vez</button><span class=muted>${S.subjects.length}/${NW} servicios ocupados</span></div>
@@ -1953,7 +1972,7 @@ async function net(path,body){const base=(S.settings.server||'').replace(/\/$/,'
 function showHome(view){homeOn=true;homeView=view||'menu';if(ui.open&&S.player)closeModal();$('#home').classList.remove('hidden');document.body.classList.add('home');joyReset();$('#hud').style.display='none';$('#hint').style.display='none';renderHome();}
 function hideHome(){homeOn=false;$('#home').classList.add('hidden');document.body.classList.remove('home');$('#hud').style.display='';$('#hint').style.display='';}
 function goFloor(){hideHome();if(!S.player){openCreator({kind:'player'});return;}if(!S.subjects.length)openWelcome();else toast('🛗 Piso '+(S.floor||'?')+' · '+esc(hospName()));}
-async function homeSignIn(){if(await gToken(true)){toast('✅ Sesión iniciada con Google');syncProfile();}}
+async function homeSignIn(){if(await gToken(true)){toast('✅ Sesión iniciada con Google');syncProfile();seedFromBundle();}}
 function homeSignOut(){if(gTok&&window.google)try{google.accounts.oauth2.revoke(gTok,()=>{});}catch(e){}gTok=null;gExp=0;S.account=null;save();renderHome();toast('Sesión cerrada. Todo sigue guardado en este equipo.');}
 async function syncProfile(){try{await net('/api/profile',Object.assign(myEntry(),{classCode:S.settings.classCode||'',hospital:hospName(),friends:(S.friends||[]).map(f=>f.code)}));}catch(e){}}
 async function loadTop(tab){topTab=tab;topData=null;renderHome();
