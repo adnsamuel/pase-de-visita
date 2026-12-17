@@ -271,6 +271,68 @@ input,textarea,select{border:3px solid var(--ink);box-shadow:inset 3px 3px 0 #00
   #homeUI h1{font-size:15px}
   .chip{font-size:11px}
 }
+/* estación de enfermería */
+#modal>.win.noanim{animation:none}
+.st-tiles{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin:4px 4px 14px}
+.st-tile{all:unset;box-sizing:border-box;cursor:pointer;display:grid;grid-template-columns:auto 1fr;grid-template-rows:auto auto auto;column-gap:10px;align-items:center;padding:10px 12px;background:var(--paper2);
+  box-shadow:inset -3px -3px 0 var(--sh),inset 3px 3px 0 #fff,var(--frame),3px 6px 0 2px #0003;transition:transform .06s}
+.st-tile:hover{transform:translateY(-2px)}.st-tile:focus-visible{outline:3px solid var(--gold)}
+.st-tile i{grid-row:1/3;font-style:normal;font-size:26px}
+.st-tile b{font-family:var(--px);font-size:20px;line-height:1.1}
+.st-tile span{font-family:var(--ui);font-size:12px;color:var(--muted)}
+.st-tile .pbar{grid-column:1/3;margin-top:7px}
+.st-tile.hot{background:#ffe3c4}
+.pbar{display:block;height:8px;background:#d8cfb8;box-shadow:0 0 0 2px var(--ink)}.pbar>i{display:block;height:100%;background:repeating-linear-gradient(90deg,#63c74d 0 6px,#4fa83c 6px 8px)}
+.st-tabs{display:flex;gap:0;margin:0 -4px;border-bottom:4px solid var(--ink);position:sticky;top:46px;z-index:1;background:var(--paper)}
+.st-tab{all:unset;cursor:pointer;flex:1;text-align:center;font-family:var(--px);font-weight:600;font-size:15px;padding:9px 6px 7px;color:var(--muted);border:3px solid transparent;border-bottom:0;margin-bottom:-4px}
+.st-tab:hover{color:var(--ink);background:#0000000a}
+.st-tab.on{color:var(--ink);background:var(--paper2);border-color:var(--ink);box-shadow:inset 0 3px 0 var(--gold)}
+.st-tab small{display:inline-block;min-width:20px;background:var(--ink);color:#fff;font-size:11px;padding:1px 5px;margin-left:3px}
+.st-body{padding:14px 2px 4px;min-height:200px}
+.st-help{font-family:var(--ui);font-size:14px;line-height:1.5;background:#eaf6ff;border-left:6px solid #41a6f6;padding:9px 12px;margin:0 0 12px}
+.st-empty{font-family:var(--ui);text-align:center;padding:30px 10px;color:var(--muted);font-size:15px}
+.st-add{display:flex;gap:8px;align-items:center;margin:14px 0 4px}.st-add input{flex:1}
+.unit{margin:0 0 10px;background:var(--paper2);box-shadow:0 0 0 3px var(--ink),4px 5px 0 2px #0002}
+.unit>summary{list-style:none;display:grid;grid-template-columns:1fr auto;gap:4px 10px;align-items:center;padding:9px 12px;cursor:pointer;font-family:var(--px);font-weight:700;font-size:15px}
+.unit>summary::-webkit-details-marker{display:none}
+.unit>summary .u-n:before{content:"▸ ";color:var(--head)}.unit[open]>summary .u-n:before{content:"▾ "}
+.unit>summary:hover{background:#fff6c9}
+.unit>summary .pbar{grid-column:1/3;height:6px}
+.u-c{font-family:var(--ui);font-weight:600;font-size:12px;color:var(--muted)}
+.unit.done>summary{background:#ecfbe6}.unit.done .u-c{color:#257179}
+.chips{display:flex;flex-wrap:wrap;gap:8px;padding:6px 12px 14px}
+.tchip{all:unset;box-sizing:border-box;cursor:pointer;display:inline-flex;align-items:center;gap:6px;font-family:var(--ui);font-size:13.5px;line-height:1.3;padding:6px 10px;
+  background:#fff;color:#5a6988;box-shadow:0 0 0 2px #b9b09a;border:0;max-width:100%}
+.tchip b{color:#38b764;font-size:15px}
+.tchip:hover{background:#fff6c9;color:var(--ink);box-shadow:0 0 0 2px var(--ink)}
+.tchip.on{color:var(--ink);font-weight:600;background:#f3fbf2;box-shadow:0 0 0 2px var(--ink),2px 3px 0 1px #0003}
+.tchip.on .dot{width:11px;height:11px;flex:none}
+.tchip.off{cursor:default;background:#eee}
+.tri-leg{display:flex;flex-wrap:wrap;gap:6px 14px;font-family:var(--ui);font-size:12px;color:var(--muted);margin:0 0 12px}
+.tri-leg i{display:inline-block;width:11px;height:11px;margin-right:4px;vertical-align:-1px;box-shadow:0 0 0 2px var(--ink)}
+.pcard{display:flex;align-items:center;gap:12px;padding:10px 12px;margin:0 3px 12px;background:var(--paper2);box-shadow:0 0 0 3px var(--ink),4px 5px 0 2px #0002}
+.pcard .tri,.tm-head .tri{flex:none;width:14px;align-self:stretch;min-height:40px;box-shadow:0 0 0 2px var(--ink)}
+.pc-main{flex:1;min-width:0}.pc-main>b{font-family:var(--ui);font-size:15.5px}
+.pc-sub{font-family:var(--ui);font-size:12.5px;color:var(--muted);margin-top:2px}
+.pc-act{display:flex;flex-wrap:wrap;justify-content:flex-end;flex:none}
+.tag{font-family:var(--ui);font-size:11px;background:var(--gold);padding:1px 5px;box-shadow:0 0 0 1px var(--ink)}
+.acts{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:14px;margin:8px 4px 12px}
+.acard{all:unset;box-sizing:border-box;cursor:pointer;display:grid;grid-template-columns:auto 1fr;column-gap:10px;padding:12px;background:#fff;
+  box-shadow:inset -3px -3px 0 var(--sh),inset 3px 3px 0 #fff,var(--frame),3px 6px 0 2px #0003;transition:transform .06s}
+.acard:hover{transform:translateY(-2px);background:#fffbe6}.acard:focus-visible,.acard:focus-within{outline:3px solid var(--gold)}
+.acard i{grid-row:1/3;font-style:normal;font-size:26px;align-self:start}
+.acard b{font-family:var(--px);font-size:15.5px}
+.acard span{font-family:var(--ui);font-size:12.5px;color:var(--muted);line-height:1.4}
+.acard.go{background:#c9f0b8}.acard.go:hover{background:#b6ea9f}
+.tm-head{display:flex;gap:12px;align-items:stretch;margin:4px 2px 12px;font-family:var(--ui)}
+@media (max-width:640px){
+  .st-tiles{grid-template-columns:1fr 1fr 1fr;gap:8px}.st-tile{grid-template-columns:1fr;padding:8px;text-align:center}
+  .st-tile i{grid-row:auto;font-size:20px}.st-tile b{font-size:15px}.st-tile span{font-size:10.5px}.st-tile .pbar{grid-column:1}
+  .st-tab{font-size:11.5px;padding:8px 1px 6px;line-height:1.2}.st-tab small{font-size:10px;min-width:0}
+  .st-tabs{top:40px}
+  .pcard{flex-wrap:wrap}.pc-act{width:100%;justify-content:flex-start}
+  .acts{grid-template-columns:1fr}
+}
 @media (prefers-reduced-motion:reduce){#homeUI h1,#prompt,.b:before{animation:none!important}}
 
 /* controles táctiles */
@@ -1321,9 +1383,9 @@ function openWelcome(){
 
 // --- estación de enfermería
 function starsHtml(tid,p){return[1,2,3].map(i=>`<span class="star ${i<=p?'on':''}" title="${PRIO_L[i]}" onclick="setPrio('${tid}',${i})">★</span>`).join('');}
-function openSubjectPanel(w){
+function openSubjectPanel(w,tab){
   if(guide&&guide.w===w&&!guide.bed)guide=null;
-  const s=subjOfWard(w);
+  tmTid=null;const s=subjOfWard(w);
   if(!s){
     modal(`<div class=win><h2>Servicio cerrado · Piso ${w+1}</h2><p>Abre este servicio para una de tus materias.</p>
     <div class=row><b>Materia</b><input id=fName placeholder="Ej. Cardiología" maxlength=40 data-focus onkeydown="if(event.key==='Enter')createSubject(${w})"></div>
@@ -1333,40 +1395,178 @@ function openSubjectPanel(w){
     ${!S.subjects.some(x=>x.name==='Cardiología')?`<button class="b yel" onclick="loadSample(${w});openSubjectPanel(${w})">Usar el ejemplo de Cardiología</button>`:''}</div></div>`);
     return;
   }
-  refreshCache();const ss=cache.subj.get(s.id);
-  const act=s.topics.filter(t=>!t.archived),arch=s.topics.filter(t=>t.archived);
-  const rows=act.map(t=>{const st=cache.topic.get(t.id);return`<tr><td><span class=dot style="background:${COL[st.color]}" title="${TRI_L[st.color]}"></span> ${esc(t.name)}${st.seen?' <span class=muted>📌 hoy</span>':''}</td><td>${starsHtml(t.id,t.prio)}</td><td><select title="¿A qué parcial pertenece?" onchange="setParcial('${t.id}',this.value)"><option value="">—</option>${PARC.map(p=>`<option ${t.parcial===p?'selected':''}>${p}</option>`).join('')}</select>${st.role==='foco'&&ss.exam?' 🎯':''}</td><td>${st.total}</td><td>${st.due}</td><td>${pct(st.rex)}</td>
-   <td><button class="b mini" title="Estudia este tema ahora mismo" onclick="openTopicPanel('${t.id}',true)">Atender</button><button class="b mini ${t.notes?'':'opt'}" title="Ver y escribir tus apuntes y notas al margen de este tema" onclick="openNotes({tid:'${t.id}'})">📝 Apuntes${(t.marg||[]).some(n=>!n.done)?' •':''}</button><button class="b mini" title="Ver, agregar o editar sus tarjetas" onclick="openCards('${t.id}')">Tarjetas</button><button class="b mini" title="El doctor ya no lo va a preguntar: se archiva sin borrarse" onclick="archiveTopic('${t.id}',true)">Ya no entra</button></td></tr>`;}).join('');
-  const doc=docOf(s,w);
-  modal(`<div class=win><h2>🖥️ Estación de enfermería · ${esc(s.name)}</h2>
-   <div class=row><b>Materia</b><input value="${esc(s.name)}" maxlength=40 onchange="renameSubject('${s.id}',this.value)"></div>
-   <h3>📅 Parciales y exámenes</h3>
-   <table>${(s.exams||[]).map(e=>{const d=e.date?dayDiff(dateMs(e.date)):null;return`<tr><td><select onchange="setExamF('${s.id}','${e.id}','name',this.value)">${PARC.map(p=>`<option ${e.name===p?'selected':''}>${p}</option>`).join('')}${PARC.includes(e.name)?'':`<option selected>${esc(e.name)}</option>`}</select></td>
-     <td><input type=date value="${e.date||''}" onchange="setExamF('${s.id}','${e.id}','date',this.value)"></td><td class=muted>${d==null?'sin fecha':d>0?'en '+d+' días':d===0?'¡HOY!':'ya pasó'}</td>
-     <td class=muted>${s.topics.filter(t=>!t.archived&&t.parcial===e.name).length} temas</td><td><button class="b mini red" title="Quitar este examen" onclick="delExam('${s.id}','${e.id}')">✕</button></td></tr>`;}).join('')||'<tr><td class=muted>Sin fechas todavía.</td></tr>'}</table>
-   <div class=row><button class="b mini pri" onclick="addExam('${s.id}')">+ Agregar parcial</button></div>
-   ${planHtml(s,ss)}
-   <div class=tip>Asigna a cada tema su parcial (columna «Parcial» abajo). Hasta cada examen el juego se enfoca en los temas de ese parcial: reparte sus tarjetas nuevas para acabarlas con unos días de colchón (solo repaso) y nunca agenda un repaso después del examen. Los temas de parciales pasados siguen en repaso ligero para el final, y los que ya vieron del siguiente parcial van entrando poco a poco.</div>
-   <div class=row><b>Tipo de sala</b><select onchange="setTheme('${s.id}',this.value)">${Object.entries(THEMES).map(([k,th])=>`<option value="${k}" ${themeKey(s)===k?'selected':''}>${th.i} ${th.n}</option>`).join('')}</select></div>
-   <div class=tip>Cambia la decoración, el color del piso, el cartel y los síntomas de los pacientes. Si tu optativa es Laboratorio o Urgencias, elígelo aquí.</div>
-   <div class=row><b>Adscrito</b><span>${esc(doc.name)}</span><button class="b mini" onclick="openCreator({kind:'doctor',ward:${w}})">👩‍⚕️ Personalizar</button></div><div class=tip>Ponle el nombre y la apariencia de tu doctor real para que se sienta como tu clase.</div>
-   <div class=row><b>Apuntes</b><button class="b mini yel" onclick="openNotes({sid:'${s.id}'})">📝 Apuntes generales de la materia</button><span class=muted>${s.notes?Math.ceil(s.notes.length/1000)+'k caracteres':'vacío'}</span></div>
-   <div class=tip>Para lo que no es de un solo tema (temario, criterios de evaluación, lo que dijo el doctor del examen). Cada tema tiene además sus propios apuntes (botón 📝 en su renglón; el punto • indica notas al margen pendientes).</div>
-   <div class=row><b>Apuntes .md</b><label class="b mini yel" style="cursor:pointer">📤 Subir .md (uno o varios)<input type=file multiple accept=".md,.markdown,.txt,text/markdown,text/plain" style="display:none" onchange="uploadMany('${s.id}',this)"></label><button class="b mini" onclick="driveImportTopics('${s.id}')" title="Copia todos los .md de la carpeta «📘 Apuntes por tema» de esta materia (necesita 🗂️ Todo mi Drive)">📥 Traer de mi Drive</button>
-    <span class=muted>${s.topics.filter(t=>t.upPend).length?'⏳ '+s.topics.filter(t=>t.upPend).length+' por subir':''}</span></div>
-   <div class=tip>Cada archivo se vuelve un paciente (tema) con el nombre del archivo, o se une al tema que ya se llame igual. Se suben a tu Drive en «Pase de Visita / ${esc(s.name)}» y desde 🎓 Modo clase los anotas.</div>
-   <div class=row><b>Tarjetas</b><label class="b mini pri" style="cursor:pointer" title="Archivo de texto con '## Tema' y debajo 'pregunta :: respuesta', una por renglón">🃏 Importar tarjetas de la materia<input type=file multiple accept=".txt,.md,.markdown,text/plain,text/markdown" style="display:none" onchange="importCardsFile('${s.id}',this)"></label>
-    <span class=muted>${S.cards.filter(c=>c.subjectId===s.id).length} tarjetas</span></div>
-   <div class=tip>Para el archivo «Tarjetas - ${esc(s.name)}.txt»: cada «## P1-07 Tema» va al tema que se llame igual (o lo crea con su parcial) y cada renglón «pregunta :: respuesta» es una tarjeta. Si lo vuelves a importar, no duplica las que ya tienes.</div>
-   <h3>Pacientes (temas)</h3>
-   <div class=tip>★ = prioridad que le da el doctor. ★★★ "viene seguro" apunta a 93% de retención el día del examen; ★★ 90%; ★ 85%. Haz clic en las estrellas para cambiarla.</div>
-   <table><tr><th>Tema</th><th>Prioridad</th><th title="🎯 = entra en el próximo examen">Parcial</th><th>Tarjetas</th><th>Pend.</th><th title="Qué tanto recordarás el tema el día del examen">Ret. examen</th><th></th></tr>${rows||'<tr><td colspan=7 class=muted>Aún no hay temas. Agrega el primero 👇</td></tr>'}</table>
-   <div class=row><input id=newTopic placeholder="Nuevo tema (ej. Insuficiencia cardiaca)" style="flex:1" maxlength=60 data-focus onkeydown="if(event.key==='Enter')addTopic('${s.id}')"><button class="b pri" onclick="addTopic('${s.id}')">+ Ingresar paciente</button></div>
-   <div class=tip>Cada tema nuevo aparece como un paciente en una cama. Después agrégale tarjetas para poder atenderlo.</div>
-   ${act.length>8?`<p class=muted>Hay ${act.length} temas: en las 8 camas se ven los más urgentes. Los demás se atienden desde aquí.</p>`:''}
-   ${arch.length?`<details><summary>Temas que "ya no entran" (${arch.length})</summary><table>${arch.map(t=>`<tr><td>${esc(t.name)}</td><td><button class="b mini" onclick="archiveTopic('${t.id}',false)">Reactivar</button><button class="b mini red" onclick="deleteTopic('${t.id}')">Borrar</button></td></tr>`).join('')}</table></details>`:''}
-   <div class=row style="justify-content:space-between"><button class="b red mini" onclick="deleteSubject('${s.id}')">Cerrar servicio (borrar materia)</button><button class=b onclick="closeModal()">Cerrar</button></div></div>`);
+  return stationUI(w,s,tab);
 }
+// ---------- temario oficial (programas de materia UAA, plan 2015): «Unidad::tema|tema|…»
+const PROGRAMAS={
+'gastroenterologia':[
+ 'I · Métodos diagnósticos de gabinete::Serie esofagogastroduodenal|Ultrasonido abdominal|Endoscopia|Colonoscopia|TAC abdominal simple y contrastada',
+ 'II · Esófago::Acalasia|Esofagitis no péptica, infecciosa y por cáusticos|Esofagitis eosinofílica|Enfermedad por reflujo gastroesofágico|Manifestaciones extradigestivas del reflujo|Complicaciones del reflujo (estenosis, Barrett, sangrado, úlcera)|Dolor torácico no cardiaco|Hemorragia de tubo digestivo alto variceal|Cuerpo extraño en esófago',
+ 'III · Estómago y duodeno::Gastritis|Gastritis crónica por H. pylori|Enfermedad ulcerosa péptica|Complicaciones de la úlcera (sangrado, estenosis, penetración, perforación)|Úlceras de estrés|Gastroparesia|Dispepsia|Reflujo duodenogástrico',
+ 'IV · Intestino delgado::Síndrome de absorción intestinal deficiente|Obstrucción intestinal|Oclusión vascular mesentérica|Diarrea aguda y crónica|Gastroenteritis alimentaria|Enfermedades infecciosas del intestino delgado|Tumores intestinales (pólipos, carcinoide, GIST)|Enfermedad inflamatoria intestinal',
+ 'V · Colon::Síndrome de intestino irritable|Enfermedad diverticular del colon|Estreñimiento|Amebiasis de colon|Amebiasis extracolónica',
+ 'VI · Hígado y vías biliares::Absceso hepático amebiano|Hepatitis A|Hepatitis B|Hepatitis C|Hepatitis D|Hepatitis E|Hepatopatía por fármacos|Hígado graso no alcohólico|Cirrosis hepática|Hipertensión portal|Ascitis|Encefalopatía hepática|Falla hepática aguda|Coledocolitiasis y colangitis',
+ 'VII · Páncreas::Pancreatitis aguda|Pancreatitis crónica|Complicaciones de la pancreatitis'],
+'endocrinologia':[
+ 'I · Introducción::Organización del sistema endocrino|Bioquímica, farmacología y fisiología de las hormonas',
+ 'II · Hipotálamo-hipófisis::Fisiopatología hipotálamo-hipófisis y tumores hipofisarios|Hiperprolactinemia|Acromegalia|Diabetes insípida|Secreción inapropiada de ADH|Panhipopituitarismo',
+ 'III · Tiroides::Fisiología tiroidea y pruebas de laboratorio|Enfermedad de Graves|Tiroiditis|Hipotiroidismo y Hashimoto|Bocio y nódulo tiroideo|Cáncer de tiroides|Coma mixedematoso|Tormenta tiroidea',
+ 'IV · Calcio y paratiroides::Metabolismo óseo, PTH, calcitonina y vitamina D|Hipercalcemia e hiperparatiroidismo|Hipercalcemia por neoplasias|Hipocalcemia e hipoparatiroidismo|Raquitismo',
+ 'V · Diabetes y síndrome metabólico::Epidemiología, tamizaje y clasificación de la DM|Fisiopatología de DM1, DM2 y síndrome metabólico|Dislipidemia e hipertensión en diabetes|Complicaciones micro y macrovasculares|Antidiabéticos orales|Insulinoterapia|Guías de manejo de la hiperglucemia|Hipoglucemia|Cetoacidosis diabética|Estado hiperosmolar',
+ 'VI · Dislipidemias::Metabolismo y evaluación de lípidos|Hiperlipidemias primarias|Hiperlipidemias secundarias|Tratamiento médico y nutricional de dislipidemias',
+ 'VII · Obesidad::Sobrepeso y obesidad: fisiopatología y clasificación|Complicaciones de la obesidad|Tratamiento farmacológico y quirúrgico de la obesidad',
+ 'VIII · Suprarrenales::Síndrome de Cushing (hipercortisolismo)|Insuficiencia suprarrenal|Hiperplasia suprarrenal congénita|Crisis suprarrenal',
+ 'IX · Hipertensión endocrina::Hipertensión secundaria: evaluación|Hiperaldosteronismo primario y secundario|Feocromocitoma y paragangliomas',
+ 'X · Gónadas::Amenorrea primaria y secundaria|Síndrome de ovario poliquístico|Menopausia y terapia hormonal|Hipogonadismo masculino',
+ 'XI · Varios::Neoplasia endocrina múltiple|Hipoglucemia reactiva y de ayuno|Tumores neuroendocrinos y síndrome carcinoide|Síndromes paraneoplásicos endocrinos'],
+'infectologia del adulto':[
+ 'I · Generalidades::Fisiopatología de la infección|Microbiota y tipos de aislamiento|Antimicrobianos y antisépticos|Medicina del viajero y vacunación|Fiebre de origen desconocido|Sepsis',
+ 'II · Respiratorias::Resfriado común e influenza|Rinosinusitis|Otitis media|Faringoamigdalitis|Mononucleosis|Tos ferina|Bronquitis aguda|Neumonía adquirida en la comunidad|Neumonía viral|Neumonía intrahospitalaria y asociada a ventilador',
+ 'III · Gastrointestinales::Enfermedad diarreica aguda y crónica|Peritonitis primaria y secundaria|Abscesos abdominales y absceso hepático',
+ 'IV · Urinarias::Cistitis|Pielonefritis|IVU complicada y de repetición|Absceso renal',
+ 'V · Genitourinarias femeninas::Vulvovaginitis y cervicovaginitis|Enfermedad pélvica inflamatoria|Sífilis|Herpes genital|VPH',
+ 'VI · Piel, tejidos blandos y hueso::Erisipela, ectima y celulitis|Fascitis necrotizante|Pie diabético|Artritis séptica|Osteomielitis',
+ 'VII · Sistema nervioso::Meningitis aguda, crónica y aséptica|Encefalitis|Absceso cerebral|Tétanos|Botulismo',
+ 'VIII · Asociadas a la atención de la salud::Infección de catéter venoso central|Infección asociada a sonda Foley|Colitis pseudomembranosa (C. difficile)|Infecciones en inmunosuprimidos y trasplante|Endocarditis infecciosa',
+ 'IX · Emergentes y reemergentes::Dengue|Zika|Chikungunya|VIH|Rickettsiosis|Brucelosis|Candidiasis invasiva'],
+'psiquiatria':[
+ 'I · Historia clínica psiquiátrica::Semiología psiquiátrica|Examen mental|Criterios de anormalidad|Criterios diagnósticos DSM-5',
+ 'II · Historia::Historia de la psiquiatría|Psiquiatría en México',
+ 'III · Ansiedad::Fobias|Trastorno de ansiedad generalizada|Estrés postraumático|Trastorno de pánico|Trastorno obsesivo-compulsivo',
+ 'IV · Somatomorfos::Hipocondriasis|Trastorno disociativo|Trastorno conversivo|Trastorno facticio|Trastorno por somatización',
+ 'V · Afecto::Depresión mayor|Trastorno bipolar|Distimia',
+ 'VI · Psicóticos::Esquizofrenia|Trastorno esquizoafectivo|Trastorno esquizofreniforme|Trastorno psicótico breve|Psicosis por sustancias|Psicosis secundaria a condición médica',
+ 'VII · Sustancias::Alcohol|Tabaquismo|Cannabis|Anfetaminas y estimulantes|Benzodiacepinas|Alucinógenos|Opioides|Drogas sintéticas',
+ 'VIII · Personalidad::Grupo A: esquizoide, paranoide, esquizotípico|Grupo B: narcisista, histriónico, limítrofe, antisocial|Grupo C: evitativo, dependiente, obsesivo-compulsivo',
+ 'IX · Adaptación::Trastornos adaptativos (ansioso, depresivo, mixto, conductual)',
+ 'X · Conducta alimentaria::Anorexia|Bulimia|Trastorno por atracón|Pica, rumiación y no especificados',
+ 'XI · Sexualidad::Respuesta sexual humana|Parafilias',
+ 'XII · Sueño::Sueño fisiológico normal|Disomnias|Parasomnias',
+ 'XIII · Infancia y adolescencia::TDAH|Trastorno del espectro autista|Trastorno negativista desafiante|Trastorno disocial|Ansiedad de separación',
+ 'XIV · Psicogeriatría::Demencias (trastornos neurocognitivos)'],
+'neurologia':[
+ 'I · Introducción::Clasificación del sistema nervioso|SNC, SNP y sistema nervioso entérico|Terminología topográfica',
+ 'II · Monro-Kellie::LCR y sistema ventricular|Hidrocefalia|Irrigación arterial y venosa del SNC|EVC isquémica (infarto y AIT)|EVC hemorrágica|Trombosis venosa cerebral|Anatomía topográfica del SNC|Tumores del SNC',
+ 'III · Neuroquímica::Noradrenalina y serotonina: depresión, TDAH y antidepresivos|Histamina: narcolepsia e insomnio|Dopamina: Parkinson y extrapiramidalismo|Dopamina: psicosis y antipsicóticos|Acetilcolina: trastorno neurocognitivo|Miastenia gravis|Espasticidad y toxina botulínica|Intoxicación por organofosforados y carbamatos|Relajantes musculares|Epilepsia: clasificación y crisis|Fármacos antiepilépticos|Epilepsia refractaria|GABA y benzodiacepinas',
+ 'IV · Examen neurológico::Estado mental y evaluación cognitiva|Nervio olfatorio|Nervio óptico y fondo de ojo|Nervios oculomotores: diplopía y anisocoria|Hernias cerebrales|Trigémino y neuralgia del trigémino|Facial y parálisis facial periférica|Vestibulococlear y vértigo periférico|Pares craneales bajos: disfonía y disartria|Sistema motor: vía piramidal, fuerza, tono y reflejos|Sistema sensitivo y dermatomas|Neuropatía periférica|Cerebelo y vértigo central|Movimientos anormales|Reflejos atávicos e irritación meníngea|Marcha',
+ 'V · Otras entidades::Cefaleas primarias|Manifestaciones neurológicas de enfermedades sistémicas'],
+'practica clinica ii':[
+ 'I · Gastroenterología::Esofagitis péptica|Estenosis esofágica|Várices esofágicas|Cardioespasmo (acalasia)|Gastritis péptica y erosiva|Úlcera gástrica|Úlcera duodenal|Cáncer de estómago|Íleo paralítico|Obstrucción intestinal|Abdomen agudo|Esprúe|Colitis irritativa|Colitis parasitaria|Pólipos en colon|Cáncer de colon|Hepatitis amebiana|Cirrosis hepática|Cáncer hepático|Pancreatitis aguda y crónica|Cáncer de páncreas|Colecistitis y coledocolitiasis',
+ 'II · Neurología::Arterioesclerosis cerebral|Embolia y trombosis cerebral|Hemorragia cerebral|Encefalopatía hipertensiva|Aneurismas|Conmoción, contusión y laceración cerebral|Hematomas intracraneales|Estado de coma|Epilepsias|Enfermedades congénitas del SNC|Meningoencefalitis|Absceso cerebral|Neurosífilis|Tumores del SNC|Cefaleas|Vértigo|Lumbalgia de origen neurológico',
+ 'III · Endocrinología::Gigantismo y acromegalia|Tumores hipofisarios|Bocio|Hipotiroidismo e hipertiroidismo|Cáncer de tiroides|Diabetes mellitus|Obesidad|Hiper e hipofunción suprarrenal|Hiperaldosteronismo|Ovario poliquístico|Hemorragia uterina disfuncional|Síndrome de Turner|Criptorquidia|Ginecomastia|Disfunciones gonadales del varón',
+ 'IV · Infectología::Infecciones respiratorias|Infecciones gastrointestinales|Infecciones del SNC|Infecciones genitourinarias|Infecciones asociadas a la atención de la salud|Vacunación en el adulto|Infecciones emergentes y reemergentes|Uso de antibióticos y toma de cultivos',
+ 'VI · Psiquiatría::Trastornos de la personalidad|Neurosis|Psicosis funcionales|Esquizofrenias|Psicosis afectivas|Síndrome cerebral orgánico|Trastornos psicofisiológicos|Crisis situacionales y de maduración'],
+'psicologia medica':[
+ 'I · Conceptos básicos::Objeto de estudio de la psicología|Relaciones entre psicología y medicina|Evolución histórica de la psicología médica|Psicología médica y psicología de la salud|Modelos del proceso salud-enfermedad',
+ 'II · Psicología y práctica médica::Desarrollo psicológico por edades|Percepción de sí mismo y del usuario|Empatía y respeto a la individualidad|Adecuación del lenguaje|Comunicación asertiva|Fenómenos transferenciales',
+ 'III · Relación médico-usuario::Rapport|Habilidad de escucha|Habilidad para preguntar|Psicología del médico y del paciente en la consulta|Cómo comunicar malas noticias'],
+'salud ambiental':[
+ 'I · El hombre y su ambiente::Conceptos básicos de salud ambiental|Interrelación ser humano-ambiente|Historia de la salud ambiental|Factores ambientales y salud|Requerimientos de un ambiente saludable|Marco normativo nacional e internacional',
+ 'II · Peligros ambientales::Peligro vs riesgo|Clasificación de los peligros|Marco causa-efecto salud-ambiente|Prevención y comunicación del riesgo|Relación dosis-efecto|Evaluación de la exposición|Estrategias y herramientas de control',
+ 'III · Agua y salud::Recursos hídricos y abastecimiento|Contaminantes del agua y enfermedades|Calidad del agua|Potabilización|Legislación del agua para consumo humano',
+ 'IV · Desechos y salud::Aguas residuales y excretas|Residuos sólidos: efectos y tratamiento|Disposición final de residuos sólidos|Residuos industriales peligrosos y no peligrosos|RPBI (residuos peligrosos biológico-infecciosos)|Legislación de residuos',
+ 'V · Fauna nociva y vectores::Vectores: concepto y factores|Enfermedades por mosquitos, simúlidos y flebótomos|Enfermedades por piojos y pulgas|Enfermedades por ácaros|Enfermedades por redúvidos (Chagas)|Zoonosis por animales domésticos|Enfermedades por roedores|Control de fauna nociva|Pesticidas y salud',
+ 'VI · Hábitat y urbanización::Vivienda saludable: diseño y condiciones|Factores de riesgo en la vivienda|Indicadores de vivienda insalubre|Urbanización y salud',
+ 'VII · Alimentos y salud::Enfermedades transmitidas por alimentos (ETA)|Peligros biológicos, químicos y físicos|Contaminación, crecimiento y supervivencia microbiana|Peligros por tipo de alimento|Tecnologías de control de alimentos|Manejo seguro de alimentos',
+ 'VIII · Contaminación física::Radiación ionizante|Radiación ultravioleta|Campos electromagnéticos|Ruido',
+ 'IX · Contaminación atmosférica::Composición atmosférica|Óxidos de carbono, nitrógeno y azufre|Partículas suspendidas y COV|Ozono y oxidantes fotoquímicos|Plomo|Legislación y control de la contaminación del aire']};
+function sylOf(s){const L=s&&PROGRAMAS[deacc(s.name).trim()];if(!L)return null;
+  return L.map((ln,ui)=>{const[n,it]=ln.split('::');return{n,items:it.split('|').map((x,ii)=>({id:ui+'-'+ii,name:x.trim()}))};});}
+const normT=n=>deacc(n).replace(/^p\d+\s*-\s*\d+\s*/,'').replace(/[^a-z0-9]+/g,' ').trim();
+function sylTopic(s,it){const k=normT(it.name);return s.topics.find(t=>t.syl===it.id)||s.topics.find(t=>!t.syl&&normT(t.name)===k)||null;}
+function curParcial(s){const nx=nextExam(s);return nx?nx.name:'';}
+function sylMark(sid,id){const s=subjById(sid),U=sylOf(s);if(!U)return;const[ui,ii]=id.split('-').map(Number);const it=U[ui]&&U[ui].items[ii];if(!it)return;
+  let t=sylTopic(s,it);
+  if(t){t.archived=false;t.seen=todayKey();t.syl=it.id;}
+  else{t={id:uid(),name:it.name,syl:it.id,prio:2,parcial:curParcial(s),archived:false,seen:todayKey(),created:Date.now()};s.topics.push(t);}
+  t.updated=Date.now();save();refreshCache();
+  toast(`🛏️ Ingresó «${esc(t.name)}»${t.parcial?' al '+esc(t.parcial):''}`,'gold');openSubjectPanel(s.ward);}
+function unSyl(tid){const[t,s]=topicById(tid);if(!t)return;if(S.cards.some(c=>c.topicId===tid)){archiveTopic(tid,true);return;}
+  s.topics=s.topics.filter(x=>x.id!==tid);save();refreshCache();toast('↩ «'+esc(t.name)+'» volvió a la lista de pendientes');openSubjectPanel(s.ward);}
+function renameTopic(tid,v){const[t]=topicById(tid);v=String(v||'').trim();if(t&&v){t.name=v;t.updated=Date.now();save();refreshCache();}}
+let stTab={},tmTid=null;
+function reStation(s){if(tmTid&&topicById(tmTid)[0])openTopicMenu(tmTid);else openSubjectPanel(s.ward);}
+const ST_TABS=[['temario','📖','Temario'],['pacientes','🛏️','Pacientes'],['examenes','📅','Exámenes'],['material','📚','Material'],['ajustes','⚙️','Ajustes']];
+function stationUI(w,s,tab){
+  refreshCache();const ss=cache.subj.get(s.id),U=sylOf(s);
+  const prev=$('#modal .station'),same=prev&&prev.dataset.w==w&&(!tab||tab===stTab[w]),sc=same?prev.scrollTop:0;
+  const openU=same?[...prev.querySelectorAll('details.unit')].map(d=>d.open):null;
+  if(tab)stTab[w]=tab;tab=stTab[w]||(U?'temario':'pacientes');
+  const act=s.topics.filter(t=>!t.archived),arch=s.topics.filter(t=>t.archived);
+  let nSyl=0,nSeen=0;const inSyl=new Set();
+  if(U)for(const u of U)for(const it of u.items){nSyl++;const t=sylTopic(s,it);if(t){inSyl.add(t.id);if(!t.archived)nSeen++;}}
+  const nx=ss.exam,d=ss.dte,pc=nSyl?Math.round(100*nSeen/nSyl):0;
+  const addRow=`<div class=st-add><input id=newTopic placeholder="${U?'¿Vieron algo que no está en la lista? Escríbelo aquí':'Nombre del tema que vieron (ej. Insuficiencia cardiaca)'}" maxlength=60 onkeydown="if(event.key==='Enter')addTopic('${s.id}')"><button class="b pri" onclick="addTopic('${s.id}')">+ Ingresar</button></div>`;
+  const chipOn=t=>{const st=cache.topic.get(t.id);return`<button class="tchip on" onclick="openTopicMenu('${t.id}')" title="${esc(TRI_L[st.color])} · toca para estudiarlo o editarlo"><span class=dot style="background:${COL[st.color]}"></span>${esc(t.name)}${st.seen?' <small>📌</small>':''}</button>`;};
+  let body='';
+  if(tab==='temario'){
+    if(!U)body=`<div class=st-help>📖 No tengo cargado el programa de <b>${esc(s.name)}</b>. Agrega los temas conforme los vean en clase:</div>${addRow}<div class=chips>${act.map(chipOn).join('')}</div>`;
+    else{
+      const firstOpen=U.findIndex(u=>u.items.some(it=>{const t=sylTopic(s,it);return!t||t.archived;}));
+      body=`<div class=st-help><b>¿Lo vieron hoy en clase?</b> Tócalo y entra como paciente a una cama${curParcial(s)?` (se asigna al <b>${esc(curParcial(s))}</b>)`:''}. Los que tienen color ya están ingresados: tócalos para estudiar, ver apuntes o editar.</div>`+
+      U.map((u,ui)=>{let k=0;const chips=u.items.map(it=>{const t=sylTopic(s,it);if(t&&!t.archived){k++;return chipOn(t);}
+          return`<button class=tchip onclick="sylMark('${s.id}','${it.id}')" title="Lo vimos en clase: ingresar como paciente"><b>＋</b>${esc(it.name)}</button>`;}).join('');
+        const done=k===u.items.length;
+        return`<details class="unit${done?' done':''}" ${ui===firstOpen||(k>0&&!done)?'open':''}><summary><span class=u-n>${esc(u.n)}</span><span class=u-c>${done?'✓ completa':k+' / '+u.items.length}</span><em class=pbar><i style="width:${Math.round(100*k/u.items.length)}%"></i></em></summary><div class=chips>${chips}</div></details>`;}).join('');
+      const otros=act.filter(t=>!inSyl.has(t.id));
+      if(otros.length)body+=`<details class=unit open><summary><span class=u-n>➕ Otros temas (fuera del programa)</span><span class=u-c>${otros.length}</span></summary><div class=chips>${otros.map(chipOn).join('')}</div></details>`;
+      body+=addRow;}
+  }else if(tab==='pacientes'){
+    const L=act.map(t=>[t,cache.topic.get(t.id)]).sort((a,b)=>b[1].U-a[1].U);
+    body=`<div class=tri-leg>${['rojo','naranja','amarillo','verde','azul','gris'].map(c=>`<span><i style="background:${COL[c]}"></i>${TRI_L[c].replace(/^\S+ · /,'')}</span>`).join('')}</div>`+
+     (L.map(([t,st])=>`<div class=pcard><span class=tri style="background:${COL[st.color]}" title="${esc(TRI_L[st.color])}"></span>
+       <div class=pc-main><b>${esc(t.name)}</b>${st.seen?' <span class=tag>📌 hoy</span>':''}<div class=pc-sub>${t.parcial?esc(t.parcial):'Sin parcial'}${st.role==='foco'&&ss.exam?' 🎯':''} · ${st.total} tarjetas${st.due?` · <b>${st.due} por repasar</b>`:''}${st.rev?' · recordarás '+pct(st.rex):''} · ${'★'.repeat(t.prio)}</div></div>
+       <div class=pc-act><button class="b mini pri" onclick="openTopicPanel('${t.id}',true)">▶ Estudiar</button><button class="b mini ${t.notes||t.driveMd?'yel':''}" title="Apuntes" onclick="openNotes({tid:'${t.id}'})">📝${(t.marg||[]).some(n=>!n.done)?'•':''}</button><button class="b mini" title="Tarjetas" onclick="openCards('${t.id}')">🃏 ${st.total}</button><button class="b mini" title="Más opciones" onclick="openTopicMenu('${t.id}')">⋯</button></div></div>`).join('')
+      ||`<div class=st-empty>🛏️ Aún no hay pacientes. ${U?'Ve a <b>📖 Temario</b> y toca los temas que ya vieron.':'Agrega el primero en 📖 Temario.'}</div>`)+
+     (act.length>8?`<p class=muted>En las 8 camas del servicio se ven los ${8} más urgentes; los demás se atienden desde aquí.</p>`:'')+
+     (arch.length?`<details class=unit><summary><span class=u-n>🗄️ Ya no entran al examen</span><span class=u-c>${arch.length}</span></summary><div class=chips>${arch.map(t=>`<span class="tchip off">${esc(t.name)} <button class="b mini" onclick="archiveTopic('${t.id}',false)">Reactivar</button><button class="b mini red" onclick="deleteTopic('${t.id}')">Borrar</button></span>`).join('')}</div></details>`:'');
+  }else if(tab==='examenes'){
+    body=`<div class=st-help>Pon la fecha de cada parcial. Hasta cada examen el juego se enfoca en sus temas y termina las tarjetas nuevas unos días antes, para dejar esos días solo de repaso.</div>
+     <table><tr><th>Examen</th><th>Fecha</th><th>Falta</th><th>Temas</th><th></th></tr>${(s.exams||[]).map(e=>{const dd=e.date?dayDiff(dateMs(e.date)):null;return`<tr><td><select onchange="setExamF('${s.id}','${e.id}','name',this.value)">${PARC.map(p=>`<option ${e.name===p?'selected':''}>${p}</option>`).join('')}${PARC.includes(e.name)?'':`<option selected>${esc(e.name)}</option>`}</select></td>
+      <td><input type=date value="${e.date||''}" onchange="setExamF('${s.id}','${e.id}','date',this.value)"></td><td>${dd==null?'<span class=muted>sin fecha</span>':dd>0?'<b>'+dd+'</b> días':dd===0?'<b>¡HOY!</b>':'<span class=muted>ya pasó</span>'}</td>
+      <td>${s.topics.filter(t=>!t.archived&&t.parcial===e.name).length}</td><td><button class="b mini red" title="Quitar este examen" onclick="delExam('${s.id}','${e.id}')">✕</button></td></tr>`;}).join('')||'<tr><td colspan=5 class=muted>Sin exámenes todavía.</td></tr>'}</table>
+     <button class="b pri" onclick="addExam('${s.id}')">+ Agregar parcial</button>${planHtml(s,ss)}`;
+  }else if(tab==='material'){
+    const pend=s.topics.filter(t=>t.upPend).length,nc=S.cards.filter(c=>c.subjectId===s.id).length;
+    body=`<div class=acts>
+     <button class=acard onclick="openNotes({sid:'${s.id}'})"><i>📝</i><b>Apuntes generales</b><span>Lo que no es de un solo tema: criterios, avisos del doctor. ${s.notes?Math.ceil(s.notes.length/1000)+'k caracteres':'Vacío'}</span></button>
+     <label class=acard><i>📤</i><b>Subir apuntes .md</b><span>Uno o varios. Cada archivo se une al tema que se llame igual, o crea uno nuevo.${pend?' ⏳ '+pend+' por subir a Drive':''}</span><input type=file multiple accept=".md,.markdown,.txt,text/markdown,text/plain" style="display:none" onchange="uploadMany('${s.id}',this)"></label>
+     <button class=acard onclick="driveImportTopics('${s.id}')"><i>📥</i><b>Traer de mi Drive</b><span>Copia los .md de «📘 Apuntes por tema» de esta materia (necesita 🗂️ Todo mi Drive).</span></button>
+     <label class=acard><i>🃏</i><b>Importar tarjetas</b><span>Archivo con «## Tema» y renglones «pregunta :: respuesta». No duplica. Ahora: ${nc} tarjetas.</span><input type=file multiple accept=".txt,.md,.markdown,text/plain,text/markdown" style="display:none" onchange="importCardsFile('${s.id}',this)"></label></div>`;
+  }else{
+    const doc=docOf(s,w);
+    body=`<div class=row><b>Materia</b><input value="${esc(s.name)}" maxlength=40 onchange="renameSubject('${s.id}',this.value)"></div>
+     <div class=row><b>Tipo de sala</b><select onchange="setTheme('${s.id}',this.value)">${Object.entries(THEMES).map(([k,th])=>`<option value="${k}" ${themeKey(s)===k?'selected':''}>${th.i} ${th.n}</option>`).join('')}</select></div>
+     <div class=tip>Cambia la decoración, el cartel y los síntomas de los pacientes.</div>
+     <div class=row><b>Adscrito</b><span>${esc(doc.name)}</span><button class="b mini" onclick="openCreator({kind:'doctor',ward:${w}})">👩‍⚕️ Personalizar</button></div>
+     <div class=tip>Ponle el nombre y la apariencia de tu doctor real.</div>
+     <h3>Zona de peligro</h3><button class="b red mini" onclick="deleteSubject('${s.id}')">Cerrar servicio (borrar materia y sus tarjetas)</button>`;
+  }
+  modal(`<div class="win wide station"><h2>🖥️ Estación de enfermería · ${esc(s.name)}</h2>
+   <div class=st-tiles>
+    <button class="st-tile" onclick="openSubjectPanel(${w},'temario')"><i>📖</i><b>${U?nSeen+' / '+nSyl:act.length}</b><span>${U?'temas vistos en clase':'temas ingresados'}</span>${U?`<em class=pbar><i style="width:${pc}%"></i></em>`:''}</button>
+    <button class="st-tile" onclick="openSubjectPanel(${w},'pacientes')"><i>📋</i><b>${ss.due} + ${(ss.qF||0)+(ss.qO||0)}</b><span>repasos + nuevas hoy</span></button>
+    <button class="st-tile ${nx&&d<=7?'hot':''}" onclick="openSubjectPanel(${w},'examenes')"><i>📅</i><b>${nx?esc(nx.name)+(d===0?' ¡HOY!':' · '+d+' días'):'Sin fecha'}</b><span>${nx?'próximo examen':'toca para poner tu parcial'}</span></button></div>
+   <div class=st-tabs>${ST_TABS.map(([k,i,l])=>`<button class="st-tab ${tab===k?'on':''}" onclick="openSubjectPanel(${w},'${k}')">${i} ${l}${k==='pacientes'?` <small>${act.length}</small>`:''}</button>`).join('')}</div>
+   <div class=st-body>${body}</div></div>`);
+  const nw=$('#modal .station');if(nw){nw.dataset.w=w;if(same){nw.classList.add('noanim');
+    if(openU)nw.querySelectorAll('details.unit').forEach((d,i)=>{if(i<openU.length&&openU[i])d.open=true;});nw.scrollTop=sc;}}
+}
+function openTopicMenu(tid){const[t,s]=topicById(tid);if(!t)return;refreshCache();tmTid=tid;const st=cache.topic.get(tid),w=s.ward,nC=st.total;
+  modal(`<div class=win><h2>🛏️ ${esc(t.name)}</h2>
+   <div class=tm-head><span class=tri style="background:${COL[st.color]}"></span><div><b>${esc(TRI_L[st.color])}</b><div class=muted>${esc(s.name)}${t.parcial?' · '+esc(t.parcial):''} · ${nC} tarjetas${st.due?' · '+st.due+' por repasar':''}${st.rev?' · recordarás '+pct(st.rex)+' el día del examen':''}</div></div></div>
+   <div class=acts>
+    <button class="acard go" onclick="openTopicPanel('${tid}',true)"><i>▶</i><b>Estudiar ahora</b><span>${nC?'Atiende sus tarjetas pendientes':'Primero agrégale tarjetas'}</span></button>
+    <button class=acard onclick="openNotes({tid:'${tid}'})"><i>📝</i><b>Apuntes</b><span>${t.notes||t.driveMd?'Leer y anotar':'Vacío: escríbelos o sube tu .md'}</span></button>
+    <button class=acard onclick="openCards('${tid}')"><i>🃏</i><b>Tarjetas</b><span>${nC} · agregar o editar</span></button>
+    <button class=acard onclick="guideTo('${tid}')"><i>🧭</i><b>Ir a su cama</b><span>Te guío por el pasillo</span></button></div>
+   <h3>Datos del tema</h3>
+   <div class=row><b>Prioridad</b>${starsHtml(tid,t.prio)}<span class=muted>${PRIO_L[t.prio]}</span></div>
+   <div class=row><b>Parcial</b><select onchange="setParcial('${tid}',this.value)"><option value="">Sin parcial</option>${PARC.map(p=>`<option ${t.parcial===p?'selected':''}>${p}</option>`).join('')}</select></div>
+   <div class=row><b>Nombre</b><input value="${esc(t.name)}" maxlength=60 onchange="renameTopic('${tid}',this.value)"></div>
+   <div class=row><button class="b mini" onclick="markSeen('${tid}');openTopicMenu('${tid}')">📌 Lo vimos otra vez hoy</button><button class="b mini" onclick="archiveTopic('${tid}',true)">🗄️ Ya no entra al examen</button>${!nC?`<button class="b mini red" onclick="unSyl('${tid}')">↩ Desmarcar: aún no lo vemos</button>`:''}</div>
+   <div class=row><button class=b onclick="openSubjectPanel(${w})">← Estación de enfermería</button></div></div>`);}
+
 function createSubject(w){const n=($('#fName').value||'').trim();if(!n){toast('Ponle nombre a la materia');return;}
   const fd=$('#fExam').value||'';S.subjects.push({id:uid(),name:n,exams:fd?[{id:uid(),name:'P1',date:fd}]:[],ward:w,topics:[],updated:Date.now()});save();toast('🏥 Abrió el servicio de '+esc(n));openSubjectPanel(w);}
 function setTheme(id,k){const s=subjById(id);if(!s||!THEMES[k])return;s.theme=k;s.updated=Date.now();save();refreshCache();toast(THEMES[k].i+' La sala ahora es de '+THEMES[k].n);}
@@ -1419,7 +1619,7 @@ function addExam(sid){const s=subjById(sid);if(!s)return;s.exams=s.exams||[];con
   s.exams.push({id:uid(),name:PARC.find(p=>!used.includes(p))||'Final',date:''});s.updated=Date.now();save();refreshCache();openSubjectPanel(s.ward);}
 function setExamF(sid,id,k,v){const s=subjById(sid);const e=s&&(s.exams||[]).find(x=>x.id===id);if(!e)return;e[k]=v;s.updated=Date.now();save();refreshCache();openSubjectPanel(s.ward);}
 function delExam(sid,id){const s=subjById(sid);if(!s||!confirm('¿Quitar este examen? Los temas conservan su parcial.'))return;s.exams=(s.exams||[]).filter(x=>x.id!==id);s.updated=Date.now();save();refreshCache();openSubjectPanel(s.ward);}
-function setParcial(tid,v){const[t,s]=topicById(tid);if(!t)return;t.parcial=v||'';t.updated=Date.now();save();refreshCache();openSubjectPanel(s.ward);}
+function setParcial(tid,v){const[t,s]=topicById(tid);if(!t)return;t.parcial=v||'';t.updated=Date.now();save();refreshCache();reStation(s);}
 function planHtml(s,ss){
   if(!ss.exam)return`<div class=react>📋 <b>Hoy:</b> ${ss.due} repasos + ${ss.qF} nuevas <span class=muted>(sin fecha de examen: se usa tu límite de ${S.settings.newPerDay} nuevas al día)</span></div>`;
   const d=ss.dte,tot=ss.nF+ss.done,perDay=d>0?Math.ceil(tot/ss.fb):0,col=d-ss.fb;
@@ -1427,8 +1627,8 @@ function planHtml(s,ss){
    ${d>0?(ss.nF?`Faltan <b>${ss.nF}</b> tarjetas nuevas de este parcial → unas <b>${perDay}/día</b> para acabarlas ${col>0?`${col} día(s) antes del examen y dejar esos días solo para repasar`:'justo a tiempo'}.`:'✅ Ya viste todas las tarjetas de este parcial: ahora todo es repaso para que lleguen frescas al examen.'):''}
    ${ss.nO?`<br><span class=muted>${ss.nO} nuevas de otros parciales entran poco a poco (${ss.qO} hoy).</span>`:''}${perDay>80?'<br>⚠️ Vas apretado: considera subir la prioridad ★★★ solo a lo que "viene seguro".':''}</div>`;}
 function addTopic(sid){const s=subjById(sid),el=$('#newTopic'),n=(el.value||'').trim();if(!n)return;
-  s.topics.push({id:uid(),name:n,prio:2,archived:false,created:Date.now(),updated:Date.now()});save();toast('🛏️ Ingresó: '+esc(n));openSubjectPanel(s.ward);}
-function setPrio(tid,p){const[t,s]=topicById(tid);if(!t)return;t.prio=p;t.updated=Date.now();save();openSubjectPanel(s.ward);}
+  s.topics.push({id:uid(),name:n,prio:2,parcial:curParcial(s),seen:todayKey(),archived:false,created:Date.now(),updated:Date.now()});save();toast('🛏️ Ingresó: '+esc(n),'gold');openSubjectPanel(s.ward);}
+function setPrio(tid,p){const[t,s]=topicById(tid);if(!t)return;t.prio=p;t.updated=Date.now();save();reStation(s);}
 function archiveTopic(tid,v){const[t,s]=topicById(tid);if(!t)return;t.archived=v;t.updated=Date.now();save();openSubjectPanel(s.ward);}
 function markSeen(tid){const[t]=topicById(tid);if(!t)return;t.seen=todayKey();t.updated=Date.now();save();toast('📌 «'+esc(t.name)+'» marcado como visto hoy: sube en el triage');}
 function deleteTopic(tid){const[t,s]=topicById(tid);if(!t)return;const n=S.cards.filter(c=>c.topicId===tid).length;
