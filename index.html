@@ -92,6 +92,7 @@ details{margin:8px 0}summary{cursor:pointer;font-weight:bold}
 .mmd-box pre.mmd{background:#f1f1ea;padding:8px;font-size:12px;overflow:auto}.mmd-svg{background:#fff;border:2px solid #c2c3c7;padding:6px;margin:8px 0;overflow:auto;cursor:zoom-in;text-align:center}
 .mmd-svg svg{max-width:100%;height:auto}.mmd-svg.big{position:fixed;inset:4vh 4vw;z-index:99;cursor:zoom-out;box-shadow:0 0 0 100vmax #0009}.mmd-svg.big svg{max-width:none;width:100%;height:100%}
 .reader{width:min(1100px,96vw)!important;max-width:96vw!important}.rd-wrap{display:flex;gap:12px}.rd-toc{flex:0 0 210px;max-height:70vh;overflow:auto;font-family:system-ui;font-size:13px;border-right:2px solid #c2c3c7;padding-right:8px}
+.notes h3.sec{display:flex;gap:7px;align-items:center;margin:18px 0 6px;padding:5px 10px;border-left:7px solid var(--c);background:color-mix(in srgb,var(--c) 13%,#fff);color:#1a1c2c;border-radius:2px}.notes h3.sec i{font-style:normal}
 .rd-toc a{display:block;padding:3px 0;cursor:pointer;color:#333c57}.rd-toc a:hover{color:#3b5dc9;text-decoration:underline}.rd-body{flex:1;max-height:70vh!important;font-size:16px}
 @media(max-width:700px){.rd-toc{display:none}}
 #nTxt{width:100%;font-family:system-ui,Segoe UI,sans-serif;font-size:15px;line-height:1.45;background:#fffef6}
@@ -1721,8 +1722,8 @@ function sylMark(sid,id){const s=subjById(sid),U=sylOf(s);if(!U)return;const[ui,
   let t=sylTopic(s,it);
   if(t){t.archived=false;t.seen=todayKey();t.syl=it.id;}
   else{t={id:uid(),name:it.name,syl:it.id,prio:2,parcial:curParcial(s),archived:false,seen:todayKey(),created:Date.now()};s.topics.push(t);}
-  t.updated=Date.now();save();refreshCache();
-  toast(`🛏️ Ingresó «${esc(t.name)}»${t.parcial?' al '+esc(t.parcial):''}`,'gold');openSubjectPanel(s.ward);}
+  const nc=attachLib(s,t);t.updated=Date.now();save();refreshCache();
+  toast(`🛏️ Ingresó «${esc(t.name)}»${t.parcial?' al '+esc(t.parcial):''}${nc?' · 🤖 '+nc+' tarjetas de su apunte':''}`,'gold');openSubjectPanel(s.ward);}
 function unSyl(tid){const[t,s]=topicById(tid);if(!t)return;if(S.cards.some(c=>c.topicId===tid)){archiveTopic(tid,true);return;}
   s.topics=s.topics.filter(x=>x.id!==tid);save();refreshCache();toast('↩ «'+esc(t.name)+'» volvió a la lista de pendientes');openSubjectPanel(s.ward);}
 function renameTopic(tid,v){const[t]=topicById(tid);v=String(v||'').trim();if(t&&v){t.name=v;t.updated=Date.now();save();refreshCache();}}
@@ -1747,7 +1748,7 @@ function stationUI(w,s,tab){
       const firstOpen=U.findIndex(u=>u.items.some(it=>{const t=sylTopic(s,it);return!t||t.archived;}));
       body=`<div class=st-help><b>¿Lo vieron hoy en clase?</b> Tócalo y entra como paciente a una cama${curParcial(s)?` (se asigna al <b>${esc(curParcial(s))}</b>)`:''}. Los que tienen color ya están ingresados: tócalos para estudiar, ver apuntes o editar.</div>`+
       U.map((u,ui)=>{let k=0;const chips=u.items.map(it=>{const t=sylTopic(s,it);if(t&&!t.archived){k++;return chipOn(t);}
-          return`<button class=tchip onclick="sylMark('${s.id}','${it.id}')" title="Lo vimos en clase: ingresar como paciente"><b>＋</b>${esc(it.name)}</button>`;}).join('');
+          return`<button class=tchip onclick="sylMark('${s.id}','${it.id}')" title="Lo vimos en clase: ingresar como paciente${libFind(s,it.name)?' (ya tiene apunte en la biblioteca)':''}"><b>＋</b>${esc(it.name)}${libFind(s,it.name)?' <small>📗</small>':''}</button>`;}).join('');
         const done=k===u.items.length;
         return`<details class="unit${done?' done':''}" ${ui===firstOpen||(k>0&&!done)?'open':''}><summary><span class=u-n>${esc(u.n)}</span><span class=u-c>${done?'✓ completa':k+' / '+u.items.length}</span><em class=pbar><i style="width:${Math.round(100*k/u.items.length)}%"></i></em></summary><div class=chips>${chips}</div></details>`;}).join('');
       const otros=act.filter(t=>!inSyl.has(t.id));
@@ -1773,8 +1774,9 @@ function stationUI(w,s,tab){
     body=`<div class=acts>
      <button class=acard onclick="openNotes({sid:'${s.id}'})"><i>📝</i><b>Apuntes generales</b><span>Lo que no es de un solo tema: criterios, avisos del doctor. ${s.notes?Math.ceil(s.notes.length/1000)+'k caracteres':'Vacío'}</span></button>
      <label class=acard><i>📤</i><b>Subir apuntes .md</b><span>Uno o varios. Cada archivo se une al tema que se llame igual, o crea uno nuevo.${pend?' ⏳ '+pend+' por subir a Drive':''}</span><input type=file multiple accept=".md,.markdown,.txt,text/markdown,text/plain" style="display:none" onchange="uploadMany('${s.id}',this)"></label>
-     <button class=acard onclick="driveImportTopics('${s.id}')"><i>📥</i><b>Traer de mi Drive</b><span>Copia los .md de «📘 Apuntes por tema» de esta materia (necesita 🗂️ Todo mi Drive).</span></button>
-     <label class=acard><i>🃏</i><b>Importar tarjetas</b><span>Archivo con «## Tema» y renglones «pregunta :: respuesta». No duplica. Ahora: ${nc} tarjetas.</span><input type=file multiple accept=".txt,.md,.markdown,text/plain,text/markdown" style="display:none" onchange="importCardsFile('${s.id}',this)"></label></div>`;
+     <button class=acard onclick="libImport('${s.id}')"><i>📥</i><b>Traer de mi Drive</b><span>Busca «Piso NN - ${esc(s.name)}» (los de Codex) y «📘 Apuntes por tema». ${(s.lib||[]).length?'Biblioteca: '+s.lib.length+' apuntes':'Biblioteca vacía'}</span></button>
+     <button class=acard onclick="botSubject('${s.id}')"><i>🤖</i><b>Fabricar tarjetas</b><span>Sin IA: cada sección del apunte se vuelve pregunta y cada caso tipo ENARM una de opción múltiple. No duplica.</span></button>
+     <label class=acard><i>🃏</i><b>Importar tarjetas</b><span>Archivo con «## Tema» y renglones «pregunta :: respuesta». No duplica. Ahora: ${nc} tarjetas.</span><input type=file multiple accept=".txt,.md,.markdown,text/plain,text/markdown" style="display:none" onchange="importCardsFile('${s.id}',this)"></label></div>${libHtml(s)}`;
   }else{
     const doc=docOf(s,w);
     body=`<div class=row><b>Materia</b><input value="${esc(s.name)}" maxlength=40 onchange="renameSubject('${s.id}',this.value)"></div>
@@ -1886,7 +1888,7 @@ function planHtml(s,ss){
    ${d>0?(ss.nF?`Faltan <b>${ss.nF}</b> tarjetas nuevas de este parcial → unas <b>${perDay}/día</b> para acabarlas ${col>0?`${col} día(s) antes del examen y dejar esos días solo para repasar`:'justo a tiempo'}.`:'✅ Ya viste todas las tarjetas de este parcial: ahora todo es repaso para que lleguen frescas al examen.'):''}
    ${ss.nO?`<br><span class=muted>${ss.nO} nuevas de otros parciales entran poco a poco (${ss.qO} hoy).</span>`:''}${perDay>80?'<br>⚠️ Vas apretado: considera subir la prioridad ★★★ solo a lo que "viene seguro".':''}</div>`;}
 function addTopic(sid){const s=subjById(sid),el=$('#newTopic'),n=(el.value||'').trim();if(!n)return;
-  s.topics.push({id:uid(),name:n,prio:2,parcial:curParcial(s),seen:todayKey(),archived:false,created:Date.now(),updated:Date.now()});save();toast('🛏️ Ingresó: '+esc(n),'gold');openSubjectPanel(s.ward);}
+  const t={id:uid(),name:n,prio:2,parcial:curParcial(s),seen:todayKey(),archived:false,created:Date.now(),updated:Date.now()};s.topics.push(t);const nc=attachLib(s,t);save();toast('🛏️ Ingresó: '+esc(n)+(nc?' · 🤖 '+nc+' tarjetas de su apunte':''),'gold');openSubjectPanel(s.ward);}
 function setPrio(tid,p){const[t,s]=topicById(tid);if(!t)return;t.prio=p;t.updated=Date.now();save();reStation(s);}
 function archiveTopic(tid,v){const[t,s]=topicById(tid);if(!t)return;t.archived=v;t.updated=Date.now();save();openSubjectPanel(s.ward);}
 function markSeen(tid){const[t]=topicById(tid);if(!t)return;t.seen=todayKey();t.updated=Date.now();save();toast('📌 «'+esc(t.name)+'» marcado como visto hoy: sube en el triage');}
@@ -1915,7 +1917,7 @@ function openCards(tid){
    <div class=tip>Una tarjeta = una pregunta (frente) y su respuesta (reverso). Para "llenar el espacio" escribe {{c1::respuesta}} dentro del frente.</div>
    <div class=row><textarea id=cF rows=2 style="flex:1" data-focus placeholder="Frente (pregunta). Ej. La ICFEr tiene FEVI {{c1::≤ 40 %}}"></textarea></div>
    <div class=row><textarea id=cB rows=2 style="flex:1" placeholder="Reverso (respuesta). Opcional si usaste {{c1::…}}"></textarea></div>
-   <button class="b pri" onclick="addCard('${tid}')">+ Añadir tarjeta</button>
+   <button class="b pri" onclick="addCard('${tid}')">+ Añadir tarjeta</button> <button class="b yel" onclick="botTopic('${tid}')" title="Sin IA: saca preguntas de cada sección del apunte y de sus casos tipo ENARM">🤖 Fabricar del apunte</button>
    <details><summary>Añadir muchas a la vez</summary><div class=tip>Una por renglón: <b>frente :: reverso</b> (con espacios alrededor de ::) o separado por tabulador, como exporta Anki en texto.</div>
    <textarea id=bulk rows=8 style="width:100%"></textarea><button class="b pri" onclick="bulkAdd('${tid}')">Importar renglones</button></details>
    <h3>Tarjetas (${cs.length})</h3>
@@ -1962,6 +1964,8 @@ function inlineMd(s){return s
   .replace(/`([^`]+)`/g,'<code>$1</code>')
   .replace(/\{\{(.+?)\}\}/g,'<span class=cloze title="Toca para ver" onclick="this.classList.toggle(\'on\')">$1</span>')
   .replace(/\*\*(.+?)\*\*/g,'<b>$1</b>').replace(/==(.+?)==/g,'<mark>$1</mark>').replace(/(^|[\s(])[_*]([^*_]+?)[_*](?=[\s.,;:)]|$)/g,'$1<i>$2</i>');}
+const SEC_ST=[[/caso|preguntas/,'🧩','#1a7a8a'],[/fuente|bibliograf/,'📚','#566c86'],[/definici|concepto/,'📖','#3b5dc9'],[/epidemiolog/,'📊','#2f8fd8'],[/factor/,'⚠️','#ef7d57'],[/fisiopatolog|fundamento/,'⚙️','#7a3b8f'],[/cuadro|manifestacion|sintoma/,'🩺','#2e9b57'],[/diagnost/,'🔬','#29366f'],[/tratamiento|manejo|aplicacion/,'💊','#257179'],[/complicac|referencia|limites|pronostic/,'🚩','#b13e53'],[/perla|enarm|distractor/,'🎯','#c9a227'],[/clasificac/,'🗂️','#5a8f29'],[/etiolog|causa/,'🦠','#8a5a2b'],[/prevenc/,'🛡️','#38b764']];
+function secKind(h){const k=deacc(h),x=SEC_ST.find(([re])=>re.test(k));return x?[x[1],x[2]]:null;}
 const CALLOUT={PERLA:['💎','Perla'],ENARM:['🎯','Pregunta típica ENARM'],ALERTA:['🚩','Bandera roja'],TIP:['💡','Tip'],FUENTE:['📚','Fuente'],MNEMO:['🧠','Mnemotecnia'],CASO:['🩺','Caso clínico'],NOTA:['📝','Nota']};
 let mdNeedsMermaid=false,mdHn=0;
 // apuntes con formato: títulos, listas, tablas, recuadros > [!PERLA], :::detalle desplegables, ```mermaid diagramas, ```quiz preguntas, {{ocultar}}
@@ -1986,7 +1990,7 @@ function mdLite(src,nested){const L=String(src||'').replace(/\r/g,'').split('\n'
       out.push(`<div class=tbl><table>${body.map((r,j)=>`<tr>${cells(r).map(c=>j===0&&hasHead?`<th>${c}</th>`:`<td>${c}</td>`).join('')}</tr>`).join('')}</table></div>`);continue;}
     const l=esc(line);i++;
     if((m=/^(#{1,4}) (.*)$/.exec(line))){const lv=m[1].length,id='h'+(mdHn++);
-      out.push(lv===1?`<h3 id=${id} class=h1>${inlineMd(esc(m[2]))}</h3>`:lv===2?`<h3 id=${id}>${inlineMd(esc(m[2]))}</h3>`:`<h4 id=${id}>${inlineMd(esc(m[2]))}</h4>`);continue;}
+      const sk=lv===2&&secKind(m[2]);out.push(lv===1?`<h3 id=${id} class="h1">${inlineMd(esc(m[2]))}</h3>`:sk?`<h3 id=${id} class="sec" style="--c:${sk[1]}"><i>${sk[0]}</i> ${inlineMd(esc(m[2]))}</h3>`:lv===2?`<h3 id=${id}>${inlineMd(esc(m[2]))}</h3>`:`<h4 id=${id}>${inlineMd(esc(m[2]))}</h4>`);continue;}
     if(/^\s*([-*_])\1{2,}\s*$/.test(line)){out.push('<hr>');continue;}
     if((m=/^(\s*)[-•*] \[( |x)\] (.*)$/i.exec(line))){out.push(`<label class=li style="padding-left:${14+m[1].length*8}px;display:block"><input type=checkbox ${m[2]!==' '?'checked':''}> ${inlineMd(esc(m[3]))}</label>`);continue;}
     if((m=/^(\s*)[-•*] (.*)$/.exec(line))){out.push(`<div class=li style="padding-left:${14+m[1].length*8}px">• ${inlineMd(esc(m[2]))}</div>`);continue;}
@@ -2017,16 +2021,85 @@ function mdHydrate(){mdNeedsMermaid=false;const nodes=[...document.querySelector
       try{const{svg}=await mermaid.render('mmd'+uid().replace(/\W/g,''),n.textContent);const d=document.createElement('div');d.className='mmd-svg';d.innerHTML=svg;d.title='Toca para ampliar';d.onclick=()=>d.classList.toggle('big');n.replaceWith(d);}
       catch(e){n.insertAdjacentHTML('beforebegin','<div class=muted>⚠️ Este diagrama tiene un error de formato:</div>');}}})
    .catch(()=>{for(const n of nodes)if(!n.previousElementSibling?.classList.contains('muted'))n.insertAdjacentHTML('beforebegin','<div class=muted>📶 El diagrama se dibuja cuando haya internet:</div>');});}
+// --- 📗 biblioteca de apuntes por materia (s.lib): los .md llegan aquí y se pegan solos al tema cuando se ingresa
+function libFind(s,name){const L=s&&s.lib;if(!L||!L.length)return null;const k=normT(name);
+  let x=L.find(e=>normT(e.name)===k);if(x)return x;
+  x=L.find(e=>{const a=normT(e.name);return a.length>3&&k.length>3&&(a.includes(k)||k.includes(a));});if(x)return x;
+  const W=n=>normT(n).split(' ').filter(w=>w.length>2).length;let best=null,bs=0;
+  for(const e of L){const sc=simil(e.name,name);if(sc>=2&&sc>=Math.min(W(e.name),W(name))*.6&&sc>bs){bs=sc;best=e;}}return best;}
+function libAdd(s,fs){s.lib=s.lib||[];let n=0;
+  for(const f of fs){const name=mdHead(f.text,f.name);if(!name||!f.text)continue;let e=s.lib.find(x=>normT(x.name)===normT(name));
+    if(e){if(e.driveMd===f.text)continue;e.driveMd=f.text;e.at=Date.now();}else{e={id:uid(),name,driveMd:f.text,fid:f.id||null,at:Date.now()};s.lib.push(e);}
+    n++;for(const t of s.topics)if(t.lib===e.id&&!t.notes){t.driveMd=e.driveMd;t.driveAt=Date.now();}} // tema ya ligado: se actualiza su apunte
+  s.updated=Date.now();return n;}
+// pega el apunte de la biblioteca a un tema sin apuntes y le fabrica sus tarjetas; regresa cuántas tarjetas hizo
+function attachLib(s,t){if(!t||t.notes||t.driveMd)return 0;const e=libFind(s,t.name);if(!e)return 0;
+  t.driveMd=e.driveMd;t.driveAt=Date.now();t.lib=e.id;return S.cards.some(c=>c.topicId===t.id)?0:botCards(s,t,e.driveMd);}
+function libAdmit(sid,lid){const s=subjById(sid),e=s&&(s.lib||[]).find(x=>x.id===lid);if(!e)return;const U=sylOf(s);
+  if(U)for(const u of U)for(const it of u.items)if(libFind(s,it.name)===e){sylMark(sid,it.id);return;}
+  const t={id:uid(),name:e.name,prio:2,parcial:curParcial(s),seen:todayKey(),archived:false,created:Date.now(),updated:Date.now()};s.topics.push(t);
+  const nc=attachLib(s,t);save();refreshCache();toast(`🛏️ Ingresó «${esc(t.name)}»${nc?' · 🤖 '+nc+' tarjetas de su apunte':''}`,'gold');openSubjectPanel(s.ward,'material');}
+function openLib(sid,lid){noteCtx={sid,lid,mode:'lib'};openReader();}
+function libHtml(s){const L=s.lib||[];if(!L.length)return'';
+  const st=e=>s.topics.find(t=>t.lib===e.id&&!t.archived);
+  return`<details class=unit open><summary><span class=u-n>📗 Biblioteca de apuntes</span><span class=u-c>${L.length}</span></summary>
+   <div class=st-help>Toca 📖 para leer. Al ingresar un tema (aquí o en 📖 Temario) se le pega su apunte y el 🤖 le fabrica sus tarjetas.</div>
+   <table>${L.slice().sort((a,b)=>a.name.localeCompare(b.name)).map(e=>{const t=st(e);return`<tr><td>${esc(e.name)}</td><td><button class="b mini" onclick="openLib('${s.id}','${e.id}')">📖 Leer</button></td><td>${t?'<span class=muted>🛏️ ingresado</span>':`<button class="b mini pri" onclick="libAdmit('${s.id}','${e.id}')">＋ Ingresar</button>`}</td></tr>`;}).join('')}</table></details>`;}
+// trae de Drive los .md de una materia (o de todas) a su biblioteca
+async function libImport(sid){
+  if(!S.settings.gFull){S.settings.gFull=true;gTok=null;save();toast('🗂️ Para leer las carpetas de tu Drive, Google te pedirá permiso para ver todo tu Drive');}
+  if(!(await gToken(true)))return;codexF=null;tpFolders=null;
+  const subs=sid?[subjById(sid)].filter(Boolean):S.subjects;let nN=0,nC=0,ok=[],miss=[];
+  for(const s of subs){toast('🔎 Buscando apuntes de «'+esc(s.name)+'»…');let r=null;
+    try{r=await subjMdFromDrive(s,true);}catch(e){toast('⚠️ Drive: '+esc(e.message),'red');return;}
+    if(!r){miss.push(s.name);continue;}ok.push(s.name);nN+=libAdd(s,r.fs);for(const t of s.topics)nC+=attachLib(s,t);}
+  save();refreshCache();
+  toast(ok.length?`📗 ${nN} apuntes nuevos o actualizados en ${ok.length} materia(s)${nC?' · 🤖 '+nC+' tarjetas':''}${miss.length?' · sin apuntes: '+esc(miss.join(', ')):''}`:'No encontré apuntes en tu Drive para '+(sid?'esta materia':'tus materias'),ok.length?'gold':'red');
+  if(sid){const s=subjById(sid);if(s)openSubjectPanel(s.ward,'material');}else if(ui.open)openReception();}
+
+// --- 🤖 fábrica de tarjetas sin IA: cada sección del apunte se vuelve una pregunta, cada **negrita** un hueco y cada ```quiz una pregunta de opción múltiple
+const SEC_Q=[[/caso|preguntas tipo/,null],[/fuente|bibliograf/,null],[/notas de clase/,null],[/definici|concepto/,'¿Qué es {t}?'],[/epidemiolog/,'Epidemiología de {t}'],[/factor/,'Factores de riesgo de {t}'],[/fisiopatolog|fundamento/,'Fisiopatología de {t}'],[/cuadro|manifestacion|sintoma/,'Cuadro clínico típico de {t}'],[/diagnost/,'¿Cómo se diagnostica {t}?'],[/tratamiento|manejo|aplicacion/,'Tratamiento de {t}'],[/complicac|referencia|limites|pronostic/,'Complicaciones y cuándo referir: {t}'],[/perla|enarm|distractor/,'Perlas ENARM de {t}'],[/clasificac/,'Clasificación de {t}'],[/etiolog|causa/,'Etiología de {t}'],[/prevenc/,'Prevención de {t}']];
+function quizCards(lines,tn){const qs=[];let q=null,ctx='';
+  for(const raw of lines){const t=raw.trim();if(!t)continue;
+    if(t.startsWith('?')){q={q:t.slice(1).trim(),ops:[],exp:''};const i=q.q.indexOf('¿');
+      if(/^en (el mismo|este) caso/i.test(q.q)&&ctx)q.q=ctx+' '+q.q;else if(i>0)ctx=q.q.slice(0,i).trim();qs.push(q);}
+    else if(!q)continue;else if(/^[-*]\s/.test(t))q.ops.push({t:t.slice(2).trim(),ok:t[0]==='*'});else if(t.startsWith('>'))q.exp+=(q.exp?' ':'')+t.slice(1).trim();}
+  return qs.filter(q=>q.ops.some(o=>o.ok)).map(q=>[q.q+'\n'+q.ops.map((o,i)=>String.fromCharCode(97+i)+') '+o.t).join('\n'),'✅ '+q.ops.filter(o=>o.ok).map(o=>o.t).join(' / ')+(q.exp?'\n'+q.exp:'')]);}
+function genCards(md,tn){const out=[],L=String(md||'').replace(/\r/g,'').split('\n');let sec=null,buf=[],inQ=false,qb=[];
+  const flush=()=>{if(!sec){buf=[];return;}const h=deacc(sec),q=SEC_Q.find(([re])=>re.test(h)),body=buf.join('\n').replace(/```[\s\S]*?```/g,'').trim();buf=[];
+    if((q&&!q[1])||!body||/^sin (estimacion|datos?|informacion)/.test(deacc(body)))return;
+    const plain=body.split('\n').map(x=>x.replace(/^\s*[-*•]\s+/,'• ').replace(/^>\s?(\[!\w+\]\s*)?/,'').replace(/\*\*|==/g,'').trim()).filter(Boolean).join('\n');
+    if(plain.length<15)return;out.push([(q?q[1]:'{t} · '+sec).replace('{t}',tn),trunc(plain,450)]);
+    for(const ln of body.split('\n')){const s2=ln.replace(/^\s*[-*•]\s+/,'').replace(/^>\s?/,'').trim();
+      if(/\*\*(.+?)\*\*/.test(s2)&&s2.replace(/\*\*/g,'').length>25)out.push([tn+' · '+s2.replace(/\*\*(.+?)\*\*/,'{{c1::$1}}').replace(/\*\*|==/g,''),'']);}};
+  for(const line of L){
+    if(inQ){if(/^```\s*$/.test(line)){inQ=false;out.push(...quizCards(qb,tn));qb=[];}else qb.push(line);continue;}
+    if(/^```\s*quiz\s*$/i.test(line)){inQ=true;continue;}
+    const m=/^#{2,3}\s+(.+)$/.exec(line);if(m){flush();sec=m[1].trim();continue;}
+    if(/^#\s/.test(line))continue;buf.push(line);}
+  flush();return out;}
+function botCards(s,t,md){const seen=new Set(S.cards.filter(c=>c.topicId===t.id).map(c=>normTxt(c.front)));let n=0;
+  for(const[f,b]of genCards(md,t.name)){const k=normTxt(f);if(seen.has(k))continue;seen.add(k);S.cards.push(newCard(s.id,t.id,f,b));n++;}
+  if(n){t.updated=Date.now();save();refreshCache();}return n;}
+function botTopic(tid){const[t,s]=topicById(tid);if(!t)return;const e=libFind(s,t.name),md=t.driveMd||t.notes||(e&&e.driveMd);
+  if(!md){toast('Este tema no tiene apuntes: súbelos o tráelos de Drive en 📚 Material','red');return;}
+  const n=botCards(s,t,md);toast(n?`🤖 ${n} tarjetas nuevas fabricadas del apunte`:'🤖 No hay tarjetas nuevas: ya estaban todas',n?'gold':'');openCards(tid);}
+function botSubject(sid){const s=subjById(sid);if(!s)return;let n=0,k=0;
+  for(const t of s.topics.filter(t=>!t.archived)){const e=libFind(s,t.name),md=t.driveMd||t.notes||(e&&e.driveMd);if(!md)continue;k++;n+=botCards(s,t,md);}
+  toast(k?`🤖 ${n} tarjetas nuevas en ${k} temas con apunte`:'Ningún tema ingresado tiene apunte todavía','gold');openSubjectPanel(s.ward,'material');}
+
 // 📖 lector grande con índice
-function openReader(){const{o,title}=noteTarget(noteCtx);const body=o&&(o.driveMd||o.notes);if(!body)return;const back=noteCtx.mode;
-  const html=mdLite(body),toc=[...body.replace(/```[\s\S]*?```/g,'').matchAll(/^(#{1,3}) (.*)$/gm)];
-  // los id de títulos se numeran en el mismo orden que mdLite (sin contar los de bloques ``` )
+function openReader(){const{o,title,ward}=noteTarget(noteCtx);const body=o&&(o.driveMd||o.notes);if(!body)return;const back=noteCtx.mode;
+  const html=mdLite(body);
+  // índice tomado de los títulos ya dibujados por mdLite, con su id real (antes se contaban del texto y se desfasaban con #### o títulos dentro de recuadros)
+  const toc=[...html.matchAll(/<(h[34]) id=(h\d+)(?: class="([^"]*)")?[^>]*>([\s\S]*?)<\/\1>/g)].map(m=>({id:m[2],lv:m[3]==='h1'?0:m[1]==='h3'?1:2,h:m[4]}));
   modal(`<div class="win wide reader"><h2>📖 ${esc(title)}</h2><div class=rd-wrap>
-    ${toc.length>2?`<nav class=rd-toc>${toc.map((t,j)=>`<a onclick="document.getElementById('h${j}')?.scrollIntoView({behavior:'smooth'})" style="padding-left:${(t[1].length-1)*10}px">${inlineMd(esc(t[2]))}</a>`).join('')}</nav>`:''}
+    ${toc.length>2?`<nav class=rd-toc>${toc.map(t=>`<a onclick="document.getElementById('${t.id}')?.scrollIntoView({behavior:'smooth'})" style="padding-left:${t.lv*10}px">${t.h}</a>`).join('')}</nav>`:''}
     <div class="notes rd-body">${html}</div></div>
-    <div class=row style="justify-content:space-between"><button class=b onclick="${back==='clase'?'renderClass()':'renderNotes()'}">← Volver</button><span class=muted>Toca lo <span class="cloze on" style="cursor:default">subrayado</span> para descubrirlo · toca un diagrama para ampliarlo</span></div></div>`);}
+    <div class=row style="justify-content:space-between"><button class=b onclick="${back==='clase'?'renderClass()':back==='lib'?'openSubjectPanel('+ward+',\'material\')':'renderNotes()'}">← Volver</button><span class=muted>Toca lo <span class="cloze on" style="cursor:default">subrayado</span> para descubrirlo · toca un diagrama para ampliarlo</span></div></div>`);}
 let noteCtx=null;
-function noteTarget(ctx){if(ctx.tid){const[t,s]=topicById(ctx.tid);return{o:t,s,title:t?t.name:'',ward:s?s.ward:0};}
+function noteTarget(ctx){if(ctx.lid){const s=subjById(ctx.sid),e=s&&(s.lib||[]).find(x=>x.id===ctx.lid);return{o:e,s,title:e?e.name:'',ward:s?s.ward:0};}
+  if(ctx.tid){const[t,s]=topicById(ctx.tid);return{o:t,s,title:t?t.name:'',ward:s?s.ward:0};}
   const s=subjById(ctx.sid);return{o:s,s,title:s?'Apuntes generales · '+s.name:'',ward:s?s.ward:0};}
 function openNotes(ctx,mode){const{o}=noteTarget(ctx);if(!o)return;
   if(!mode&&!o.notes&&o.driveMd){noteCtx=Object.assign({},ctx,{mode:'clase'});renderClass();return;} // apunte .md subido/vinculado: se abre directo en Modo clase
@@ -2204,23 +2277,27 @@ async function uploadOne(inp){const fs=await readFiles(inp.files);inp.value='';i
 // varios archivos en la estación de enfermería: cada .md se vuelve (o se une a) un tema
 async function uploadMany(sid,inp){const fs=await readFiles(inp.files);inp.value='';addMdFiles(sid,fs);}
 // trae de Drive todos los .md de la carpeta «📘 Apuntes por tema» de la materia y los copia a «Pase de Visita / materia»
-async function driveImportTopics(sid){const s=subjById(sid);if(!s)return;
+async function driveImportTopics(sid){return libImport(sid);
   if(!S.settings.gFull){toast('Activa 🗂️ Todo mi Drive en 🛎️ Recepción para leer tus carpetas de Drive','red');return;}
   try{if(!(await gToken(true)))return;toast('🔎 Buscando tus apuntes en Drive…');const r=await subjMdFromDrive(s);if(!r)return;addMdFiles(sid,r.fs);}catch(e){toast('⚠️ Drive: '+esc(e.message),'red');}}
-let tpFolders=null;
-async function subjMdFromDrive(s,quiet){
-    const fo=(await (await gApi(DQ("name = '📘 Apuntes por tema' and mimeType = 'application/vnd.google-apps.folder' and trashed = false"))).json()).files||[];
-    const cands=[];for(const f of fo){const pid=(f.parents||[])[0];let pn='';
-      if(pid)try{pn=(await (await gApi('https://www.googleapis.com/drive/v3/files/'+pid+'?fields=name')).json()).name||'';}catch(e){}
-      cands.push({id:f.id,pn});}
-    const key=normTxt(s.name).slice(0,6);const c=cands.find(x=>normTxt(x.pn).includes(key));
-    if(!c){if(!quiet)toast('No encontré una carpeta «📘 Apuntes por tema» dentro de una carpeta que se llame como «'+esc(s.name)+'»','red');return null;}
-    const md=((await (await gApi(DQ(`'${c.id}' in parents and trashed = false`))).json()).files||[]).filter(f=>/\.md$/i.test(f.name));
-    if(!md.length){if(!quiet)toast('La carpeta «'+esc(c.pn)+'» no tiene .md','red');return null;}
-    toast(`📥 Descargando ${md.length} apuntes de «${esc(c.pn)}»…`);const fs=[];
-    for(const f of md)fs.push({name:f.name,text:await driveFetch(f.id)});
-    return{pn:c.pn,fs};}
-// (solo el dueño) arma apuntes.json con los .md de todas sus materias, para publicarlo junto al juego
+let tpFolders=null,codexF=null;
+// título del apunte: su primer "# Título"; si no tiene, el nombre del archivo sin "01-" ni guiones
+const mdHead=(t,fn)=>((/^#\s+(.+)$/m.exec(t||'')||[])[1]||'').trim()||mdTitle(String(fn||'')).replace(/^\d+[-_\s]+/,'').replace(/[-_]+/g,' ').trim();
+// carpetas de Codex: «Apuntes Pase de Visita / Piso NN - Materia» (puede haber varias de la misma materia: se juntan)
+async function codexFolders(){if(codexF)return codexF;
+  const fo=(await (await gApi(DQ(`mimeType = '${FOLDER}' and name contains 'Piso' and trashed = false`))).json()).files||[];
+  return codexF=fo.map(f=>{const m=/^Piso\s*(\d+)\s*-\s*(.+)$/i.exec(f.name);return m&&{id:f.id,piso:+m[1],n:m[2].replace(/\(.*?\)/g,'').trim()};}).filter(Boolean);}
+function codexMatch(s,fs){const a=normT(s.name),hit=fs.filter(f=>{const b=normT(f.n);return b.length>=5&&(a===b||a.includes(b)||b.includes(a));});if(!hit.length)return[];
+  const fl=S.floor||6,best=hit.some(f=>f.piso===fl)?fl:hit.map(f=>f.piso).sort((x,y)=>Math.abs(x-fl)-Math.abs(y-fl))[0];return hit.filter(f=>f.piso===best);}
+async function mdIn(folderId){return((await (await gApi(DQ(`'${folderId}' in parents and trashed = false`))).json()).files||[]).filter(f=>/\.md$/i.test(f.name)).sort((a,b)=>a.name.localeCompare(b.name));}
+async function subjMdFromDrive(s,quiet){const fs=[];let pn='';
+  for(const f of codexMatch(s,await codexFolders())){pn=pn||'Piso '+f.piso+' - '+f.n;for(const x of await mdIn(f.id))fs.push({name:x.name,text:await driveFetch(x.id),id:x.id});}
+  const fo=(await (await gApi(DQ("name = '📘 Apuntes por tema' and mimeType = 'application/vnd.google-apps.folder' and trashed = false"))).json()).files||[];
+  const key=normTxt(s.name).slice(0,6);
+  for(const f of fo){const pid=(f.parents||[])[0];let par='';if(pid)try{par=(await (await gApi('https://www.googleapis.com/drive/v3/files/'+pid+'?fields=name')).json()).name||'';}catch(e){}
+    if(!normTxt(par).includes(key))continue;pn=pn||par;for(const x of await mdIn(f.id))fs.push({name:x.name,text:await driveFetch(x.id),id:x.id});break;}
+  if(!fs.length){if(!quiet)toast('No encontré apuntes de «'+esc(s.name)+'» en tu Drive','red');return null;}
+  return{pn,fs};}// (solo el dueño) arma apuntes.json con los .md de todas sus materias, para publicarlo junto al juego
 async function exportBundle(){if(!S.settings.gFull){toast('Activa 🗂️ Todo mi Drive primero','red');return;}
   try{if(!(await gToken(true)))return;const out={v:1,made:new Date().toISOString().slice(0,10),subjects:[]};
     for(const s of S.subjects){const r=await subjMdFromDrive(s,true);if(r)out.subjects.push({name:s.name,files:r.fs});}
@@ -2228,14 +2305,14 @@ async function exportBundle(){if(!S.settings.gFull){toast('Activa 🗂️ Todo m
     const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(out)],{type:'application/json'}));a.download='apuntes.json';a.click();
     toast(`📦 apuntes.json listo: ${out.subjects.length} materias, ${out.subjects.reduce((n,s)=>n+s.files.length,0)} apuntes`,'gold');}catch(e){toast('⚠️ '+esc(e.message),'red');}}
 // al entrar con Google por primera vez: copia los apuntes base (apuntes.json publicado con el juego) al Drive del jugador
-async function seedFromBundle(force){if(S.settings.seeded&&!force)return;
+async function seedFromBundle(force){if(VISIT)return;
   let b;try{const r=await fetch('apuntes.json',{cache:'no-cache'});if(!r.ok)return;b=await r.json();}catch(e){return;}
+  if(!force&&S.settings.seeded===(b.made||1))return;
   let nS=0,nF=0;for(const bs of b.subjects||[]){let s=S.subjects.find(x=>normTxt(x.name)===normTxt(bs.name));
-    if(!s){const w=freeWards()[0];if(w==null)continue;s={id:uid(),name:bs.name,exams:[],ward:w,topics:[],updated:Date.now()};S.subjects.push(s);nS++;}
-    const fs=(bs.files||[]).filter(f=>!s.topics.some(t=>normTxt(t.name)===normTxt(mdTitle(f.name))&&(t.drive||t.upPend)));
-    if(fs.length){addMdFiles(s.id,fs,true);nF+=fs.length;}}
+    if(!s){const k=normT(bs.name);s=S.subjects.find(x=>{const a=normT(x.name);return a.length>4&&(a.includes(k)||k.includes(a));});}if(!s)continue; // solo a materias que el jugador ya tiene
+    nF+=libAdd(s,bs.files||[]);for(const t of s.topics)attachLib(s,t);}
   S.settings.seeded=b.made||1;save();refreshCache();
-  if(nF)toast(`📚 Bienvenido: ${nF} apuntes${nS?' en '+nS+' servicios nuevos':''} se están copiando a tu Drive («Pase de Visita»)`,'gold');}
+  if(nF)toast(`📗 ${nF} apuntes base nuevos en la biblioteca de tus materias${nS?' · '+nS+' servicios nuevos':''}`,'gold');}
 function addMdFiles(sid,fs,quiet){const s=subjById(sid);if(!s||!fs.length)return;let nw=0;
   for(const f of fs){const tn=mdTitle(f.name);let t=s.topics.find(x=>normTxt(x.name)===normTxt(tn));
     if(!t){t={id:uid(),name:tn,prio:2,archived:false,created:Date.now(),updated:Date.now()};s.topics.push(t);nw++;}
@@ -2367,6 +2444,7 @@ function openReception(){
     <button class="b mini pri" onclick="driveSyncAll(true)">☁️ Conectar y subir${allPend()?` (${allPend()})`:''}</button></div>
    <div class=tip>Para el 🎓 Modo clase: tus anotaciones se guardan aquí sin internet y se agregan al final del .md de Drive al conectarte. Abre el juego desde http://localhost:8765 (Google no permite conectar desde un archivo abierto con doble clic).</div>
    <div class=row><b>Acceso a Drive</b><button class="b mini opt ${S.settings.gFull?'':'on'}" onclick="S.settings.gFull=false;gTok=null;save();openReception()">📁 Solo lo que sube el juego</button><button class="b mini opt ${S.settings.gFull?'on':''}" onclick="S.settings.gFull=true;gTok=null;save();openReception()">🗂️ Todo mi Drive (pruebas)</button></div>
+   <div class=row><b>Apuntes</b><button class="b mini" onclick="libImport()" title="Busca en tu Drive las carpetas «Piso NN - Materia» (Codex) y «📘 Apuntes por tema» de todas tus materias">📥 Traer de Drive (todas las materias)</button></div>
    ${S.settings.gFull?`<div class=row><b>Apuntes base</b><button class="b mini" onclick="exportBundle()" title="Junta los .md de «📘 Apuntes por tema» de todas tus materias en apuntes.json para publicarlo con el juego">📦 Exportar apuntes.json</button></div>`:''}
    <div class=tip>"Solo lo que sube el juego" es el modo para todos los usuarios: el juego solo ve y edita los .md que tú subes con 📤. "Todo mi Drive" deja vincular los .md que ya tienes en Drive, pero Google solo lo permite a cuentas de prueba (máx. 100) mientras la app no pase su auditoría.</div>
    <div class=row><b>Zoom</b><button class="b mini" onclick="setZoom(ZOOM-2);openReception()">−</button><span>×${ZOOM/2}</span><button class="b mini" onclick="setZoom(ZOOM+2);openReception()">+</button></div>
@@ -2789,6 +2867,7 @@ requestAnimationFrame(loop);
 setupTouch();
 checkInvite();
 showHome();
+if(location.protocol!=='file:')setTimeout(()=>seedFromBundle().catch(()=>{}),2500); // apuntes base publicados con el juego → biblioteca
 if(!S.settings.gcid)S.settings.gcid=GCID_DEF;
 if(S.account&&S.settings.gcid&&location.protocol!=='file:')setTimeout(()=>gLoad().catch(()=>{}),500); // deja lista la librería de Google
 </script>
