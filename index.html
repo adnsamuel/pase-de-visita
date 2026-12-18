@@ -1729,7 +1729,7 @@ function unSyl(tid){const[t,s]=topicById(tid);if(!t)return;if(S.cards.some(c=>c.
 function renameTopic(tid,v){const[t]=topicById(tid);v=String(v||'').trim();if(t&&v){t.name=v;t.updated=Date.now();save();refreshCache();}}
 let stTab={},tmTid=null;
 function reStation(s){if(tmTid&&topicById(tmTid)[0])openTopicMenu(tmTid);else openSubjectPanel(s.ward);}
-const ST_TABS=[['temario','📖','Temario'],['pacientes','🛏️','Pacientes'],['examenes','📅','Exámenes'],['material','📚','Material'],['ajustes','⚙️','Ajustes']];
+const ST_TABS=[['temario','📖','Temario'],['pacientes','🛏️','Pacientes'],['examenes','📅','Exámenes'],['apuntes','📗','Apuntes'],['material','📚','Material'],['ajustes','⚙️','Ajustes']];
 function stationUI(w,s,tab){
   refreshCache();const ss=cache.subj.get(s.id),U=sylOf(s);
   const prev=$('#modal .station'),same=prev&&prev.dataset.w==w&&(!tab||tab===stTab[w]),sc=same?prev.scrollTop:0;
@@ -1748,7 +1748,7 @@ function stationUI(w,s,tab){
       const firstOpen=U.findIndex(u=>u.items.some(it=>{const t=sylTopic(s,it);return!t||t.archived;}));
       body=`<div class=st-help><b>¿Lo vieron hoy en clase?</b> Tócalo y entra como paciente a una cama${curParcial(s)?` (se asigna al <b>${esc(curParcial(s))}</b>)`:''}. Los que tienen color ya están ingresados: tócalos para estudiar, ver apuntes o editar.</div>`+
       U.map((u,ui)=>{let k=0;const chips=u.items.map(it=>{const t=sylTopic(s,it);if(t&&!t.archived){k++;return chipOn(t);}
-          return`<button class=tchip onclick="sylMark('${s.id}','${it.id}')" title="Lo vimos en clase: ingresar como paciente${libFind(s,it.name)?' (ya tiene apunte en la biblioteca)':''}"><b>＋</b>${esc(it.name)}${libFind(s,it.name)?' <small>📗</small>':''}</button>`;}).join('');
+          return`<button class=tchip onclick="sylMark('${s.id}','${it.id}')" title="Lo vimos en clase: ingresar como paciente${libFind(s,it.name)?' (ya tiene apunte en la biblioteca)':''}"><b>＋</b>${esc(it.name)}</button>`+(libFind(s,it.name)?`<button class="b mini" title="Leer su apunte" onclick="openLib('${s.id}','${libFind(s,it.name).id}')">📖</button>`:'');}).join('');
         const done=k===u.items.length;
         return`<details class="unit${done?' done':''}" ${ui===firstOpen||(k>0&&!done)?'open':''}><summary><span class=u-n>${esc(u.n)}</span><span class=u-c>${done?'✓ completa':k+' / '+u.items.length}</span><em class=pbar><i style="width:${Math.round(100*k/u.items.length)}%"></i></em></summary><div class=chips>${chips}</div></details>`;}).join('');
       const otros=act.filter(t=>!inSyl.has(t.id));
@@ -1776,7 +1776,9 @@ function stationUI(w,s,tab){
      <label class=acard><i>📤</i><b>Subir apuntes .md</b><span>Uno o varios. Cada archivo se une al tema que se llame igual, o crea uno nuevo.${pend?' ⏳ '+pend+' por subir a Drive':''}</span><input type=file multiple accept=".md,.markdown,.txt,text/markdown,text/plain" style="display:none" onchange="uploadMany('${s.id}',this)"></label>
      <button class=acard onclick="libImport('${s.id}')"><i>📥</i><b>Traer de mi Drive</b><span>Busca «Piso NN - ${esc(s.name)}» (los de Codex) y «📘 Apuntes por tema». ${(s.lib||[]).length?'Biblioteca: '+s.lib.length+' apuntes':'Biblioteca vacía'}</span></button>
      <button class=acard onclick="botSubject('${s.id}')"><i>🤖</i><b>Fabricar tarjetas</b><span>Sin IA: cada sección del apunte se vuelve pregunta y cada caso tipo ENARM una de opción múltiple. No duplica.</span></button>
-     <label class=acard><i>🃏</i><b>Importar tarjetas</b><span>Archivo con «## Tema» y renglones «pregunta :: respuesta». No duplica. Ahora: ${nc} tarjetas.</span><input type=file multiple accept=".txt,.md,.markdown,text/plain,text/markdown" style="display:none" onchange="importCardsFile('${s.id}',this)"></label></div>${libHtml(s)}`;
+     <label class=acard><i>🃏</i><b>Importar tarjetas</b><span>Archivo con «## Tema» y renglones «pregunta :: respuesta». No duplica. Ahora: ${nc} tarjetas.</span><input type=file multiple accept=".txt,.md,.markdown,text/plain,text/markdown" style="display:none" onchange="importCardsFile('${s.id}',this)"></label></div>`;
+  }else if(tab==='apuntes'){
+    body=libHtml(s)||`<div class=st-help>📗 Aún no hay apuntes de <b>${esc(s.name)}</b> en la biblioteca. Tráelos de tu Drive:</div><button class="b pri" onclick="libImport('${s.id}')">📥 Traer de mi Drive</button>`;
   }else{
     const doc=docOf(s,w);
     body=`<div class=row><b>Materia</b><input value="${esc(s.name)}" maxlength=40 onchange="renameSubject('${s.id}',this.value)"></div>
@@ -1791,7 +1793,7 @@ function stationUI(w,s,tab){
     <button class="st-tile" onclick="openSubjectPanel(${w},'temario')"><i>📖</i><b>${U?nSeen+' / '+nSyl:act.length}</b><span>${U?'temas vistos en clase':'temas ingresados'}</span>${U?`<em class=pbar><i style="width:${pc}%"></i></em>`:''}</button>
     <button class="st-tile" onclick="openSubjectPanel(${w},'pacientes')"><i>📋</i><b>${ss.due} + ${(ss.qF||0)+(ss.qO||0)}</b><span>repasos + nuevas hoy</span></button>
     <button class="st-tile ${nx&&d<=7?'hot':''}" onclick="openSubjectPanel(${w},'examenes')"><i>📅</i><b>${nx?esc(nx.name)+(d===0?' ¡HOY!':' · '+d+' días'):'Sin fecha'}</b><span>${nx?'próximo examen':'toca para poner tu parcial'}</span></button></div>
-   <div class=st-tabs>${ST_TABS.map(([k,i,l])=>`<button class="st-tab ${tab===k?'on':''}" onclick="openSubjectPanel(${w},'${k}')">${i} ${l}${k==='pacientes'?` <small>${act.length}</small>`:''}</button>`).join('')}</div>
+   <div class=st-tabs>${ST_TABS.map(([k,i,l])=>`<button class="st-tab ${tab===k?'on':''}" onclick="openSubjectPanel(${w},'${k}')">${i} ${l}${k==='pacientes'?` <small>${act.length}</small>`:k==='apuntes'&&(s.lib||[]).length?` <small>${s.lib.length}</small>`:''}</button>`).join('')}</div>
    <div class=st-body>${body}</div></div>`);
   const nw=$('#modal .station');if(nw){nw.dataset.w=w;if(same){nw.classList.add('noanim');
     if(openU)nw.querySelectorAll('details.unit').forEach((d,i)=>{if(i<openU.length&&openU[i])d.open=true;});nw.scrollTop=sc;}}
@@ -2038,13 +2040,22 @@ function attachLib(s,t){if(!t||t.notes||t.driveMd)return 0;const e=libFind(s,t.n
 function libAdmit(sid,lid){const s=subjById(sid),e=s&&(s.lib||[]).find(x=>x.id===lid);if(!e)return;const U=sylOf(s);
   if(U)for(const u of U)for(const it of u.items)if(libFind(s,it.name)===e){sylMark(sid,it.id);return;}
   const t={id:uid(),name:e.name,prio:2,parcial:curParcial(s),seen:todayKey(),archived:false,created:Date.now(),updated:Date.now()};s.topics.push(t);
-  const nc=attachLib(s,t);save();refreshCache();toast(`🛏️ Ingresó «${esc(t.name)}»${nc?' · 🤖 '+nc+' tarjetas de su apunte':''}`,'gold');openSubjectPanel(s.ward,'material');}
+  const nc=attachLib(s,t);save();refreshCache();toast(`🛏️ Ingresó «${esc(t.name)}»${nc?' · 🤖 '+nc+' tarjetas de su apunte':''}`,'gold');openSubjectPanel(s.ward,'apuntes');}
+// tema sin apunte del mismo nombre: escoger cuál de la biblioteca le toca (los más parecidos primero)
+function libPick(tid){const[t,s]=topicById(tid);if(!t)return;const L=(s.lib||[]).map(e=>({e,sc:simil(e.name,t.name)})).sort((a,b)=>b.sc-a.sc||a.e.name.localeCompare(b.e.name));
+  modal(`<div class="win wide"><h2>📗 ¿Qué apunte es «${esc(t.name)}»?</h2><div class=st-help>No encontré un apunte con ese nombre en la biblioteca de ${esc(s.name)}. Escoge el que le corresponde, o escribe el tuyo.</div>
+   <div class=row><input style="flex:1" data-focus placeholder="🔎 Buscar…" oninput="for(const tr of document.querySelectorAll('#lpTab tr'))tr.style.display=tr.dataset.n.includes(normTxt(this.value))?'':'none'"></div>
+   <table id=lpTab style="max-height:50vh;overflow:auto;display:block">${L.map(({e,sc})=>`<tr data-n="${esc(normTxt(e.name))}"><td>${sc?'⭐ ':''}${esc(e.name)}</td><td><button class="b mini" onclick="openLib('${s.id}','${e.id}')">📖</button></td><td><button class="b mini pri" onclick="libLink('${tid}','${e.id}')">Vincular</button></td></tr>`).join('')}</table>
+   <div class=row style="justify-content:space-between"><button class=b onclick="openSubjectPanel(${s.ward})">← Volver</button><button class=b onclick="openNotes({tid:'${tid}'},'editar')">✏️ Escribir mi propio apunte</button></div></div>`);}
+function libLink(tid,lid){const[t,s]=topicById(tid);const e=s&&(s.lib||[]).find(x=>x.id===lid);if(!e)return;
+  t.driveMd=e.driveMd;t.driveAt=Date.now();t.lib=e.id;const nc=S.cards.some(c=>c.topicId===t.id)?0:botCards(s,t,e.driveMd);save();
+  toast('📗 Apunte vinculado'+(nc?' · 🤖 '+nc+' tarjetas':''),'gold');openNotes({tid});}
 function openLib(sid,lid){noteCtx={sid,lid,mode:'lib'};openReader();}
 function libHtml(s){const L=s.lib||[];if(!L.length)return'';
   const st=e=>s.topics.find(t=>t.lib===e.id&&!t.archived);
   return`<details class=unit open><summary><span class=u-n>📗 Biblioteca de apuntes</span><span class=u-c>${L.length}</span></summary>
-   <div class=st-help>Toca 📖 para leer. Al ingresar un tema (aquí o en 📖 Temario) se le pega su apunte y el 🤖 le fabrica sus tarjetas.</div>
-   <table>${L.slice().sort((a,b)=>a.name.localeCompare(b.name)).map(e=>{const t=st(e);return`<tr><td>${esc(e.name)}</td><td><button class="b mini" onclick="openLib('${s.id}','${e.id}')">📖 Leer</button></td><td>${t?'<span class=muted>🛏️ ingresado</span>':`<button class="b mini pri" onclick="libAdmit('${s.id}','${e.id}')">＋ Ingresar</button>`}</td></tr>`;}).join('')}</table></details>`;}
+   <div class=st-help>Toca 📖 para leer. Al ingresar un tema (aquí o en 📖 Temario) se le pega su apunte y el 🤖 le fabrica sus tarjetas.</div><div class=row><input style="flex:1" placeholder="🔎 Buscar apunte…" oninput="for(const tr of this.closest('details').querySelectorAll('tr'))tr.style.display=tr.dataset.n.includes(normTxt(this.value))?'':'none'"></div>
+   <table>${L.slice().sort((a,b)=>a.name.localeCompare(b.name)).map(e=>{const t=st(e);return`<tr data-n="${esc(normTxt(e.name))}"><td>${esc(e.name)}</td><td><button class="b mini" onclick="openLib('${s.id}','${e.id}')">📖 Leer</button></td><td>${t?'<span class=muted>🛏️ ingresado</span>':`<button class="b mini pri" onclick="libAdmit('${s.id}','${e.id}')">＋ Ingresar</button>`}</td></tr>`;}).join('')}</table></details>`;}
 // trae de Drive los .md de una materia (o de todas) a su biblioteca
 async function libImport(sid){
   if(!S.settings.gFull){S.settings.gFull=true;gTok=null;save();toast('🗂️ Para leer las carpetas de tu Drive, Google te pedirá permiso para ver todo tu Drive');}
@@ -2096,12 +2107,13 @@ function openReader(){const{o,title,ward}=noteTarget(noteCtx);const body=o&&(o.d
   modal(`<div class="win wide reader"><h2>📖 ${esc(title)}</h2><div class=rd-wrap>
     ${toc.length>2?`<nav class=rd-toc>${toc.map(t=>`<a onclick="document.getElementById('${t.id}')?.scrollIntoView({behavior:'smooth'})" style="padding-left:${t.lv*10}px">${t.h}</a>`).join('')}</nav>`:''}
     <div class="notes rd-body">${html}</div></div>
-    <div class=row style="justify-content:space-between"><button class=b onclick="${back==='clase'?'renderClass()':back==='lib'?'openSubjectPanel('+ward+',\'material\')':'renderNotes()'}">← Volver</button><span class=muted>Toca lo <span class="cloze on" style="cursor:default">subrayado</span> para descubrirlo · toca un diagrama para ampliarlo</span></div></div>`);}
+    <div class=row style="justify-content:space-between"><button class=b onclick="${back==='clase'?'renderClass()':back==='lib'?'openSubjectPanel('+ward+',\'apuntes\')':'renderNotes()'}">← Volver</button><span class=muted>Toca lo <span class="cloze on" style="cursor:default">subrayado</span> para descubrirlo · toca un diagrama para ampliarlo</span></div></div>`);}
 let noteCtx=null;
 function noteTarget(ctx){if(ctx.lid){const s=subjById(ctx.sid),e=s&&(s.lib||[]).find(x=>x.id===ctx.lid);return{o:e,s,title:e?e.name:'',ward:s?s.ward:0};}
   if(ctx.tid){const[t,s]=topicById(ctx.tid);return{o:t,s,title:t?t.name:'',ward:s?s.ward:0};}
   const s=subjById(ctx.sid);return{o:s,s,title:s?'Apuntes generales · '+s.name:'',ward:s?s.ward:0};}
-function openNotes(ctx,mode){const{o}=noteTarget(ctx);if(!o)return;
+function openNotes(ctx,mode){const{o,s}=noteTarget(ctx);if(!o)return;
+  if(ctx.tid&&!mode&&!o.notes&&!o.driveMd&&s){const nc=attachLib(s,o);if(o.driveMd){save();if(nc)toast('🤖 '+nc+' tarjetas fabricadas de su apunte','gold');}else if((s.lib||[]).length){libPick(ctx.tid);return;}}
   if(!mode&&!o.notes&&o.driveMd){noteCtx=Object.assign({},ctx,{mode:'clase'});renderClass();return;} // apunte .md subido/vinculado: se abre directo en Modo clase
   noteCtx=Object.assign({},ctx,{mode:mode||(o.notes?'ver':'editar')});renderNotes();}
 function noteMode(m){noteCtx.mode=m;renderNotes();}
@@ -2204,7 +2216,7 @@ async function gToken(interactive){
   await gLoad();
   return new Promise(res=>{gTC=google.accounts.oauth2.initTokenClient({client_id:S.settings.gcid,scope:gScope(),
     callback:r=>{if(r.error){toast('Google: '+esc(r.error),'red');return res(null);}gTok=r.access_token;gExp=Date.now()+(r.expires_in-60)*1000;gProfile();res(gTok);setTimeout(()=>{if(!cloudChecked)cloudPull();},0);},
-    error_callback:e=>{toast('Google: '+esc(e.type||'ventana cerrada'),'red');res(null);}});
+    error_callback:e=>{const m={popup_failed_to_open:'el navegador bloqueó la ventana de Google; permite ventanas emergentes e inténtalo otra vez',popup_closed:'cerraste la ventana antes de terminar'};toast('Google: '+esc(m[e.type]||e.type||'ventana cerrada'),'red');res(null);}});
     gTC.requestAccessToken({prompt:''});});}
 async function gApi(url,opt={}){const t=await gToken(false);if(!t)throw new Error('sin sesión de Google');
   const r=await fetch(url,Object.assign({},opt,{headers:Object.assign({Authorization:'Bearer '+t},opt.headers||{})}));
