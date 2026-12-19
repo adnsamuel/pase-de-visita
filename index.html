@@ -1432,13 +1432,14 @@ function render(){
   const pr=$('#prompt');
   if(near&&!ui.open&&!VISIT){pr.innerHTML='<b>E</b>'+esc(near.lab);pr.classList.remove('hidden');}else pr.classList.add('hidden');
 }
+const isTouch=()=>matchMedia('(pointer:coarse)').matches;
 function hintText(){if(VISIT&&!ui.open)return`👀 De visita en «${VISIT.data.name}» (de ${VISIT.data.owner}). Pasea y mira sus servicios: solo lectura. WASD/flechas: caminar · M: mapa.`;if(DEC.on&&!ui.open)return'🛠️ Decorando: elige un adorno en la barra y haz clic en el piso. Clic sobre un adorno lo quita. Dentro de un servicio puedes cambiar su piso y mobiliario.';
   if(!S.player)return'Crea a tu personaje para entrar al hospital.';
-  if(ui.open)return dlg?'💬 Conversación: Espacio o Enter para avanzar · si hay opciones, elige con clic o con las teclas 1-9 · Esc para salir.':sess?'🩺 Piensa la respuesta ANTES de mostrarla. Luego califícate con honestidad: así el algoritmo sabe cuándo volver a preguntarte.':'Esc o el botón Cerrar para volver al hospital.';
+  if(ui.open)return dlg?'💬 Conversación: Espacio o Enter para avanzar · si hay opciones, elige con clic o con las teclas 1-9 · Esc para salir.':sess?'🩺 Piensa la respuesta ANTES de mostrarla. Luego califícate con honestidad: así el algoritmo sabe cuándo volver a preguntarte.':(isTouch()?'Toca ✕ o Cerrar para volver al hospital.':'Esc o el botón Cerrar para volver al hospital.');
   if(guide)return guide.arrived?(guide.tid?`🧭 Llegaste. Presiona E frente a la ${guide.bed?'cama':'estación'} para atender «${guide.label}».`:`📍 Llegaste a «${guide.label}». Presiona E para interactuar.`):`🧭 Sigue las huellas amarillas hasta «${guide.label}»${guide.service?' ('+guide.service+')':''}. La flecha marca el destino.`;
   if(near&&near.o.desc)return'💡 '+near.o.desc();
   for(let w=0;w<NW;w++)if(inWard(w)){const s=subjOfWard(w);return s?`📍 ${s.name}: cada cama es un tema y el cuadrito de color es su urgencia (rojo = urgente … azul = dominado). Habla con ${docOf(s,w).name} para saber qué repasar.`:'📍 Servicio cerrado: acércate a la computadora (estación) para abrirlo con una de tus materias.';}
-  if(inLobby())return'📍 Lobby. Sal por la puerta de arriba al pasillo: a los lados están los servicios (tus materias). WASD/flechas: caminar · E: interactuar · Q: llamar a tu estudiante · M: mapa · +/− o rueda: zoom';
+  if(inLobby())return'📍 Lobby. Sal por la puerta de arriba al pasillo: a los lados están los servicios (tus materias). '+(isTouch()?'Joystick: caminar · E: interactuar · Q: llamar a tu estudiante · M: mapa':'WASD/flechas: caminar · E: interactuar · Q: llamar a tu estudiante · M: mapa · +/− o rueda: zoom');
   return'📍 Pasillo. Cada puerta es un servicio; el letrero dice qué materia es. Entra y habla con el adscrito.';
 }
 
@@ -1569,7 +1570,7 @@ function renderCreator(){
   modal(`<div class="win wide"><h2>${title}</h2>
   <div class=creator><div class=pv><canvas id=prev width=104 height=52></canvas><p class=tip>Así se verá de frente, de lado y de espaldas. Cada detalle ayuda a que te reconozcan en el Gran Hospital.</p></div>
   <div style="flex:1;min-width:300px">
-   <div class=row><b>${nameLab}</b><input id=pName value="${esc(draft.name)}" maxlength=22 placeholder="Ej. Dr(a). ..." oninput="draft.name=this.value"></div>
+   <div class=row><b>${nameLab}</b><input id=pName value="${esc(draft.name)}" maxlength=22 placeholder="Ej. Dr(a). ..." oninput="draft.name=this.value" onkeydown="if(event.key==='Enter')finishCreator()">${first?'<button class="b pri mini" onclick="finishCreator()">Entrar ya →</button>':''}</div>${first?'<div class=tip>Solo necesitas un nombre. El look lo puedes cambiar cuando quieras en el 👔 Vestidor.</div>':''}
    <div class=sec><h3>✨ Inspiración rápida</h3><div class=tip>Atajos para empezar; después ajusta cada detalle abajo.</div><div class=row>${PRESETS.map((p,i)=>`<button class="b mini" onclick="applyPreset(${i})">${p.n}</button>`).join('')}</div></div>
    <div class=sec><h3>🙂 Cara</h3>
     <div class=row><b>Piel</b>${sw(SKINS,'skin')}</div>
@@ -1610,16 +1611,18 @@ function finishCreator(){
 }
 function openWelcome(){
   modal(`<div class=win><h2>Bienvenido(a), ${esc(S.player.name)}</h2>
-  <p>Empiezas como <b>MIP</b>. Arriba, por el pasillo, cada <b>servicio</b> es una de tus materias. En cada uno hay:</p>
-  <ul><li>🛏️ <b>Paciente índice</b>: refleja tu calificación proyectada. Mejora hasta que lo das de <b>ALTA</b> con tu 10.</li>
-  <li>🛏️ <b>Camas</b>: cada tema que vas viendo. El cuadrito de color es su <b>triage</b> (qué tanto urge repasarlo).</li>
+  <p>Este hospital es tu semestre: cada <b>servicio</b> es una materia, cada <b>cama</b> un tema, y tus pacientes mejoran cuando repasas.</p>
+  <h3>🛗 ¿En qué semestre estás?</h3><div class=tip>Cada piso es un semestre: al elegirlo se abren solos los servicios de tus materias.</div>${floorPicker()}
+  <h3>¿Prefieres otra forma?</h3>
+  <div class=row><button class="b" data-focus onclick="startSample()">▶ Probar con un ejemplo<br><small>Cardiología: 3 temas y 13 tarjetas. Te llevo con tu primer paciente</small></button>
+  <button class=b onclick="openBulkSubjects('openWelcome()')">Escribir mis materias<br><small>Pega la lista de tu horario, una por renglón</small></button></div>
+  <details><summary>¿Cómo se juega?</summary>
+  <ul><li>🛏️ <b>Camas</b>: cada tema que vas viendo. El cuadrito de color es su <b>triage</b> (qué tanto urge repasarlo).</li>
+  <li>🏆 <b>Paciente índice</b>: refleja tu calificación proyectada. Mejora hasta que lo das de <b>ALTA</b> con tu 10.</li>
   <li>👩‍⚕️ <b>Adscrito</b>: te pregunta qué vieron hoy y te guía al paciente que más urge.</li>
-  <li>🖥️ <b>Estación de enfermería</b>: para crear temas, poner fecha de examen y agregar tarjetas.</li></ul>
-  <p>🎒 Te asignaron un <b>estudiante</b> que anda en sus cosas por el lobby. Presiona <b>Q</b> para llamarlo (viene hasta donde estés) y pídele que lleve tus "muestras" (repasos) al laboratorio y te traiga resultados.</p>
-  <p class=tip>Abajo siempre verás una línea que explica qué estás viendo y qué puedes hacer. Zoom con + / − o con la rueda del mouse.</p>
-  <p><b>🛗 ¿En qué semestre (piso) estás?</b> Elige y se abren solos los servicios de tus materias:</p>${floorPicker()}
-  <div class=row><button class="b" data-focus onclick="loadSample();closeModal()">Cargar un ejemplo (Cardiología)<br><small>Una materia con 3 temas y 13 tarjetas para probar</small></button>
-  <button class=b onclick="openBulkSubjects()">Abrir mis materias<br><small>Pega la lista de tu horario, una por renglón</small></button></div></div>`);
+  <li>🖥️ <b>Estación de enfermería</b>: para ingresar temas, poner fecha de examen y agregar tarjetas.</li>
+  <li>🎒 <b>Tu estudiante</b>: ${isTouch()?'toca el botón':'presiona'} <b>Q</b> para llamarlo; lleva tus repasos al laboratorio y te dice qué tema va más flojo.</li></ul>
+  <p class=tip>Abajo siempre verás una línea que explica qué puedes hacer.</p></details></div>`);
 }
 
 // --- estación de enfermería
@@ -1628,7 +1631,7 @@ function openSubjectPanel(w,tab){
   if(guide&&guide.w===w&&!guide.bed)guide=null;
   tmTid=null;const s=subjOfWard(w);
   if(!s){
-    modal(`<div class=win><h2>Servicio cerrado · Piso ${w+1}</h2><p>Abre este servicio para una de tus materias.</p>
+    modal(`<div class=win><h2>Servicio cerrado</h2><p>Abre este servicio para una de tus materias.</p>
     <div class=row><b>Materia</b><input id=fName placeholder="Ej. Cardiología" maxlength=40 data-focus onkeydown="if(event.key==='Enter')createSubject(${w})"></div>
     <div class=row><b>Fecha de examen</b><input id=fExam type=date></div><div class=tip>Con la fecha, el algoritmo reparte los repasos para que llegues al examen con la mejor retención. Puedes cambiarla después.</div>
     <div class=row><button class="b pri" onclick="createSubject(${w})">Abrir servicio</button><button class=b onclick="closeModal()">Cancelar</button>
@@ -1813,17 +1816,17 @@ function openTopicMenu(tid){const[t,s]=topicById(tid);if(!t)return;refreshCache(
    <div class=row><button class="b mini" onclick="markSeen('${tid}');openTopicMenu('${tid}')">📌 Lo vimos otra vez hoy</button><button class="b mini" onclick="archiveTopic('${tid}',true)">🗄️ Ya no entra al examen</button>${!nC?`<button class="b mini red" onclick="unSyl('${tid}')">↩ Desmarcar: aún no lo vemos</button>`:''}</div>
    <div class=row><button class=b onclick="openSubjectPanel(${w})">← Estación de enfermería</button></div></div>`);}
 
-function createSubject(w){const n=($('#fName').value||'').trim();if(!n){toast('Ponle nombre a la materia');return;}
-  const fd=$('#fExam').value||'';S.subjects.push({id:uid(),name:n,exams:fd?[{id:uid(),name:'P1',date:fd}]:[],ward:w,topics:[],updated:Date.now()});save();toast('🏥 Abrió el servicio de '+esc(n));openSubjectPanel(w);}
+function createSubject(w){const n=($('#fName').value||'').trim();if(!n){toast('Ponle nombre a la materia');return;}if(sameSubj(n)){toast('Ya tienes un servicio de «'+esc(n)+'»','red');return;}
+  const fd=$('#fExam').value||'';S.subjects.push({id:uid(),name:n,exams:fd?[{id:uid(),name:'P1',date:fd}]:[],ward:w,topics:[],updated:Date.now()});save();toast('🏥 Abrió el servicio de '+esc(n));openSubjectPanel(w);seedOpen(w);}
 function setTheme(id,k){const s=subjById(id);if(!s||!THEMES[k])return;s.theme=k;s.updated=Date.now();save();refreshCache();toast(THEMES[k].i+' La sala ahora es de '+THEMES[k].n);}
 function freeWards(){return[...Array(NW).keys()].filter(w=>!subjOfWard(w));}
 function bulkSubjects(text){
   const names=String(text||'').split('\n').map(x=>x.trim()).filter(Boolean);const free=freeWards();let n=0;const skipped=[];
   for(const raw of names){const name=niceName(raw);
-    if(S.subjects.some(s=>deacc(s.name)===deacc(name))){skipped.push(name+' (ya existe)');continue;}
+    if(sameSubj(name)){skipped.push(name+' (ya existe)');continue;}
     const w=free.shift();if(w==null){skipped.push(name+' (sin servicio libre)');continue;}
     S.subjects.push({id:uid(),name,exams:[],ward:w,theme:guessTheme(name),topics:[],updated:Date.now()});n++;}
-  save();refreshCache();toast(`🏥 Se abrieron ${n} servicios${skipped.length?' · omitidas: '+esc(skipped.join(', ')):''}`,n?'gold':'');return n;}
+  save();refreshCache();if(n)seedOpen();toast(`🏥 Se abrieron ${n} servicios${skipped.length?' · omitidas: '+esc(skipped.join(', ')):''}`,n?'gold':'');return n;}
 // "GASTROENTEROLOGIA" -> "Gastroenterología"
 const ACC={gastroenterologia:'gastroenterología',endocrinologia:'endocrinología',infectologia:'infectología',psiquiatria:'psiquiatría',neurologia:'neurología',
   practica:'práctica',clinica:'clínica',psicologia:'psicología',medica:'médica',cardiologia:'cardiología',neumologia:'neumología',nefrologia:'nefrología',
@@ -1856,16 +1859,40 @@ const CURRICULUM_2025={1:['Anatomía I','Biología celular y tisular','Bioquími
  10:['Pediatría','Patología pediátrica','Infectología pediátrica','Genética médica','Salud mental familiar','Medicina legal','Práctica clínica VI (Pediatría)','Seminario de integración III','Optativa profesionalizante II']};
 const CURRICULA={'2018':CURRICULUM_2018,'2025':CURRICULUM_2025};
 // si aún no eligió plan pero ya tiene materias (partidas de antes), deduce el plan que mejor coincide
-function curPlan(){if(!CURRICULA[S.settings.plan]&&S.subjects&&S.subjects.length){const a=guessPlanFloor('2018'),b=guessPlanFloor('2025');if(a[1]||b[1])S.settings.plan=b[1]>a[1]?'2025':'2018';}return CURRICULA[S.settings.plan]?S.settings.plan:null;}
+// plan propio (otras universidades): S.customPlan={name,floors:{1:[...],...}}; se usa como CURRICULA.custom
+function syncCustomPlan(){const f=S.customPlan&&S.customPlan.floors;const ok=f&&Object.keys(f).some(k=>f[k]&&f[k].length);if(ok)CURRICULA.custom=f;else delete CURRICULA.custom;}
+function curPlan(){syncCustomPlan();if(!CURRICULA[S.settings.plan]&&S.subjects&&S.subjects.length){const a=guessPlanFloor('2018'),b=guessPlanFloor('2025');if(a[1]||b[1])S.settings.plan=b[1]>a[1]?'2025':'2018';}return CURRICULA[S.settings.plan]?S.settings.plan:null;}
 const CUR=()=>CURRICULA[curPlan()||'2018'];
 function guessPlanFloor(P){let best=0,bn=0;const C=CURRICULA[P];for(const k in C){const n=C[k].filter(m=>S.subjects.some(s=>deacc(s.name).startsWith(deacc(niceName(m)).slice(0,10)))).length;if(n>bn){bn=n;best=+k;}}return[best||null,bn];}
 function guessFloor(){return curPlan()?guessPlanFloor(curPlan())[0]:null;}
-function loadSemester(n){if(!curPlan()){toast('Primero elige tu plan de estudios');return;}const C=CUR();if(!C[n])return;sfx('elev');S.floor=n;bulkSubjects(C[n].join('\n'));save();closeModal();toast('🛗 Bienvenido(a) al piso '+n+' (plan '+curPlan()+'): se abrieron los servicios de tu semestre','gold');}
-function setPlan(p){if(!CURRICULA[p])return;S.settings.plan=p;persist();if(typeof syncProfile==='function')syncProfile();const el=$('#fpick');if(el)el.outerHTML=floorPicker();}
-function planPicker(){const p=curPlan();return `<div class=row style="flex-wrap:wrap;align-items:center"><b>📚 Plan de estudios</b>${['2018','2025'].map(k=>`<button class="b mini opt ${p===k?'on':''}" onclick="setPlan('${k}')">Plan ${k}</button>`).join('')}</div>`;}
-function floorPicker(){const p=curPlan(),C=CUR();return `<div id=fpick>${planPicker()}${p?`<div class=row style="flex-wrap:wrap">${Object.keys(C).map(k=>`<button class="b mini pri" onclick="loadSemester(${k})" title="${esc(C[k].map(niceName).join(' · '))}">Piso ${k}</button>`).join('')}</div>`:`<div class=tip>Elige primero si vas en el plan 2018 o en el 2025: cambian las materias de cada semestre.</div>`}</div>`;}
+function loadSemester(n){if(!curPlan()){toast('Primero elige tu plan de estudios');return;}const C=CUR();if(!C[n])return;sfx('elev');S.floor=n;bulkSubjects(C[n].join('\n'));save();closeModal();toast('🛗 Bienvenido(a) al piso '+n+' ('+planName(curPlan())+'): se abrieron los servicios de tu semestre','gold');}
+function setPlan(p){syncCustomPlan();if(!CURRICULA[p])return;S.settings.plan=p;persist();if(typeof syncProfile==='function')syncProfile();const el=$('#fpick');if(el)el.outerHTML=floorPicker();}
+const PLAN_NAMES={'2025':'UAA Médico Cirujano 2025','2018':'UAA Médico Cirujano 2018','custom':'Plan propio'};
+const planName=k=>k==='custom'?((S.customPlan&&S.customPlan.name)||PLAN_NAMES.custom):(PLAN_NAMES[k]||('Plan '+k));
+function planPicker(){const p=curPlan();return `<div class=row style="flex-wrap:wrap;align-items:center"><b>📚 Plan de estudios</b>${Object.keys(PLAN_NAMES).filter(k=>CURRICULA[k]).map(k=>`<button class="b mini opt ${p===k?'on':''}" onclick="setPlan('${k}')">${esc(planName(k))}</button>`).join('')}<button class="b mini" onclick="openPlanEditor('elev')" title="Para otras universidades: elige qué materias trae cada piso">✏️ ${CURRICULA.custom?'Editar mi plan':'Crear mi plan'}</button></div>`;}
+// editor de pisos: una caja por piso, una materia por renglón (máx. 10 por piso = servicios del hospital)
+const PLAN_FLOORS=10,PLAN_MAX=10;
+function openPlanEditor(back,src){const cp=S.customPlan||{};let F=cp.floors||{};if(src&&CURRICULA[src]&&src!=='custom')F=CURRICULA[src];
+  const nm=src&&src!=='custom'?'':(cp.name||'');
+  modal(`<div class=win><h2>✏️ Mi plan de estudios</h2>
+   <p>Para estudiantes de otras universidades: escribe las materias de cada semestre (piso), <b>una por renglón</b>, máximo ${PLAN_MAX} por piso. Deja vacío un piso que no uses.</p>
+   <h3>Nombre del plan</h3><input id=cpName maxlength=40 value="${esc(nm)}" placeholder="Ej. UNAM Médico Cirujano 2010">
+   <div class=row style="flex-wrap:wrap;align-items:center"><span class=muted>Empezar desde:</span>${['2025','2018'].map(k=>`<button class="b mini" onclick="openPlanEditor('${back}','${k}')">${esc(PLAN_NAMES[k])}</button>`).join('')}</div>
+   ${Array.from({length:PLAN_FLOORS},(_,i)=>i+1).map(n=>`<h3>Piso ${n}</h3><textarea id=cpF${n} rows=3 style="width:100%;box-sizing:border-box" placeholder="Materia 1&#10;Materia 2">${esc((F[n]||[]).map(niceName).join('\n'))}</textarea>`).join('')}
+   <div class=tip>Tus servicios ya abiertos no cambian: el plan solo define qué materias trae cada piso al abrirlo en el elevador.</div>
+   <div class=row style="justify-content:flex-end;flex-wrap:wrap">${S.customPlan?`<button class="b mini" onclick="delPlanCustom('${back}')">🗑️ Borrar mi plan</button>`:''}<button class=b onclick="planEditorBack('${back}')">Cancelar</button><button class="b pri" onclick="savePlanCustom('${back}')">Guardar</button></div></div>`);}
+function planEditorBack(back){if(back==='home'){closeModal();renderHome();}else openElevator();}
+function savePlanCustom(back){const floors={};let tot=0,cut=0;
+  for(let n=1;n<=PLAN_FLOORS;n++){const el=$('#cpF'+n);if(!el)continue;const seen=new Set();let L=el.value.split('\n').map(x=>x.trim()).filter(x=>x&&!seen.has(deacc(x))&&seen.add(deacc(x)));
+    if(L.length>PLAN_MAX){cut+=L.length-PLAN_MAX;L=L.slice(0,PLAN_MAX);}if(L.length){floors[n]=L;tot+=L.length;}}
+  if(!tot){toast('Escribe al menos una materia en algún piso');return;}
+  S.customPlan={name:($('#cpName').value||'').trim()||PLAN_NAMES.custom,floors};S.settings.plan='custom';syncCustomPlan();persist();
+  if(typeof syncProfile==='function')syncProfile();
+  toast('✏️ Plan «'+esc(S.customPlan.name)+'» guardado: '+Object.keys(floors).length+' pisos'+(cut?' · se quitaron '+cut+' materias (máx. '+PLAN_MAX+' por piso)':''),'gold');planEditorBack(back);}
+function delPlanCustom(back){if(!confirm('¿Borrar tu plan propio? Tus servicios ya abiertos no se tocan.'))return;delete S.customPlan;if(S.settings.plan==='custom')delete S.settings.plan;syncCustomPlan();persist();if(typeof syncProfile==='function')syncProfile();toast('Plan propio borrado');planEditorBack(back);}
+function floorPicker(){const p=curPlan(),C=CUR();return `<div id=fpick>${planPicker()}${p?`<div class=row style="flex-wrap:wrap">${Object.keys(C).map(k=>`<button class="b mini pri" onclick="loadSemester(${k})" title="${esc(C[k].map(niceName).join(' · '))}">Piso ${k}</button>`).join('')}</div>`:`<div class=tip>Elige primero tu plan de estudios (cambian las materias de cada semestre); después aparecen los pisos.</div>`}</div>`;}
 function openElevator(){if(!S.floor)S.floor=guessFloor();sfx('ding');
-  modal(`<div class=win><h2>🛗 Elevador · Piso ${S.floor||'?'}</h2><p>Cada piso del hospital es un semestre${curPlan()?' · plan '+curPlan():''}.</p>
+  modal(`<div class=win><h2>🛗 Elevador · Piso ${S.floor||'?'}</h2><p>Cada piso del hospital es un semestre${curPlan()?' · '+esc(planName(curPlan())):''}.</p>
    ${S.subjects.length?`<div class=tip>🔒 Cambiar de piso solo estará disponible en el <b>modo en línea</b> (Gran Hospital), para no mezclar tus servicios.</div>`:`<p>Elige tu semestre y se abren solos sus servicios:</p>${floorPicker()}`}
    <div class=row style="justify-content:flex-end"><button class=b data-focus onclick="closeModal()">Cerrar</button></div></div>`);}
 function openBulkSubjects(back){
@@ -1875,7 +1902,7 @@ function openBulkSubjects(back){
    <div class=tip>Servicios libres: ${freeWards().length} de ${NW}. Las que estén en MAYÚSCULAS se acomodan con acentos. Después pon la fecha de examen de cada una en su estación de enfermería.</div>
    <div class=row style="justify-content:flex-end"><button class=b onclick="${back||'closeModal()'}">Cancelar</button><button class="b pri" onclick="if(bulkSubjects($('#bulkS').value))closeModal()">Abrir servicios</button></div></div>`);
 }
-function renameSubject(id,v){const s=subjById(id);v=v.trim();if(s&&v){s.name=v;s.updated=Date.now();save();}}
+function renameSubject(id,v){const s=subjById(id);v=v.trim();if(!s||!v)return;if(sameSubj(v,id)){toast('Ya tienes otro servicio de «'+esc(v)+'»','red');openSubjectPanel(s.ward,'ajustes');return;}s.name=v;s.updated=Date.now();save();seedOpen(s.ward);}
 function setExam(id,v){const s=subjById(id);if(s){s.examDate=v;s.updated=Date.now();save();openSubjectPanel(s.ward);}}
 // parciales
 function addExam(sid){const s=subjById(sid);if(!s)return;s.exams=s.exams||[];const used=s.exams.map(e=>e.name);
@@ -2211,7 +2238,7 @@ const gScope=()=>'openid profile email https://www.googleapis.com/auth/'+(S.sett
 async function gToken(interactive){
   if(gTok&&Date.now()<gExp)return gTok;
   if(!interactive)return null;
-  if(!S.settings.gcid)S.settings.gcid=GCID_DEF;if(!S.settings.gcid){toast('Falta el ID de cliente de Google: ponlo en 🛎️ Recepción','red');return null;}
+  if(!S.settings.gcid)S.settings.gcid=GCID_DEF;if(!S.settings.gcid){toast('Falta el ID de cliente de Google: ponlo en 🛎️ Recepción → Opciones avanzadas','red');return null;}
   if(location.protocol==='file:'){toast('Abre el juego desde http://localhost:8765 para conectar con Google','red');return null;}
   await gLoad();
   return new Promise(res=>{gTC=google.accounts.oauth2.initTokenClient({client_id:S.settings.gcid,scope:gScope(),
@@ -2290,7 +2317,7 @@ async function uploadOne(inp){const fs=await readFiles(inp.files);inp.value='';i
 async function uploadMany(sid,inp){const fs=await readFiles(inp.files);inp.value='';addMdFiles(sid,fs);}
 // trae de Drive todos los .md de la carpeta «📘 Apuntes por tema» de la materia y los copia a «Pase de Visita / materia»
 async function driveImportTopics(sid){return libImport(sid);
-  if(!S.settings.gFull){toast('Activa 🗂️ Todo mi Drive en 🛎️ Recepción para leer tus carpetas de Drive','red');return;}
+  if(!S.settings.gFull){toast('Activa 🗂️ Todo mi Drive en 🛎️ Recepción → Opciones avanzadas para leer tus carpetas de Drive','red');return;}
   try{if(!(await gToken(true)))return;toast('🔎 Buscando tus apuntes en Drive…');const r=await subjMdFromDrive(s);if(!r)return;addMdFiles(sid,r.fs);}catch(e){toast('⚠️ Drive: '+esc(e.message),'red');}}
 let tpFolders=null,codexF=null;
 // título del apunte: su primer "# Título"; si no tiene, el nombre del archivo sin "01-" ni guiones
@@ -2317,14 +2344,44 @@ async function exportBundle(){if(!S.settings.gFull){toast('Activa 🗂️ Todo m
     const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(out)],{type:'application/json'}));a.download='apuntes.json';a.click();
     toast(`📦 apuntes.json listo: ${out.subjects.length} materias, ${out.subjects.reduce((n,s)=>n+s.files.length,0)} apuntes`,'gold');}catch(e){toast('⚠️ '+esc(e.message),'red');}}
 // al entrar con Google por primera vez: copia los apuntes base (apuntes.json publicado con el juego) al Drive del jugador
-async function seedFromBundle(force){if(VISIT)return;
-  let b;try{const r=await fetch('apuntes.json',{cache:'no-cache'});if(!r.ok)return;b=await r.json();}catch(e){return;}
-  if(!force&&S.settings.seeded===(b.made||1))return;
-  let nS=0,nF=0;for(const bs of b.subjects||[]){let s=S.subjects.find(x=>normTxt(x.name)===normTxt(bs.name));
-    if(!s){const k=normT(bs.name);s=S.subjects.find(x=>{const a=normT(x.name);return a.length>4&&(a.includes(k)||k.includes(a));});}if(!s)continue; // solo a materias que el jugador ya tiene
-    nF+=libAdd(s,bs.files||[]);for(const t of s.topics)attachLib(s,t);}
-  S.settings.seeded=b.made||1;save();refreshCache();
-  if(nF)toast(`📗 ${nF} apuntes base nuevos en la biblioteca de tus materias${nS?' · '+nS+' servicios nuevos':''}`,'gold');}
+// cada materia recuerda qué edición ya recibió (s.seeded), así las que se abren después también los reciben
+let bundleP=null;
+function bundleGet(){if(!bundleP)bundleP=fetch('apuntes.json',{cache:'no-cache'}).then(r=>r.ok?r.json():null).catch(()=>null).then(b=>{if(!b)bundleP=null;return b;});return bundleP;}
+function bundleFor(b,s){const L=b.subjects||[],k=normT(s.name);let x=L.find(bs=>normT(bs.name)===k);if(x||k.length<5)return x||null;
+  const has=(a,c)=>(' '+a+' ').includes(' '+c+' ');return L.find(bs=>{const n=normT(bs.name);return has(k,n)||has(n,k);})||null;} // palabras completas: «Optativa II» no es «Optativa I»
+async function seedFromBundle(){if(VISIT||location.protocol==='file:')return 0;
+  const b=await bundleGet();if(!b||VISIT)return 0;const made=b.made||1;let nF=0,ch=false;
+  for(const s of S.subjects){const bs=bundleFor(b,s);if(!bs)continue;const mark=made+'|'+bs.name;if(s.seeded===mark)continue;
+    if(!(s.seeded===undefined&&S.settings.seeded===made&&(s.lib||[]).length)){nF+=libAdd(s,bs.files||[]);for(const t of s.topics)attachLib(s,t);} // partidas de antes: ya los tenían
+    s.seeded=mark;ch=true;}
+  if(ch){S.settings.seeded=made;invalidate();persist();if(nF&&cloudReady)cloudSoon();refreshCache();}
+  if(nF)toast(`📗 ${nF} apuntes base nuevos en la biblioteca de tus materias`,'gold');return nF;}
+// al abrir o renombrar una materia: le llegan sus apuntes y, si su estación está abierta, se actualiza
+function seedOpen(w){seedFromBundle().then(n=>{const e=$('#modal .station');if(n&&w!=null&&ui.open&&e&&+e.dataset.w===w&&!e.contains(document.activeElement))openSubjectPanel(w);}).catch(()=>{});}
+// --- materias repetidas (mismo nombre): se juntan en una sin perder temas, tarjetas, apuntes ni exámenes
+const sameSubj=(n,not)=>S.subjects.find(s=>s.id!==not&&normTxt(s.name).trim()===normTxt(n).trim());
+function joinNotes(a,b){a=a||'';b=b||'';return !b||a.includes(b)?a:!a||b.includes(a)?b:a+'\n\n---\n\n'+b;}
+function mergeSubjects(){if(VISIT)return[];const by=new Map(),out=[],nC=s=>S.cards.filter(c=>c.subjectId===s.id).length;
+  for(const s of S.subjects){const k=normTxt(s.name).trim();if(!k)continue;if(!by.has(k))by.set(k,[]);by.get(k).push(s);}
+  for(const G of by.values()){if(G.length<2)continue;
+    G.sort((a,b)=>nC(b)-nC(a)||b.topics.length-a.topics.length||(b.lib||[]).length-(a.lib||[]).length||a.ward-b.ward);const K=G[0];
+    for(const d of G.slice(1)){const lm={};K.lib=K.lib||[];
+      for(const e of d.lib||[]){const x=K.lib.find(y=>normT(y.name)===normT(e.name));if(!x)K.lib.push(e);else{lm[e.id]=x.id;if((e.at||0)>(x.at||0)){x.driveMd=e.driveMd;x.at=e.at;x.fid=e.fid||x.fid;}}}
+      for(const t of d.topics){if(lm[t.lib])t.lib=lm[t.lib];const x=K.topics.find(y=>normTxt(y.name).trim()===normTxt(t.name).trim()&&!(y.driveMd&&t.driveMd&&y.driveMd!==t.driveMd));
+        if(!x){K.topics.push(t);continue;}
+        for(const c of S.cards)if(c.topicId===t.id)c.topicId=x.id;
+        const nt=joinNotes(x.notes,t.notes);for(const f in t)if(x[f]==null||x[f]==='')x[f]=t[f];if(nt)x.notes=nt;
+        x.prio=Math.max(x.prio||0,t.prio||0);x.archived=!!(x.archived&&t.archived);if((t.seen||'')>(x.seen||''))x.seen=t.seen;x.updated=Date.now();}
+      for(const c of S.cards)if(c.subjectId===d.id)c.subjectId=K.id;
+      K.exams=K.exams||[];for(const x of d.exams||[]){const y=K.exams.find(z=>z.name===x.name&&(!z.date||!x.date||z.date===x.date));if(!y)K.exams.push(x);else if(!y.date)y.date=x.date;}
+      const sn=joinNotes(K.notes,d.notes);if(sn)K.notes=sn;
+      const g=S.settings.gfold&&S.settings.gfold.subj;if(g&&g[d.id]){if(!g[K.id])g[K.id]=g[d.id];delete g[d.id];}
+      const m=S.newSubj&&S.newSubj.n;if(m&&m[d.id]){m[K.id]=(m[K.id]||0)+m[d.id];delete m[d.id];}
+      for(const f in d)if(K[f]==null)K[f]=d[f];
+      S.subjects=S.subjects.filter(s=>s!==d);out.push(K.name);}
+    K.updated=Date.now();}
+  if(out.length){invalidate();setTimeout(()=>toast('🔗 Junté materias repetidas: '+esc([...new Set(out)].join(', '))+'. No se perdió nada.','gold'),1200);}
+  return out;}
 function addMdFiles(sid,fs,quiet){const s=subjById(sid);if(!s||!fs.length)return;let nw=0;
   for(const f of fs){const tn=mdTitle(f.name);let t=s.topics.find(x=>normTxt(x.name)===normTxt(tn));
     if(!t){t={id:uid(),name:tn,prio:2,archived:false,created:Date.now(),updated:Date.now()};s.topics.push(t);nw++;}
@@ -2444,7 +2501,7 @@ function openTriage(){
 }
 // --- recepción
 function openReception(){
-  const w0=ui.open&&$('#modal .win'),recKeep=w0&&w0.dataset.rec?w0.scrollTop:null;
+  const w0=ui.open&&$('#modal .win'),recKeep=w0&&w0.dataset.rec?w0.scrollTop:null,advOpen=!!(w0&&w0.querySelector('#recAdv[open]'))||!!S.settings.gFull;
   modal(`<div class=win><h2>🛎️ Recepción</h2>
    <div class=row><b>Nuevas por día</b><input type=number min=1 max=300 value="${S.settings.newPerDay}" onchange="S.settings.newPerDay=clamp(+this.value||25,1,300);save()"></div><div class=tip>Cuántas tarjetas nunca vistas entran al día. Más = avanzas rápido, pero mañana tendrás más repasos.</div>
    <div class=row><b>Meta diaria</b><input type=number min=5 max=1000 value="${S.settings.dailyGoal}" onchange="S.settings.dailyGoal=clamp(+this.value||50,5,1000);save()"> <span class=muted>repasos</span></div>
@@ -2452,13 +2509,14 @@ function openReception(){
    <div class=row><b>Caos</b><button class="b mini opt ${S.settings.alarms!==false?'on':''}" title="Alarmas y sirenas cuando tu piso está en caos por ir atrasado" onclick="S.settings.alarms=!(S.settings.alarms!==false);persist();openReception()">🚨 Alarmas: ${S.settings.alarms!==false?'sí':'no'}</button><button class="b mini opt ${S.settings.swear!==false?'on':''}" title="Los pacientes enojados dicen groserías" onclick="S.settings.swear=!(S.settings.swear!==false);persist();openReception()">🤬 Lenguaje fuerte: ${S.settings.swear!==false?'sí':'no'}</button></div>
    <div class=tip>Si vas atrasado (repasos vencidos, poco avance para tus exámenes), tu piso se va poniendo en caos: doctores enojados, pacientes quejándose, grietas, alarmas. Es <b>solo decorativo</b>: sigues jugando igual y cada repaso lo calma.</div>
    <div class=row><b>Música</b><button class="b mini opt ${S.settings.music!==false?'on':''}" title="Música chiptune tranquila; se calla mientras estudias tarjetas" onclick="S.settings.music=!(S.settings.music!==false);persist();openReception()">${S.settings.music!==false?'🎵':'🔇'} Música: ${S.settings.music!==false?'sí':'no'}</button><input type=range min=0 max=100 step=5 style="flex:1;max-width:160px" title="Volumen de la música" value="${Math.round(100*(S.settings.musicVol==null?0.35:S.settings.musicVol))}" oninput="S.settings.musicVol=this.value/100" onchange="persist()"><span class=muted>volumen</span></div>
-   <div class=row><b>Google Drive</b><input id=gcid style="flex:1" placeholder="ID de cliente OAuth (…apps.googleusercontent.com)" value="${esc(S.settings.gcid||'')}" onchange="S.settings.gcid=this.value.trim();gTok=null;save()">
-    <button class="b mini pri" onclick="driveSyncAll(true)">☁️ Conectar y subir${allPend()?` (${allPend()})`:''}</button></div>
-   <div class=tip>Para el 🎓 Modo clase: tus anotaciones se guardan aquí sin internet y se agregan al final del .md de Drive al conectarte. Abre el juego desde http://localhost:8765 (Google no permite conectar desde un archivo abierto con doble clic).</div>
+   <div class=row><b>Google Drive</b><button class="b mini pri" onclick="driveSyncAll(true)">☁️ Conectar y subir${allPend()?` (${allPend()})`:''}</button></div>
+   <div class=tip>Para el 🎓 Modo clase: tus anotaciones se guardan aquí sin internet y se agregan a tus apuntes de Drive al conectarte.</div>
+   <details id=recAdv ${advOpen?'open':''}><summary>Opciones avanzadas de Google Drive</summary>
+   <div class=row><b>ID de cliente</b><input id=gcid style="flex:1" placeholder="ID de cliente OAuth (…apps.googleusercontent.com)" value="${esc(S.settings.gcid||'')}" onchange="S.settings.gcid=this.value.trim();gTok=null;save()"></div><div class=tip>Ya viene puesto: no lo cambies si no sabes qué es. Google no permite conectar desde un archivo abierto con doble clic.</div>
    <div class=row><b>Acceso a Drive</b><button class="b mini opt ${S.settings.gFull?'':'on'}" onclick="S.settings.gFull=false;gTok=null;save();openReception()">📁 Solo lo que sube el juego</button><button class="b mini opt ${S.settings.gFull?'on':''}" onclick="S.settings.gFull=true;gTok=null;save();openReception()">🗂️ Todo mi Drive (pruebas)</button></div>
    <div class=row><b>Apuntes</b><button class="b mini" onclick="libImport()" title="Busca en tu Drive las carpetas «Piso NN - Materia» (Codex) y «📘 Apuntes por tema» de todas tus materias">📥 Traer de Drive (todas las materias)</button></div>
    ${S.settings.gFull?`<div class=row><b>Apuntes base</b><button class="b mini" onclick="exportBundle()" title="Junta los .md de «📘 Apuntes por tema» de todas tus materias en apuntes.json para publicarlo con el juego">📦 Exportar apuntes.json</button></div>`:''}
-   <div class=tip>"Solo lo que sube el juego" es el modo para todos los usuarios: el juego solo ve y edita los .md que tú subes con 📤. "Todo mi Drive" deja vincular los .md que ya tienes en Drive, pero Google solo lo permite a cuentas de prueba (máx. 100) mientras la app no pase su auditoría.</div>
+   <div class=tip>"Solo lo que sube el juego" es el modo para todos los usuarios: el juego solo ve y edita los .md que tú subes con 📤. "Todo mi Drive" deja vincular los .md que ya tienes en Drive, pero Google solo lo permite a cuentas de prueba (máx. 100) mientras la app no pase su auditoría.</div></details>
    <div class=row><b>Zoom</b><button class="b mini" onclick="setZoom(ZOOM-2);openReception()">−</button><span>×${ZOOM/2}</span><button class="b mini" onclick="setZoom(ZOOM+2);openReception()">+</button></div>
    <div class=row><b>Materias</b><button class="b mini yel" onclick="openBulkSubjects('openReception()')">🏥 Abrir varias materias a la vez</button><span class=muted>${S.subjects.length}/${NW} servicios ocupados</span></div>
    ${freeWards().length&&!S.subjects.some(x=>x.name==='Cardiología')?`<div class=row><button class="b mini" onclick="loadSample();closeModal()">Cargar materia de ejemplo (Cardiología)</button></div>`:''}
@@ -2672,8 +2730,10 @@ function loadSample(wPref){
     ['IAMCEST: ¿cuándo preferir fibrinólisis sobre ICP primaria?','Cuando la ICP primaria no puede hacerse en ≤ 120 min desde el diagnóstico (con < 12 h de síntomas): fibrinólisis en ≤ 10 min desde el diagnóstico'],
     ['Clasificación de Killip-Kimball','I: sin datos de IC · II: estertores / S3 · III: edema agudo de pulmón · IV: choque cardiogénico']]]];
   for(const[n,p,cards]of data){const tid=uid();s.topics.push({id:tid,name:n,prio:p,archived:false,created:Date.now(),updated:Date.now()});for(const[f,b]of cards)S.cards.push(newCard(sid,tid,f,b));}
-  S.subjects.push(s);save();toast(`🏥 Cardiología abrió en el piso ${w+1}. Sube por el pasillo y habla con el adscrito.`,'gold');
+  S.subjects.push(s);save();toast('🏥 Abrió Cardiología, tu materia de ejemplo.','gold');
 }
+// desde la bienvenida: carga el ejemplo y marca el camino a la cama más urgente, para llegar pronto a la primera sesión
+function startSample(){loadSample();closeModal();const s=S.subjects.find(x=>x.name==='Cardiología');if(!s)return;refreshCache();const t=(cache.ward[s.ward]||[])[0]||s.topics[0];if(t)guideTo(t.id);}
 
 // ---------- 🏠 pantalla de inicio: atardecer con el hospital por fuera
 let homeOn=false,homeView='menu',topTab='global',topData=null;
@@ -2689,7 +2749,7 @@ async function net(path,body){const base=(S.settings.server||SERVER_DEF).replace
 function showHome(view){if(VISIT)exitVisit();if(DEC.on)stopDecor();homeOn=true;homeView=view||'menu';if(ui.open&&S.player)closeModal();$('#home').classList.remove('hidden');document.body.classList.add('home');joyReset();$('#hud').style.display='none';$('#hint').style.display='none';renderHome();}
 function hideHome(){homeOn=false;$('#home').classList.add('hidden');document.body.classList.remove('home');$('#hud').style.display='';$('#hint').style.display='';}
 function goFloor(){hideHome();if(!S.player){openCreator({kind:'player'});return;}if(!S.subjects.length)openWelcome();else toast('🛗 Piso '+(S.floor||'?')+' · '+esc(hospName()));}
-async function homeSignIn(){if(await gToken(true)){toast('✅ Sesión iniciada con Google');await cloudPull();syncProfile();seedFromBundle();}}
+async function homeSignIn(){if(await gToken(true)){toast('✅ Sesión iniciada con Google');await cloudPull();syncProfile();seedOpen();}}
 // ☁️ partida guardada en Drive («Pase de Visita / partida.json»): la misma en cualquier navegador o equipo
 const CLOUD_NAME='partida.json';let cloudT=null,cloudBusy=false,cloudChecked=false,cloudReady=false;
 function cloudSoon(){if(!cloudReady||!gTok||Date.now()>=gExp||!S.account)return;clearTimeout(cloudT);cloudT=setTimeout(cloudPush,8000);}
@@ -2706,10 +2766,10 @@ async function cloudPush(){if(VISIT)return;if(!cloudReady||cloudBusy||!online)re
       S.settings.cloudId=id;persist();}
     S.settings.cloudAt=Date.now();persist();}
   catch(e){console.warn('nube',e);}cloudBusy=false;}
-function applyState(d){const def=defaultState();S=Object.assign(def,d,{settings:Object.assign(def.settings,d.settings||{}),lab:d.lab||{samples:[]}});migrateWards();
+function applyState(d){const def=defaultState();S=Object.assign(def,d,{settings:Object.assign(def.settings,d.settings||{}),lab:d.lab||{samples:[]}});migrateWards();mergeSubjects();
   for(const s of S.subjects)if(!s.exams){s.exams=s.examDate?[{id:uid(),name:'P1',date:s.examDate}]:[];delete s.examDate;}
   if(S.player)S.player=normLook(S.player);if(S.player&&!S.pet)S.pet=JSON.parse(JSON.stringify(PET_DEF));
-  persist();invalidate();buildWorld();refreshCache();if(homeOn)renderHome();}
+  persist();invalidate();buildWorld();refreshCache();if(homeOn)renderHome();seedOpen();}
 async function cloudPull(){cloudChecked=true;try{const id=await cloudFind();
     if(!id){S.settings.cloudId=null;cloudReady=true;await cloudPush();if(S.player)toast('☁️ Tu partida quedó guardada en tu Drive','gold');return;}
     const d=JSON.parse(await driveFetch(id));if(!Array.isArray(d.subjects))return;
@@ -2765,7 +2825,7 @@ function renderHome(){
      ${topTab==='salon'&&!S.settings.classCode?`<div class=tip>Aún no tienes salón. Ponle un código en 🏥 Mi hospital (el mismo para todo tu grupo, ej. «MED-6A-2027»).</div>`:''}
      <table><tr><th>#</th><th>MIP</th><th title="Repasos en los últimos 7 días">Semana</th><th>Guardia</th><th>XP</th></tr>${rows}</table>
      <div class=tip>Se ordena por repasos de los últimos 7 días (así cuenta la constancia, no solo quién empezó antes).</div>
-     ${topData&&!topData.live?`<div class=tip>🔌 Los tops en vivo se activan cuando el juego esté en el servidor. Por ahora solo apareces tú${topTab==='amigos'&&(S.friends||[]).length?' y tus amigos (sin puntaje todavía)':''}.</div>`:''}${back}`;}
+     ${topData&&!topData.live?`<div class=tip>🔌 No pude conectar con el top. Revisa tu internet y vuelve a intentarlo. Por ahora solo apareces tú${topTab==='amigos'&&(S.friends||[]).length?' y tus amigos (sin puntaje todavía)':''}.</div>`:''}${back}`;}
   else if(homeView==='amigos'){
     h=`<h1>👥 AMIGOS</h1>
      <h3>Tu código</h3><div class=row><b style="font-size:22px;color:#fee761;min-width:0">${me.code}</b><button class="b mini inl" onclick="copyTxt('${me.code}','📋 Código copiado')">Copiar</button>${location.protocol==='file:'?'':`<button class="b mini inl" onclick="copyTxt(inviteLink(),'🔗 Enlace de invitación copiado')">🔗 Enlace</button>`}</div>
@@ -2781,7 +2841,7 @@ function renderHome(){
      <h3>Código de tu salón</h3><input id=hClass maxlength=24 value="${esc(S.settings.classCode||'')}" placeholder="Ej. MED-6A-2027" oninput="S.settings.classCode=this.value.trim().toUpperCase();save()">
      <div class=tip>Todo tu grupo pone el mismo código y aparecen juntos en el «Top del salón».</div>
      <h3>Piso (semestre)</h3><div class=muted>${S.floor?'Estás en el piso '+S.floor:'Aún no eliges piso'} · se cambia en el elevador del lobby.</div>
-     <h3>Plan de estudios</h3><div class=row style="flex-wrap:wrap">${['2018','2025'].map(k=>`<button class="b mini opt ${curPlan()===k?'on':''}" onclick="S.settings.plan='${k}';persist();syncProfile();renderHome()">Plan ${k}</button>`).join('')}</div>
+     <h3>Plan de estudios</h3><div class=row style="flex-wrap:wrap">${Object.keys(PLAN_NAMES).filter(k=>CURRICULA[k]).map(k=>`<button class="b mini opt ${curPlan()===k?'on':''}" onclick="S.settings.plan='${k}';persist();syncProfile();renderHome()">${esc(planName(k))}</button>`).join('')}<button class="b mini" onclick="openPlanEditor('home')">✏️ ${CURRICULA.custom?'Editar mi plan':'Crear mi plan'}</button></div>
      <div class=tip>Define qué materias trae cada piso al abrirlo. Tus servicios ya abiertos no cambian.</div>${custHTML()}${back}`;}
   ui2.innerHTML=h;const f=ui2.querySelector('[data-focus]');if(f&&homeView!=='menu')setTimeout(()=>f.focus(),20);}
 // dibujo (resolución baja, escalada en pixel art)
@@ -2852,7 +2912,7 @@ function checkInvite(){const m=/[?&]amigo=(MIP-[0-9A-Z]{6})/i.exec(location.sear
   if(c!==friendCode()&&!S.friends.some(f=>f.code===c)){S.friends.push({code:c,name:'',added:Date.now()});save();toast('👥 Agregaste a '+c+' a tus amigos','gold');}}
 
 // ---------- arranque
-migrateWards();
+migrateWards();if(mergeSubjects().length)persist();
 for(const s of S.subjects)if(!s.exams){s.exams=s.examDate?[{id:uid(),name:'P1',date:s.examDate}]:[];delete s.examDate;}
 if(S.player)S.player=normLook(S.player);
 if(S.player&&!S.pet)S.pet=JSON.parse(JSON.stringify(PET_DEF));
