@@ -446,10 +446,19 @@ function toast(msg,cls=''){const t=document.createElement('div');t.className='to
 // ---------- estado (localStorage)
 const KEY='pase_de_visita_v1';
 function defaultState(){return{v:2,deviceId:uid(),player:null,pet:null,xp:0,days:{},newDays:{},subjects:[],cards:[],lab:{samples:[]},settings:{newPerDay:25,dailyGoal:50,zoom:0,sound:true},created:Date.now()};}
-function load(){try{const r=localStorage.getItem(KEY);if(r){const d=JSON.parse(r);const def=defaultState();return Object.assign(def,d,{settings:Object.assign(def.settings,d.settings||{}),lab:d.lab||{samples:[]}});}}catch(e){console.warn(e);}return defaultState();}
+// en el navegador caben unos 5 MB: el apunte de un tema que es igual al de la biblioteca y los ceros de las tarjetas nuevas no se guardan dos veces.
+// Solo cambia lo que va a localStorage; en memoria y en Drive la partida va completa
+const CARD0={state:'new',S:0,D:0,due:0,last:0,ivl:0,reps:0,lapses:0};
+function libTexts(d){const L={};for(const s of d.subjects||[])for(const e of s.lib||[])L[e.id]=e.driveMd;return L;}
+function packed(){const L=libTexts(S);return JSON.stringify(Object.assign({},S,{
+  subjects:S.subjects.map(s=>Object.assign({},s,{topics:s.topics.map(t=>t.lib&&t.driveMd&&L[t.lib]===t.driveMd?Object.assign({},t,{driveMd:undefined,lm:1}):t)})),
+  cards:S.cards.map(c=>{const o=Object.assign({},c);for(const k in CARD0)if(o[k]===CARD0[k])delete o[k];return o;})}));}
+function unpack(d){const L=libTexts(d);for(const s of d.subjects||[])for(const t of s.topics||[])if(t.lm){delete t.lm;if(t.driveMd==null&&L[t.lib]!=null)t.driveMd=L[t.lib];}
+  for(const c of d.cards||[])for(const k in CARD0)if(c[k]===undefined)c[k]=CARD0[k];return d;}
+function load(){try{const r=localStorage.getItem(KEY);if(r){const d=unpack(JSON.parse(r));const def=defaultState();return Object.assign(def,d,{settings:Object.assign(def.settings,d.settings||{}),lab:d.lab||{samples:[]}});}}catch(e){console.warn(e);}return defaultState();}
 let S=load();
 let saveT=null;
-function persist(){if(VISIT)return;try{localStorage.setItem(KEY,JSON.stringify(S));}catch(e){toast('⚠️ No se pudo guardar: '+esc(e.message),'red');}}
+function persist(){if(VISIT)return;try{localStorage.setItem(KEY,packed());}catch(e){toast('⚠️ No se pudo guardar: '+esc(e.message),'red');}}
 function save(){invalidate();if(VISIT)return;S.savedAt=Date.now();clearTimeout(saveT);saveT=setTimeout(persist,150);if(typeof cloudSoon==='function')cloudSoon();}
 window.addEventListener('beforeunload',persist);
 document.addEventListener('visibilitychange',()=>{if(document.hidden){persist();if(typeof cloudPush==='function'&&cloudT){clearTimeout(cloudT);cloudT=null;cloudPush();}}});
@@ -2126,7 +2135,19 @@ function mdHydrate(){mdNeedsMermaid=false;const nodes=[...document.querySelector
       catch(e){n.insertAdjacentHTML('beforebegin','<div class=muted>⚠️ Este diagrama tiene un error de formato:</div>');}}})
    .catch(()=>{for(const n of nodes)if(!n.previousElementSibling?.classList.contains('muted'))n.insertAdjacentHTML('beforebegin','<div class=muted>📶 El diagrama se dibuja cuando haya internet:</div>');});}
 // --- 📗 biblioteca de apuntes por materia (s.lib): los .md llegan aquí y se pegan solos al tema cuando se ingresa
-function libFind(s,name){const L=s&&s.lib;if(!L||!L.length)return null;const k=normT(name);
+// temas del temario cuyo apunte se llama distinto: «título del apunte»:'unidad-tema …'. Con «materia>título» el apunte vive en otra materia
+const LIB_ALIAS={'gastroenterologia':{"Métodos diagnósticos en gastroenterología":'0-0 0-1 0-2 0-3',"Enfermedad por reflujo gastroesofágico":'1-4 1-5',"Enfermedad ulcerosa gastroduodenal":'2-3',"Enfermedades infecciosas del intestino delgado":'3-4',"Hepatopatía grasa asociada a disfunción metabólica":'5-7',"Síndrome de hipertensión portal":'5-9'},
+'endocrinologia':{"Introducción a la endocrinología":'0-0 0-1',"Tumores hipofisiarios":'1-0',"Tiroides e hipotiroidismo":'2-0 2-3 2-6',"Nódulo tiroideo y tumores de tiroides":'2-5',"Hipertiroidismo y enfermedad de Graves":'2-7',"Metabolismo óseo, calcio, fósforo, vitamina D y paratohormona":'3-2',"Resistencia a la insulina":'4-0',"Síndrome metabólico y síndrome cardiovascular-renal-metabólico":'4-1',"Insulinas y tratamiento":'4-2 4-4 4-5',"Complicaciones crónicas de la diabetes":'4-3',"Diabetes mellitus tipo 2":'4-6',"Complicaciones agudas de la diabetes":'4-8 4-9',"Dislipidemias primarias y secundarias":'5-0 5-1 5-2 5-3',"Sobrepeso y obesidad":'6-0 6-1 6-2'},
+'infectologia del adulto':{"Infección y enfermedades infecciosas":'0-0',"Antibióticos y agentes antimicrobianos":'0-2',"IVRA (generalidades)":'1-0',"IVRA especiales":'1-4 1-5',"IVR bajas":'1-6 1-7 1-9',"gastroenterologia>Diarrea aguda y crónica":'2-0',"IVU":'3-0 3-1 3-2',"EIP":'4-1',"Piodermias":'5-0',"Fascitis necrosante":'5-1',"Tétanos, botulismo y rabia":'6-3 6-4',"Infección por CVC":'7-0',"IVU por sonda":'7-1',"Trasplantados":'7-3'},
+'psiquiatria':{"Historia clínica psiquiátrica":'0-0 0-1',"Trastornos de ansiedad, pánico, estrés postraumático y TOC":'2-0 2-1 2-2 2-3 2-4',"Trastornos somatomorfos, disociativos, conversivos y facticios":'3-0 3-1 3-2 3-3 3-4',"Trastornos del afecto":'4-0 4-1 4-2',"Trastornos psicóticos":'5-1 5-4 5-5',"Trastornos por uso de sustancias":'6-0 6-6',"neurologia>GABA y uso racional de benzodiacepinas":'6-4',"Trastornos de personalidad":'7-1',"Trastornos de adaptación":'8-0',"Trastornos de la conducta alimentaria":'9-0 9-2 9-3',"Respuesta sexual humana y trastornos parafílicos":'10-1',"Trastornos del sueño":'11-1 11-2',"neurologia>Noradrenalina y serotonina en depresión y TDAH":'12-0',"Psiquiatría de la infancia y la adolescencia":'12-1 12-2 12-3 12-4',"neurologia>Trastorno neurocognitivo":'13-0'},
+'neurologia':{"Generalidades y embriología del sistema nervioso":'0-1',"Líquido cefalorraquídeo y presión intracraneal":'1-0',"Hidrocefalias":'1-1',"Circulación cerebral y trombosis venosa":'1-2',"EVC isquémica y ataque isquémico transitorio":'1-3',"Hematomas intracraneales y hemorragia subaracnoidea":'1-4',"Neoplasias del sistema nervioso central":'1-7',"Temblor y parkinsonismo":'2-2',"Acetilcolina y miastenia gravis":'2-5',"Epilepsias y estatus epiléptico":'2-9',"Glutamato, epilepsia focal y farmacorresistencia":'2-10 2-11',"Examen mental y funciones superiores":'3-0',"Nervios olfatorio y óptico":'3-1 3-2',"Hipertensión intracraneal, Glasgow y hernias":'3-4',"Hipoacusia y vértigo":'3-7',"Nervios craneales IX a XII":'3-8',"Sistema motor y síndromes de motoneurona":'3-9',"Sistema sensitivo y vías de conducción":'3-11',"Exploración cerebelosa y tipos de marcha":'3-12',"Corea, balismo y distonía":'3-13',"Cefaleas y signos de alarma":'4-0'},
+'practica clinica ii':{"gastroenterologia>Enfermedad por reflujo gastroesofágico":'0-0',"gastroenterologia>Métodos diagnósticos en gastroenterología":'0-1',"gastroenterologia>Hemorragia variceal":'0-2',"gastroenterologia>Acalasia":'0-3',"gastroenterologia>Gastritis":'0-4',"gastroenterologia>Enfermedad ulcerosa gastroduodenal":'0-5 0-6 0-10',"gastroenterologia>Obstrucción intestinal":'0-8 0-9',"gastroenterologia>Síndrome de absorción intestinal deficiente":'0-11',"gastroenterologia>Síndrome de intestino irritable":'0-12',"gastroenterologia>Amebiasis":'0-13',"gastroenterologia>Tumores intestinales, pólipos, neuroendocrinos y GIST":'0-14 0-15',"gastroenterologia>Absceso hepático amebiano":'0-16',"gastroenterologia>Cirrosis hepática":'0-17 0-18',"gastroenterologia>Pancreatitis aguda":'0-19',"gastroenterologia>Coledocolitiasis y colangitis":'0-21',"neurologia>EVC isquémica y ataque isquémico transitorio":'1-0 1-1',"neurologia>Enfermedad vascular cerebral":'1-2',"optativa profesionalizante i>Crisis hipertensivas":'1-3',"neurologia>Hematomas intracraneales y hemorragia subaracnoidea":'1-4 1-6',"neurologia>Hipertensión intracraneal, Glasgow y hernias":'1-5 1-7',"neurologia>Epilepsias y estatus epiléptico":'1-8',"infectologia del adulto>Meningitis":'1-10 3-2',"infectologia del adulto>Absceso cerebral":'1-11',"infectologia del adulto>Sífilis":'1-12',"neurologia>Neoplasias del sistema nervioso central":'1-13',"neurologia>Cefaleas y signos de alarma":'1-14',"neurologia>Hipoacusia y vértigo":'1-15',"neurologia>Generalidades y embriología del sistema nervioso":'1-16',"endocrinologia>GH y acromegalia":'2-0',"endocrinologia>Tumores hipofisiarios":'2-1',"endocrinologia>Bocio":'2-2',"endocrinologia>Tiroides e hipotiroidismo":'2-3',"endocrinologia>Nódulo tiroideo y tumores de tiroides":'2-4',"endocrinologia>Diabetes mellitus tipo 2":'2-5',"endocrinologia>Sobrepeso y obesidad":'2-6',"endocrinologia>Insuficiencia suprarrenal y crisis suprarrenal":'2-7',"endocrinologia>Hiperaldosteronismo primario y secundario":'2-8',"endocrinologia>Síndrome de ovario poliquístico":'2-9',"endocrinologia>Hiperprolactinemia":'2-13',"endocrinologia>Hipogonadismo masculino":'2-14',"infectologia del adulto>IVRA (generalidades)":'3-0',"infectologia del adulto>Diarrea infecciosa":'3-1',"infectologia del adulto>IVU":'3-3',"infectologia del adulto>Infección por CVC":'3-4',"infectologia del adulto>Vacunas":'3-5',"infectologia del adulto>Dengue":'3-6',"infectologia del adulto>Principios de terapia antimicrobiana":'3-7',"psiquiatria>Trastornos de personalidad":'4-0',"psiquiatria>Trastornos de ansiedad, pánico, estrés postraumático y TOC":'4-1',"psiquiatria>Trastornos psicóticos":'4-2 4-3',"psiquiatria>Trastornos del afecto":'4-4',"psiquiatria>Psicogeriatría y trastornos neurocognitivos":'4-5',"psiquiatria>Trastornos de adaptación":'4-7'},
+'salud ambiental':{"gastroenterologia>Enfermedades infecciosas del intestino delgado":'2-1 6-0 6-1',"infectologia del adulto>Dengue":'4-1',"infectologia del adulto>Rickettsiosis":'4-2',"infectologia del adulto>Tétanos, botulismo y rabia":'4-5'}};
+let aliasIx=null;
+function aliasFind(s,name){if(!aliasIx){aliasIx={};for(const k in LIB_ALIAS)for(const t in LIB_ALIAS[k])for(const id of LIB_ALIAS[k][t].split(' ')){const[u,i]=id.split('-');aliasIx[k+'|'+normT(PROGRAMAS[k][u].split('::')[1].split('|')[i])]=t;}}
+  const pk=x=>{const k=deacc(x.name).trim();return PROG_ALIAS[k]||k;},a=aliasIx[pk(s)+'|'+normT(name)];if(!a)return null;
+  const[m,t]=a.includes('>')?a.split('>'):[null,a],o=m?S.subjects.find(x=>pk(x)===m):s;return o&&(o.lib||[]).find(e=>normT(e.name)===normT(t))||null;}
+function libFind(s,name){if(!s)return null;const al=aliasFind(s,name);if(al)return al;const L=s.lib;if(!L||!L.length)return null;const k=normT(name);
   let x=L.find(e=>normT(e.name)===k);if(x)return x;
   x=L.find(e=>{const a=normT(e.name);return a.length>3&&k.length>3&&(a.includes(k)||k.includes(a));});if(x)return x;
   const W=n=>normT(n).split(' ').filter(w=>w.length>2).length;let best=null,bs=0;
@@ -2138,9 +2159,9 @@ function libAdd(s,fs){s.lib=s.lib||[];let n=0;
   s.updated=Date.now();return n;}
 // pega el apunte de la biblioteca a un tema sin apuntes y le fabrica sus tarjetas; regresa cuántas tarjetas hizo
 function attachLib(s,t){if(!t||t.notes||t.driveMd)return 0;const e=libFind(s,t.name);if(!e)return 0;
-  t.driveMd=e.driveMd;t.driveAt=Date.now();t.lib=e.id;return S.cards.some(c=>c.topicId===t.id)?0:botCards(s,t,e.driveMd);}
+  t.driveMd=e.driveMd;t.driveAt=Date.now();t.lib=e.id;return S.cards.some(c=>c.topicId===t.id)?0:botCards(s,t,e.driveMd,true);}
 function libAdmit(sid,lid){const s=subjById(sid),e=s&&(s.lib||[]).find(x=>x.id===lid);if(!e)return;const U=sylOf(s);
-  if(U)for(const u of U)for(const it of u.items)if(libFind(s,it.name)===e){sylMark(sid,it.id);return;}
+  const hit=U?U.flatMap(u=>u.items).filter(it=>libFind(s,it.name)===e):[],ex=hit.find(it=>normT(it.name)===normT(e.name))||(hit.length===1?hit[0]:null);if(ex){sylMark(sid,ex.id);return;} // si cubre varios temas, entra con su propio nombre
   const t={id:uid(),name:e.name,prio:2,parcial:curParcial(s),seen:todayKey(),archived:false,created:Date.now(),updated:Date.now()};s.topics.push(t);
   const nc=attachLib(s,t);save();refreshCache();toast(`🛏️ Ingresó «${esc(t.name)}»${nc?' · 🤖 '+nc+' tarjetas de su apunte':''}`,'gold');openSubjectPanel(s.ward,'apuntes');}
 // tema sin apunte del mismo nombre: escoger cuál de la biblioteca le toca (los más parecidos primero)
@@ -2191,7 +2212,9 @@ function genCards(md,tn){const out=[],L=String(md||'').replace(/\r/g,'').split('
     const m=/^#{2,3}\s+(.+)$/.exec(line);if(m){flush();sec=m[1].trim();continue;}
     if(/^#\s/.test(line))continue;buf.push(line);}
   flush();return out;}
-function botCards(s,t,md){const seen=new Set(S.cards.filter(c=>c.topicId===t.id).map(c=>normTxt(c.front)));let n=0;
+// solo=true: si otro tema ya usa el mismo apunte, no repite sus tarjetas
+function botCards(s,t,md,solo){const same=new Set([t.id]);if(solo&&t.lib)for(const x of S.subjects.flatMap(y=>y.topics))if(x.lib===t.lib)same.add(x.id);
+  const seen=new Set(S.cards.filter(c=>same.has(c.topicId)).map(c=>normTxt(c.front)));let n=0;
   for(const[f,b]of genCards(md,t.name)){const k=normTxt(f);if(seen.has(k))continue;seen.add(k);S.cards.push(newCard(s.id,t.id,f,b));n++;}
   if(n){t.updated=Date.now();save();refreshCache();}return n;}
 function botTopic(tid){const[t,s]=topicById(tid);if(!t)return;const e=libFind(s,t.name),md=t.driveMd||t.notes||(e&&e.driveMd);
@@ -2372,7 +2395,9 @@ async function subjMdFromDrive(s,quiet){const fs=[];let pn='';
   return{pn,fs};}// (solo el dueño) arma apuntes.json con los .md de todas sus materias, para publicarlo junto al juego
 async function exportBundle(){if(!S.settings.gFull){toast('Activa 🗂️ Todo mi Drive primero','red');return;}
   try{if(!(await gToken(true)))return;const out={v:1,made:new Date().toISOString().slice(0,10),subjects:[]};
-    for(const s of S.subjects){const r=await subjMdFromDrive(s,true);if(r)out.subjects.push({name:s.name,files:r.fs});}
+    for(const s of S.subjects){const r=await subjMdFromDrive(s,true),bs=bundleFor(await bundleGet()||{},s),fs=r?r.fs:[],has=new Set(fs.map(f=>normT(mdHead(f.text,f.name))));
+      for(const f of bs&&bs.files||[])if(f.src==='ia'&&!has.has(normT(mdHead(f.text,f.name))))fs.push(f); // los que no están en Drive no se pierden
+      if(fs.length)out.subjects.push({name:s.name,files:fs});}
     if(!out.subjects.length){toast('No encontré apuntes de ninguna materia','red');return;}
     const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(out)],{type:'application/json'}));a.download='apuntes.json';a.click();
     toast(`📦 apuntes.json listo: ${out.subjects.length} materias, ${out.subjects.reduce((n,s)=>n+s.files.length,0)} apuntes`,'gold');}catch(e){toast('⚠️ '+esc(e.message),'red');}}
@@ -2387,6 +2412,7 @@ async function seedFromBundle(){if(VISIT||location.protocol==='file:')return 0;
   for(const s of S.subjects){const bs=bundleFor(b,s);if(!bs)continue;const mark=made+'|'+bs.name;if(s.seeded===mark)continue;
     if(!(s.seeded===undefined&&S.settings.seeded===made&&(s.lib||[]).length)){nF+=libAdd(s,bs.files||[]);for(const t of s.topics)attachLib(s,t);} // partidas de antes: ya los tenían
     s.seeded=mark;ch=true;}
+  if(ch)for(const s of S.subjects)for(const t of s.topics)if(!t.archived)attachLib(s,t); // los que toman su apunte de otra materia
   if(ch){S.settings.seeded=made;invalidate();persist();if(nF&&cloudReady)cloudSoon();refreshCache();}
   if(nF)toast(`📗 ${nF} apuntes base nuevos en la biblioteca de tus materias`,'gold');return nF;}
 // al abrir o renombrar una materia: le llegan sus apuntes y, si su estación está abierta, se actualiza
@@ -3179,7 +3205,7 @@ document.addEventListener('mousedown',e=>{if(e.target.closest?.('[data-fm]'))e.p
 document.addEventListener('keydown',e=>{if(!DE)return;if(e.target.isContentEditable&&e.key==='Enter'&&!e.target.matches('[data-tx]'))e.preventDefault();if(e.key==='Enter'&&e.target.matches?.('.de-b:not(.act)')){e.preventDefault();e.target.click();}});
 document.addEventListener('change',e=>{const f=DE&&e.target.matches?.('[data-file]')&&e.target.files[0];if(!f)return;const im=new Image();im.onerror=()=>toast('⚠️ No se pudo abrir esa imagen','red');
   im.onload=()=>{const k=Math.min(1,1000/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=Math.round(im.width*k);c.height=Math.round(im.height*k);const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.drawImage(im,0,0,c.width,c.height);URL.revokeObjectURL(im.src);const u=c.toDataURL('image/jpeg',.72);
-    imgClean();if(JSON.stringify(S).length+u.length>4.4e6){toast('⚠️ Ya no cabe otra imagen en tu partida: borra alguna que no uses','red');return;}
+    imgClean();if(packed().length+u.length>4.9e6){toast('⚠️ Ya no cabe otra imagen en tu partida: borra alguna que no uses','red');return;}
     deSnap();deRead();const id='i'+uid();(S.imgs=S.imgs||{})[id]=u;DE.m.id=id;DE.m.tags=[];DE.B[DE.act].src=imgSrc(DE.m);deCommit();deDraw();};im.src=URL.createObjectURL(f);});
 // quita de la partida las fotos que ningún apunte usa (las que aún se pueden recuperar con Deshacer se quedan)
 function imgClean(){if(!S.imgs)return;const all=S.subjects.flatMap(s=>[s,...s.topics,...(s.lib||[])]).map(o=>(o.driveMd||'')+(o.notes||'')).join('')+(DE?DE.undo.join(''):'');for(const k in S.imgs)if(!all.includes(k))delete S.imgs[k];}
