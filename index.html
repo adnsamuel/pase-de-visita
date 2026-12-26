@@ -4,6 +4,13 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Pase de Visita</title>
+<meta name="description" content="Juego gratis de estudio para medicina: cada materia es un servicio del hospital, cada tema un paciente, y tus repasos lo curan.">
+<meta property="og:type" content="website"><meta property="og:locale" content="es_MX"><meta property="og:site_name" content="Pase de Visita">
+<meta property="og:title" content="Pase de Visita · Estudia medicina jugando">
+<meta property="og:description" content="Cada materia es un servicio del hospital, cada tema un paciente, y tus repasos lo curan. Gratis, en el navegador.">
+<meta property="og:url" content="https://adnsamuel.github.io/pase-de-visita/">
+<meta property="og:image" content="https://adnsamuel.github.io/pase-de-visita/vista-previa.png"><meta property="og:image:type" content="image/png"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta property="og:image:alt" content="Hospital en pixel art al atardecer con el título Pase de Visita">
+<meta name="twitter:card" content="summary_large_image">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@400;600;700&family=Press+Start+2P&display=swap" rel="stylesheet">
 <style>
@@ -12,6 +19,7 @@ html,body{margin:0;height:100%;overflow:hidden;background:#1a1c2c;font-family:"C
 #g{position:absolute;left:0;top:0;image-rendering:pixelated;image-rendering:crisp-edges}
 #o{position:absolute;left:0;top:0;pointer-events:none}
 #hud{position:absolute;top:8px;left:8px;right:8px;display:flex;gap:8px;flex-wrap:wrap;pointer-events:none;z-index:5}
+#hud .mo{display:none;cursor:pointer}
 .chip{background:#f4f4f4;border:3px solid #1a1c2c;box-shadow:3px 3px 0 #1a1c2c88;padding:4px 8px;font-weight:bold;font-size:13px;white-space:nowrap;pointer-events:auto;cursor:help}
 .bar{display:inline-block;width:80px;height:10px;border:2px solid #1a1c2c;background:#c2c3c7;vertical-align:middle;margin:0 6px}
 .bar>i{display:block;height:100%;background:#63c74d}
@@ -187,7 +195,7 @@ input,textarea,select{border-radius:0;color:var(--ink);max-width:100%;min-width:
   #dch .b{width:100%}
   .creator canvas{width:100%;height:auto;aspect-ratio:2/1}
   #hud{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;right:0;left:0;top:0;padding:6px;gap:5px}
-  #hud::-webkit-scrollbar{display:none}
+  #hud::-webkit-scrollbar{display:none} #hud:not(.more) .x{display:none} #hud.more{flex-wrap:wrap} #hud .mo{display:block;position:sticky;right:0}
   .chip{font-size:11px;padding:3px 6px;box-shadow:2px 2px 0 #1a1c2c88}.bar{width:44px}
   #hint{font-size:11px;bottom:auto;top:44px;max-width:96vw}
   #toasts{left:8px;right:8px;bottom:auto;top:6px;align-items:stretch}.toast{max-width:none;font-size:12.5px;padding:6px 10px}
@@ -1075,7 +1083,7 @@ document.addEventListener('keydown',e=>{
       if((k===' '||k==='enter')&&!sess.shown){e.preventDefault();reveal();return;}
       if(sess.shown&&['1','2','3','4'].includes(k)){e.preventDefault();rate(+k);return;}
       if(sess.shown&&k===' '){e.preventDefault();rate(3);return;}
-    }else if(sess&&sess.finished&&(k==='enter'||k===' ')){e.preventDefault();closeModal();}
+    }else if(sess&&sess.finished&&(k==='enter'||k===' ')){e.preventDefault();if(e.repeat)return;const a=document.activeElement,b=a&&a.closest&&a.closest('#modal button')||$('#modal [data-focus]');b?b.click():closeModal();}
     return;
   }
   if(typing)return;
@@ -1247,7 +1255,7 @@ function drawChaos(c,fl){if(!S.player)return;const t=tAnim;
   if(fl){if(CH.lvl>=3){const r=srand(4242);c.fillStyle='#4a4f5a';for(let k=0;k<(CH.lvl-2)*6;k++){let px=2*T+r()*(MW-5)*T,py=13*T+r()*3*T;for(let s=0;s<10;s++){c.fillRect(Math.round(px),Math.round(py),1,1);px+=r()*3-1;py+=r()*2-1;}}}return;}
   if(CH.lvl>=3){const a=.05+.07*Math.max(0,Math.sin(tAnim*(CH.lvl===4?9:5)));c.fillStyle=`rgba(228,59,68,${a})`;c.fillRect(2*T,13*T,(MW-4)*T,4*T);}
 }
-function chaosLabels(){if(!S.player)return;const sw=S.settings.swear!==false;
+function chaosLabels(){if(!S.player)return;const sw=S.settings.swear===true; // apagado salvo que el jugador lo active
   for(let w=0;w<NW;w++){const L=wl(w),s=subjOfWard(w);if(!L||!s||!inWard(w))continue;
     const np=objs.find(o=>o.type==='npc'&&o.ward===w);if(np&&L>=2)label((L>=4?'🤬 ':'😠 ')+DOC_MAD[L],np.x,np.y-38,'#b13e53ee','#fff',10);
     // un paciente se queja a la vez, rotando cada ~3 s
@@ -1454,11 +1462,11 @@ function updateHud(){
   const r=rankOf(S.xp),cur=RANKS[r][1],nxt=RANKS[r+1]?.[1],p=nxt?100*(S.xp-cur)/(nxt-cur):100;
   const n=dayCount(todayKey()),goal=S.settings.dailyGoal;
   $('#hud').innerHTML=`<div class=chip title="Tu grado y experiencia. Ganas XP al repasar; con suficiente XP asciendes (MIP → R1 → R2 → R3 → Jefe).">🩺 ${esc(S.player.name)} · ${RANKS[r][0]}<span class=bar><i style="width:${p}%"></i></span>${S.xp} XP</div>
-  <div class=chip title="Tarjetas repasadas hoy contra tu meta diaria (cámbiala en Recepción).">📅 Meta de hoy<span class=bar><i style="width:${Math.min(100,100*n/goal)}%;background:#0099db"></i></span>${n}/${goal}</div>
-  <div class=chip title="Días seguidos con al menos 10 repasos.">🔥 Guardia: ${streak()} d</div>${chaosChip()}<div class=chip title="Plan de hoy en todas tus materias: repasos que tocan + tarjetas nuevas repartidas para llegar a cada examen a tiempo.">📋 Hoy: ${cache.plan} tarjetas</div>
-  <div class=chip title="Todo se guarda en este equipo; funciona sin internet.">${online?'🟢 En línea':'🔴 Sin red'} · guardado local</div>
-  <div class=chip style="cursor:pointer;background:#fee761" title="Abre el mapa del hospital: haz clic en un lugar y te guío hasta ahí (tecla M)." onclick="openMap()">🗺️ Mapa (M)</div>
-  <div class=chip style="cursor:pointer" title="Sal al frente del hospital: amigos, tops y ajustes." onclick="showHome()">🏠 Inicio</div><div class=chip style="cursor:pointer" title="Pon adornos y cambia los pisos y el mobiliario de tus salas" onclick="DEC.on?stopDecor():startDecor()">${DEC.on?'✔ Terminar de decorar':'🛠️ Decorar'}</div>`;
+  <div class=chip title="Tarjetas repasadas hoy contra tu meta diaria (cámbiala en Recepción).">📅<span class=x> Meta de hoy</span><span class=bar><i style="width:${Math.min(100,100*n/goal)}%;background:#0099db"></i></span>${n}/${goal}</div>
+  <div class="chip x" title="Días seguidos con al menos 10 repasos.">🔥 Guardia: ${streak()} d</div>${chaosChip().replace('class=chip','class="chip x"')}<div class="chip x" title="Plan de hoy en todas tus materias: repasos que tocan + tarjetas nuevas repartidas para llegar a cada examen a tiempo.">📋 Hoy: ${cache.plan} tarjetas</div>
+  <div class="chip${online?' x':''}" title="Todo se guarda en este equipo; funciona sin internet.">${online?'🟢 En línea':'🔴 Sin red'} · guardado local</div>
+  <div class="chip x" style="cursor:pointer;background:#fee761" title="Abre el mapa del hospital: haz clic en un lugar y te guío hasta ahí (tecla M)." onclick="openMap()">🗺️ Mapa (M)</div>
+  <div class="chip x" style="cursor:pointer" title="Sal al frente del hospital: amigos, tops y ajustes." onclick="showHome()">🏠 Inicio</div><div class="chip${DEC.on?'':' x'}" style="cursor:pointer" title="Pon adornos y cambia los pisos y el mobiliario de tus salas" onclick="DEC.on?stopDecor():startDecor()">${DEC.on?'✔ Terminar de decorar':'🛠️ Decorar'}</div><div class="chip mo" role=button aria-label="Más opciones" onclick="$('#hud').classList.toggle('more');updateHud()">${$('#hud').classList.contains('more')?'✕ Menos':'☰ Más'}</div>`;
 }
 
 // ---------- sonido "blablá"
@@ -1865,7 +1873,22 @@ function curPlan(){syncCustomPlan();if(!CURRICULA[S.settings.plan]&&S.subjects&&
 const CUR=()=>CURRICULA[curPlan()||'2018'];
 function guessPlanFloor(P){let best=0,bn=0;const C=CURRICULA[P];for(const k in C){const n=C[k].filter(m=>S.subjects.some(s=>deacc(s.name).startsWith(deacc(niceName(m)).slice(0,10)))).length;if(n>bn){bn=n;best=+k;}}return[best||null,bn];}
 function guessFloor(){return curPlan()?guessPlanFloor(curPlan())[0]:null;}
-function loadSemester(n){if(!curPlan()){toast('Primero elige tu plan de estudios');return;}const C=CUR();if(!C[n])return;sfx('elev');S.floor=n;bulkSubjects(C[n].join('\n'));save();closeModal();toast('🛗 Bienvenido(a) al piso '+n+' ('+planName(curPlan())+'): se abrieron los servicios de tu semestre','gold');}
+function loadSemester(n){if(!curPlan()){toast('Primero elige tu plan de estudios');return;}const C=CUR();if(!C[n])return;
+  if(S.subjects.length){if(!floorFree()){openElevator();return;} // corregir el piso: solo si los servicios siguen vacíos
+    if(!confirm('¿Cambiar al piso '+n+'? Se cierran tus '+S.subjects.length+' servicios vacíos (y sus fechas de examen) y se abren los del piso '+n+'.'))return;
+    for(const s of S.subjects.slice())removeSubject(s.id);}
+  sfx('elev');S.floor=n;bulkSubjects(C[n].join('\n'));save();if(typeof syncProfile==='function')syncProfile();closeModal();toast('🛗 Bienvenido(a) al piso '+n+' ('+esc(planName(curPlan()))+'): se abrieron los servicios de tu semestre','gold');openExamDates(true);}
+// fechas del próximo examen de todas las materias en una sola tabla
+function openExamDates(first){if(!S.subjects.length){toast('Primero abre tus materias');return;}
+  modal(`<div class=win><h2>📅 Fechas de examen</h2><p>${first?'Último paso, opcional. ':''}Pon la fecha del próximo examen de cada materia y el juego reparte tus repasos para que llegues a tiempo. Deja vacías las que no sepas.</p>
+   ${S.subjects.map(s=>{const e=nextExam(s);return`<div class=row style="align-items:center"><label for="xd${s.id}" style="flex:1 1 150px"><b>${esc(s.name)}</b>${e?` <span class=muted>${esc(e.name)}</span>`:''}</label><input type=date id="xd${s.id}" min="${todayKey()}" value="${e?e.date:''}"></div>`;}).join('')}
+   <div class=tip>Puedes cambiarlas cuando quieras en el elevador o en la estación de enfermería de cada materia.</div>
+   <div class=row style="justify-content:flex-end;flex-wrap:wrap"><button class=b onclick="closeModal()">${first?'Ahora no':'Cancelar'}</button><button class="b pri" onclick="saveExamDates()">Guardar fechas</button></div></div>`);}
+function saveExamDates(){let n=0,past=0;const tk=todayKey();
+  for(const s of S.subjects){const el=$('#xd'+s.id);if(!el)continue;const v=el.value,e=nextExam(s);if(v===(e?e.date:''))continue;if(v&&v<tk){past++;continue;}
+    s.exams=s.exams||[];if(e)e.date=v;else{const b=s.exams.find(x=>!x.date);if(b)b.date=v;else{const u=s.exams.map(x=>x.name);s.exams.push({id:uid(),name:PARC.find(p=>!u.includes(p))||'Final',date:v});}}
+    s.updated=Date.now();n++;}
+  if(n){save();refreshCache();}closeModal();toast((n?'📅 '+n+(n===1?' fecha guardada':' fechas guardadas'):'Sin cambios en las fechas')+(past?' · '+past+' no se guardaron por ser pasadas':''),n?'gold':'');}
 function setPlan(p){syncCustomPlan();if(!CURRICULA[p])return;S.settings.plan=p;persist();if(typeof syncProfile==='function')syncProfile();const el=$('#fpick');if(el)el.outerHTML=floorPicker();}
 const PLAN_NAMES={'2025':'UAA Médico Cirujano 2025','2018':'UAA Médico Cirujano 2018','custom':'Plan propio'};
 const planName=k=>k==='custom'?((S.customPlan&&S.customPlan.name)||PLAN_NAMES.custom):(PLAN_NAMES[k]||('Plan '+k));
@@ -1878,10 +1901,23 @@ function openPlanEditor(back,src){const cp=S.customPlan||{};let F=cp.floors||{};
    <p>Para estudiantes de otras universidades: escribe las materias de cada semestre (piso), <b>una por renglón</b>, máximo ${PLAN_MAX} por piso. Deja vacío un piso que no uses.</p>
    <h3>Nombre del plan</h3><input id=cpName maxlength=40 value="${esc(nm)}" placeholder="Ej. UNAM Médico Cirujano 2010">
    <div class=row style="flex-wrap:wrap;align-items:center"><span class=muted>Empezar desde:</span>${['2025','2018'].map(k=>`<button class="b mini" onclick="openPlanEditor('${back}','${k}')">${esc(PLAN_NAMES[k])}</button>`).join('')}</div>
+   <div class=row style="flex-wrap:wrap;align-items:center"><span class=muted>Compartir:</span><label class="b mini" style="cursor:pointer">📥 Abrir plan<input type=file accept=".json,application/json" style="display:none" onchange="importPlan(this)"></label><button class="b mini" onclick="exportPlan()">📤 Exportar plan</button></div>
    ${Array.from({length:PLAN_FLOORS},(_,i)=>i+1).map(n=>`<h3>Piso ${n}</h3><textarea id=cpF${n} rows=3 style="width:100%;box-sizing:border-box" placeholder="Materia 1&#10;Materia 2">${esc((F[n]||[]).map(niceName).join('\n'))}</textarea>`).join('')}
    <div class=tip>Tus servicios ya abiertos no cambian: el plan solo define qué materias trae cada piso al abrirlo en el elevador.</div>
    <div class=row style="justify-content:flex-end;flex-wrap:wrap">${S.customPlan?`<button class="b mini" onclick="delPlanCustom('${back}')">🗑️ Borrar mi plan</button>`:''}<button class=b onclick="planEditorBack('${back}')">Cancelar</button><button class="b pri" onclick="savePlanCustom('${back}')">Guardar</button></div></div>`);}
 function planEditorBack(back){if(back==='home'){closeModal();renderHome();}else openElevator();}
+// compartir planes: el archivo solo lleva nombre y materias; al abrirlo llena el editor y no guarda hasta tocar Guardar
+function exportPlan(){const floors={};for(let n=1;n<=PLAN_FLOORS;n++){const L=($('#cpF'+n)?.value||'').split('\n').map(x=>x.trim()).filter(Boolean);if(L.length)floors[n]=L;}
+  if(!Object.keys(floors).length){toast('Escribe al menos una materia en algún piso');return;}
+  const name=($('#cpName').value||'').trim()||PLAN_NAMES.custom,a=document.createElement('a');
+  a.href=URL.createObjectURL(new Blob([JSON.stringify({tipo:'pase-de-visita-plan',v:1,name,floors},null,1)],{type:'application/json'}));
+  a.download='plan-'+(deacc(name).replace(/[^a-z0-9]+/gi,'-').replace(/^-+|-+$/g,'')||'propio')+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000);toast('📤 Plan exportado: pásale el archivo a tus compañeros');}
+async function importPlan(inp){const f=inp.files[0];if(!f)return;
+  try{const d=JSON.parse(await f.text());inp.value='';if(!d||d.tipo!=='pase-de-visita-plan'||!d.floors||typeof d.floors!=='object')throw 0;let tot=0;const F={};
+    for(let n=1;n<=PLAN_FLOORS;n++){F[n]=(Array.isArray(d.floors[n])?d.floors[n]:[]).filter(x=>typeof x==='string').map(x=>x.replace(/\s+/g,' ').trim().slice(0,80)).filter(Boolean);tot+=F[n].length;}
+    if(!tot)throw 0;if(!$('#cpName'))return;$('#cpName').value=String(d.name||'').slice(0,40);for(let n=1;n<=PLAN_FLOORS;n++)$('#cpF'+n).value=F[n].join('\n');
+    toast('📥 Plan cargado: revísalo y toca Guardar','gold');}
+  catch(e){inp.value='';toast('Ese archivo no es un plan de Pase de Visita','red');}}
 function savePlanCustom(back){const floors={};let tot=0,cut=0;
   for(let n=1;n<=PLAN_FLOORS;n++){const el=$('#cpF'+n);if(!el)continue;const seen=new Set();let L=el.value.split('\n').map(x=>x.trim()).filter(x=>x&&!seen.has(deacc(x))&&seen.add(deacc(x)));
     if(L.length>PLAN_MAX){cut+=L.length-PLAN_MAX;L=L.slice(0,PLAN_MAX);}if(L.length){floors[n]=L;tot+=L.length;}}
@@ -1891,10 +1927,11 @@ function savePlanCustom(back){const floors={};let tot=0,cut=0;
   toast('✏️ Plan «'+esc(S.customPlan.name)+'» guardado: '+Object.keys(floors).length+' pisos'+(cut?' · se quitaron '+cut+' materias (máx. '+PLAN_MAX+' por piso)':''),'gold');planEditorBack(back);}
 function delPlanCustom(back){if(!confirm('¿Borrar tu plan propio? Tus servicios ya abiertos no se tocan.'))return;delete S.customPlan;if(S.settings.plan==='custom')delete S.settings.plan;syncCustomPlan();persist();if(typeof syncProfile==='function')syncProfile();toast('Plan propio borrado');planEditorBack(back);}
 function floorPicker(){const p=curPlan(),C=CUR();return `<div id=fpick>${planPicker()}${p?`<div class=row style="flex-wrap:wrap">${Object.keys(C).map(k=>`<button class="b mini pri" onclick="loadSemester(${k})" title="${esc(C[k].map(niceName).join(' · '))}">Piso ${k}</button>`).join('')}</div>`:`<div class=tip>Elige primero tu plan de estudios (cambian las materias de cada semestre); después aparecen los pisos.</div>`}</div>`;}
+const floorFree=()=>!S.cards.length&&S.subjects.every(s=>!s.topics.length); // nada que perder: se puede corregir el piso
 function openElevator(){if(!S.floor)S.floor=guessFloor();sfx('ding');
   modal(`<div class=win><h2>🛗 Elevador · Piso ${S.floor||'?'}</h2><p>Cada piso del hospital es un semestre${curPlan()?' · '+esc(planName(curPlan())):''}.</p>
-   ${S.subjects.length?`<div class=tip>🔒 Cambiar de piso solo estará disponible en el <b>modo en línea</b> (Gran Hospital), para no mezclar tus servicios.</div>`:`<p>Elige tu semestre y se abren solos sus servicios:</p>${floorPicker()}`}
-   <div class=row style="justify-content:flex-end"><button class=b data-focus onclick="closeModal()">Cerrar</button></div></div>`);}
+   ${S.subjects.length&&floorFree()?`<p>¿Te equivocaste de semestre? Como todavía no tienes temas ni tarjetas, puedes cambiarlo:</p>${floorPicker()}`:S.subjects.length?`<div class=tip>🔒 Ya tienes temas o tarjetas en este piso. Cambiar de piso solo estará disponible en el <b>modo en línea</b> (Gran Hospital), para no mezclar tus servicios.</div>`:`<p>Elige tu semestre y se abren solos sus servicios:</p>${floorPicker()}`}
+   <div class=row style="justify-content:flex-end;flex-wrap:wrap">${S.subjects.length?`<button class=b onclick="openExamDates()">📅 Fechas de examen</button>`:''}<button class=b data-focus onclick="closeModal()">Cerrar</button></div></div>`);}
 function openBulkSubjects(back){
   modal(`<div class=win><h2>🏥 Abrir varias materias a la vez</h2>
    <p>Escribe o pega tus materias, <b>una por renglón</b> (como vienen en tu horario). Cada una abre su propio servicio, decorado según la especialidad.</p>
@@ -2506,7 +2543,7 @@ function openReception(){
    <div class=row><b>Nuevas por día</b><input type=number min=1 max=300 value="${S.settings.newPerDay}" onchange="S.settings.newPerDay=clamp(+this.value||25,1,300);save()"></div><div class=tip>Cuántas tarjetas nunca vistas entran al día. Más = avanzas rápido, pero mañana tendrás más repasos.</div>
    <div class=row><b>Meta diaria</b><input type=number min=5 max=1000 value="${S.settings.dailyGoal}" onchange="S.settings.dailyGoal=clamp(+this.value||50,5,1000);save()"> <span class=muted>repasos</span></div>
    <div class=row><b>Sonido</b><button class="b mini opt ${S.settings.sound!==false?'on':''}" onclick="S.settings.sound=!(S.settings.sound!==false);save();openReception()">Voces "blablá": ${S.settings.sound!==false?'sí':'no'}</button><button class="b mini opt ${S.settings.sfx!==false?'on':''}" title="Pasos, puertas, tarjetas, elevador y menús" onclick="S.settings.sfx=!(S.settings.sfx!==false);persist();openReception();sfx('ok')">${S.settings.sfx!==false?'🔊':'🔇'} Efectos: ${S.settings.sfx!==false?'sí':'no'}</button></div>
-   <div class=row><b>Caos</b><button class="b mini opt ${S.settings.alarms!==false?'on':''}" title="Alarmas y sirenas cuando tu piso está en caos por ir atrasado" onclick="S.settings.alarms=!(S.settings.alarms!==false);persist();openReception()">🚨 Alarmas: ${S.settings.alarms!==false?'sí':'no'}</button><button class="b mini opt ${S.settings.swear!==false?'on':''}" title="Los pacientes enojados dicen groserías" onclick="S.settings.swear=!(S.settings.swear!==false);persist();openReception()">🤬 Lenguaje fuerte: ${S.settings.swear!==false?'sí':'no'}</button></div>
+   <div class=row><b>Caos</b><button class="b mini opt ${S.settings.alarms!==false?'on':''}" title="Alarmas y sirenas cuando tu piso está en caos por ir atrasado" onclick="S.settings.alarms=!(S.settings.alarms!==false);persist();openReception()">🚨 Alarmas: ${S.settings.alarms!==false?'sí':'no'}</button><button class="b mini opt ${S.settings.swear===true?'on':''}" title="Los pacientes enojados dicen groserías" onclick="S.settings.swear=S.settings.swear!==true;persist();openReception()">🤬 Lenguaje fuerte: ${S.settings.swear===true?'sí':'no'}</button></div>
    <div class=tip>Si vas atrasado (repasos vencidos, poco avance para tus exámenes), tu piso se va poniendo en caos: doctores enojados, pacientes quejándose, grietas, alarmas. Es <b>solo decorativo</b>: sigues jugando igual y cada repaso lo calma.</div>
    <div class=row><b>Música</b><button class="b mini opt ${S.settings.music!==false?'on':''}" title="Música chiptune tranquila; se calla mientras estudias tarjetas" onclick="S.settings.music=!(S.settings.music!==false);persist();openReception()">${S.settings.music!==false?'🎵':'🔇'} Música: ${S.settings.music!==false?'sí':'no'}</button><input type=range min=0 max=100 step=5 style="flex:1;max-width:160px" title="Volumen de la música" value="${Math.round(100*(S.settings.musicVol==null?0.35:S.settings.musicVol))}" oninput="S.settings.musicVol=this.value/100" onchange="persist()"><span class=muted>volumen</span></div>
    <div class=row><b>Google Drive</b><button class="b mini pri" onclick="driveSyncAll(true)">☁️ Conectar y subir${allPend()?` (${allPend()})`:''}</button></div>
@@ -2662,14 +2699,32 @@ function rate(gr){
   nextCard();
 }
 function sevLabel(v){return v>.75?'🔴 Grave':v>.5?'🟠 Delicado':v>.25?'🟡 Mejorando':'🟢 Estable';}
+// qué sigue al terminar: otro paciente con pendientes de hoy (primero de la misma materia) o cuándo volver
+// el tema que más urge hoy (sid: materia preferida)
+function nextTopic(sid){const all=[...cache.topic.values()].filter(t=>!t.archived).sort((a,b)=>(b.subjectId===sid)-(a.subjectId===sid)||b.U-a.U);
+  return all.find(t=>t.due>0)||all.find(t=>t.nw>0&&(t.role==='foco'||t.role==='libre')&&(cache.subj.get(t.subjectId)?.qF||0)>0);}
+const pendTxt=t=>t.due?t.due+(t.due===1?' repaso pendiente':' repasos pendientes'):'tarjetas nuevas para hoy';
+function studyNow(){refreshCache();const t=nextTopic();if(!t){toast('Nada pendiente por hoy 🎉','gold');renderHome();return;}hideHome();startSession({subjectId:t.subjectId,topicId:t.id});}
+function sessNext(){
+  const sid=sess.scope.subjectId,t=nextTopic(sid);
+  const left=S.settings.dailyGoal-dayCount(todayKey()),goal=left>0?` Te faltan <b>${left}</b> para tu meta de hoy.`:' 🎯 Ya cumpliste tu meta de hoy.';
+  if(t){const s=subjById(t.subjectId);return{t,html:`👉 <b>Sigue:</b> ${esc(t.name)}${t.subjectId!==sid?' ('+esc(s.name)+')':''}, con ${pendTxt(t)}.${goal}`};}
+  const eod=endOfToday(),rv=S.cards.filter(c=>c.state!=='new'&&c.due>eod&&cache.topic.get(c.topicId)&&!cache.topic.get(c.topicId).archived);
+  const tm=new Date(eod+1);tm.setHours(23,59,59,999);const n=rv.filter(c=>c.due<=tm.getTime()).length;
+  if(n)return{html:`🌙 Terminaste lo de hoy. <b>Vuelve mañana</b>: ${n===1?'te espera 1 repaso':'te esperan '+n+' repasos'}.`};
+  if(rv.length){const d=dayDiff(Math.min(...rv.map(c=>c.due)));return{html:`🌙 Terminaste lo de hoy. Tu próximo repaso es <b>en ${d} días</b>; mientras, puedes ingresar un tema nuevo.`};}
+  return{html:'🌙 Terminaste lo de hoy. Ingresa un tema nuevo en la estación de enfermería para seguir.'};
+}
 function renderStudy(){
   if(!sess)return;
   if(sess.finished){
+    refreshCache();const nx=sessNext();
     modal(`<div class=win><h2>📋 Entrega de guardia · ${esc(sess.title)}</h2>
      <div class=vitals>${vital('Atendidas',sess.done)}${vital('Aciertos',sess.done?pct(sess.ok/sess.done):'—')}${vital('XP ganada','+'+sess.xp)}${vital('Racha',streak()+' d 🔥')}${vital('Muestras para el lab',S.lab.samples.length)}</div>
      <p>${sess.done?'Buen pase de visita. Los pacientes quedan estables hasta su próxima revisión.':'Sin cambios.'}</p>
-     <div class=tip>${S.lab.samples.length>=5?'Tienes muestras suficientes: presiona Q para que tu estudiante las lleve al laboratorio.':'El algoritmo ya agendó la próxima revisión de cada tarjeta.'}</div>
-     <div class=row style="justify-content:flex-end"><button class="b pri" data-focus onclick="closeModal()">Volver al piso (Enter)</button></div></div>`);
+     <div class=react>${nx.html}</div>
+     ${S.lab.samples.length>=5?`<div class=tip>Tienes muestras suficientes: ${isTouch()?'habla con tu estudiante':'presiona Q'} para que las lleve al laboratorio.</div>`:''}
+     <div class=row style="justify-content:flex-end;flex-wrap:wrap">${nx.t?`<button class=b onclick="closeModal()">Volver al piso</button><button class="b pri" data-focus onclick="startSession({subjectId:'${nx.t.subjectId}',topicId:'${nx.t.id}'})">Seguir con este paciente →</button>`:`<button class="b pri" data-focus onclick="closeModal()">Volver al piso</button>`}</div></div>`);
     return;
   }
   const c=sess.cur,[t]=topicById(c.topicId);
@@ -2809,9 +2864,10 @@ function renderHome(){
      <button class="b blu" onclick="homeSignIn()">Entrar con Google<br><small>Para tus apuntes en Drive, amigos y tops</small></button>`;
   const back=`<button class="b" onclick="homeView='menu';renderHome()">← Volver</button>`;
   let h='';
-  if(homeView==='menu'){
+  if(homeView==='menu'){if(S.player)refreshCache();const nt=S.player?nextTopic():null;
     h=`<h1>PASE DE VISITA</h1><div class=muted>${esc(hospName())}</div>${acct}
-     <button class="b pri" data-focus onclick="goFloor()">🛗 Ir a mi piso${S.floor?' · Piso '+S.floor:''}<br><small>${S.player?`${esc(S.player.name)} · ${me.rank} · ${cache.plan} tarjetas hoy`:'Crea a tu médico y entra al hospital'}</small></button>
+     ${nt?`<button class="b pri" data-focus onclick="studyNow()">▶ Estudiar ahora<br><small>${esc(nt.name)} · ${pendTxt(nt)}</small></button>`:''}
+     <button class="b ${nt?'':'pri'}" ${nt?'':'data-focus'} onclick="goFloor()">🛗 Ir a mi piso${S.floor?' · Piso '+S.floor:''}<br><small>${S.player?`${esc(S.player.name)} · ${me.rank} · ${cache.plan} tarjetas hoy`:'Crea a tu médico y entra al hospital'}</small></button>
      <button class="b yel" onclick="showHome('top');loadTop(topTab)">🏆 Top de jugadores<br><small>Global, de tu salón y de tus amigos</small></button>
      <button class="b" onclick="showHome('amigos')">👥 Amigos<br><small>Tu código: ${me.code} · ${(S.friends||[]).length} agregados</small></button>
      <button class="b" onclick="showHome('hospital')">🏥 Mi hospital<br><small>Nombre, salón, tema, hora, luz, música y adornos</small></button>
