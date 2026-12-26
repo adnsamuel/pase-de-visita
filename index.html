@@ -1865,7 +1865,37 @@ const CURRICULUM_2025={1:['Anatomía I','Biología celular y tisular','Bioquími
  8:['Ortopedia y traumatología','Rehabilitación','Reumatología','Medicina basada en evidencias','Urgencias médico quirúrgicas','Medicina comunitaria y salud ambiental','Bioética','Práctica clínica IV (Cirugía)','Optativa profesionalizante I'],
  9:['Hematología','Oncología','Geriatría','Ginecología','Obstetricia','Práctica clínica V (Medicina interna y Ginecología y Obstetricia)','Taller de prescripción médica','Innovación en medicina'],
  10:['Pediatría','Patología pediátrica','Infectología pediátrica','Genética médica','Salud mental familiar','Medicina legal','Práctica clínica VI (Pediatría)','Seminario de integración III','Optativa profesionalizante II']};
-const CURRICULA={'2018':CURRICULUM_2018,'2025':CURRICULUM_2025};
+// otras universidades (materias tomadas de sus sitios oficiales; enlaces y año en el pull request que las agregó).
+// La clave del plan lleva máximo 6 caracteres: así la guarda el servidor. No cambiar una clave ya publicada.
+const UNAM_1=['Anatomía','Biología Celular e Histología Médica','Bioquímica y Biología Molecular','Embriología Humana','Integración Básico Clínica I','Introducción a la Salud Mental','Salud Pública y Comunidad','Informática Biomédica I'];
+const UNAM_2=['Farmacología','Fisiología','Integración Básico Clínica II','Introducción a la Cirugía','Promoción de la Salud en el Ciclo de Vida','Inmunología','Informática Biomédica II','Microbiología y Parasitología'];
+const CURRICULUM_UNAM={1:UNAM_1,2:UNAM_1,3:UNAM_2,4:UNAM_2,
+ 5:['Epidemiología Clínica y Medicina Basada en Evidencias','Imagenología','Laboratorio Clínico','Medicina Psicológica y Comunicación','Propedéutica Médica y Fisiopatología'],
+ 6:['Anatomía Patológica I','Cardiología','Neumología','Otorrinolaringología','Urología','Psiquiatría','Nefrología','Hematología','Farmacología Terapéutica','Integración Clínico Básica I'],
+ 7:['Anatomía Patológica II','Gastroenterología','Endocrinología','Dermatología','Neurología','Oftalmología','Nutrición Humana','Antropología Médica e Interculturalidad','Genética Clínica'],
+ 8:['Ginecología y Obstetricia','Pediatría','Ambiente, Trabajo y Salud','Rehabilitación','Bioética Médica y Profesionalismo','Historia y Filosofía de la Medicina','Integración Clínico Básica II'],
+ 9:['Cirugía y Urgencias Médicas','Ortopedia y Traumatología','Medicina Legal','Geriatría','Infectología','Algología','Reumatología']};
+const CURRICULUM_UANL={1:['Igualdad de género, diversidad sexual e inclusión','Cultura de paz y derechos humanos','Liderazgo, emprendimiento e innovación','Optativa I (formación inicial general)','Introducción a las ciencias de la salud','Bioquímica y biología molecular','Embriología','Introducción a la medicina'],
+ 2:['Ética, transparencia y cultura de la legalidad','Responsabilidad social y desarrollo sustentable','Optativa II (formación inicial general)','Biología celular','Anatomía humana','Histología funcional','Integración básico clínica'],
+ 3:['Fisiología','Bioética','Genética','Bioestadística','Optativa I (formación básica)','Optativa II (formación básica)'],
+ 4:['Microbiología','Medicina preventiva','Inmunología','Optativa III (formación básica)','Optativa IV (formación básica)'],
+ 5:['Patología','Farmacología y toxicología','Nutrición en el primer nivel de atención','Calidad y seguridad en la atención de la salud','Medicina forense','Optativa I (formación profesional)'],
+ 6:['Propedéutica médica','Imagenología','Patología clínica','Metodología de la investigación en salud','Correlación clínico patológica','Optativa II (formación profesional)'],
+ 7:['Medicina interna I','Psiquiatría','Seminario para el desempeño profesional'],
+ 8:['Cirugía I','Epidemiología y salud pública'],
+ 9:['Medicina interna II','Cirugía II','Medicina familiar'],
+ 10:['Ginecología y obstetricia','Medicina interna III','Estrategias empresariales y digitales en medicina','Terapéutica médica','Urgencias','Pediatría','Cirugía III']};
+const CURRICULUM_IPN={1:['Anatomía Humana','Embriología Humana','Introducción a la Salud Pública'],
+ 2:['Bioquímica Médica I','Neuroanatomía','Histología Humana','Bioética'],
+ 3:['Bioquímica Médica II','Fisiología Humana','Antropología Médica','Metodología de la Investigación I'],
+ 4:['Inmunología Médica','Informática Médica','Microbiología y Parasitología','Metodología de la Investigación II'],
+ 5:['Farmacología','Nutriología','Anatomía Patológica General','Genética'],
+ 6:['Introducción a la Clínica','Terapéutica Médica','Fisiopatología General','Psicología Médica'],
+ 7:['Clinopatología del Aparato Músculo Esquelético','Dermatología','Ginecología y Obstetricia I','Alergología','Clinopatología del Aparato Respiratorio','Urología'],
+ 8:['Infectología','Clinopatología del Aparato Digestivo','Anatomía Patológica Especial','Anestesiología','Introducción a la Cirugía','Endocrinología','Pediatría','Estomatología'],
+ 9:['Cirugía','Urgencias Médico Quirúrgicas','Hematología','Ginecología y Obstetricia II','Oftalmología','Nefrología','Clinopatología del Aparato Cardiovascular','Medicina Legal'],
+ 10:['Salud Pública','Medicina del Trabajo','Psiquiatría','Neurología','Inglés Médico','Otorrinolaringología','Oncología','Geriatría']};
+const CURRICULA={'2018':CURRICULUM_2018,'2025':CURRICULUM_2025,'unam10':CURRICULUM_UNAM,'uanl':CURRICULUM_UANL,'ipn98':CURRICULUM_IPN};
 // si aún no eligió plan pero ya tiene materias (partidas de antes), deduce el plan que mejor coincide
 // plan propio (otras universidades): S.customPlan={name,floors:{1:[...],...}}; se usa como CURRICULA.custom
 function syncCustomPlan(){const f=S.customPlan&&S.customPlan.floors;const ok=f&&Object.keys(f).some(k=>f[k]&&f[k].length);if(ok)CURRICULA.custom=f;else delete CURRICULA.custom;}
@@ -1890,7 +1920,10 @@ function saveExamDates(){let n=0,past=0;const tk=todayKey();
     s.updated=Date.now();n++;}
   if(n){save();refreshCache();}closeModal();toast((n?'📅 '+n+(n===1?' fecha guardada':' fechas guardadas'):'Sin cambios en las fechas')+(past?' · '+past+' no se guardaron por ser pasadas':''),n?'gold':'');}
 function setPlan(p){syncCustomPlan();if(!CURRICULA[p])return;S.settings.plan=p;persist();if(typeof syncProfile==='function')syncProfile();const el=$('#fpick');if(el)el.outerHTML=floorPicker();}
-const PLAN_NAMES={'2025':'UAA Médico Cirujano 2025','2018':'UAA Médico Cirujano 2018','custom':'Plan propio'};
+const PLAN_NAMES={'2025':'UAA Médico Cirujano 2025','2018':'UAA Médico Cirujano 2018','unam10':'UNAM Fac. de Medicina 2010','uanl':'UANL Médico Cirujano y Partero','ipn98':'IPN Esc. Sup. de Medicina 1998','custom':'Plan propio'};
+// aviso bajo los pisos cuando un piso no equivale exactamente a un semestre
+const PLAN_NOTES={'unam10':'En la UNAM los dos primeros años son anuales: los pisos 1 y 2 traen las materias de primer año, y los pisos 3 y 4 las de segundo. Agrega aparte tus optativas.',
+ 'uanl':'La UANL tiene 12 semestres: el piso 9 junta 9.º y 10.º, y el piso 10 junta 11.º y 12.º.'};
 const planName=k=>k==='custom'?((S.customPlan&&S.customPlan.name)||PLAN_NAMES.custom):(PLAN_NAMES[k]||('Plan '+k));
 function planPicker(){const p=curPlan();return `<div class=row style="flex-wrap:wrap;align-items:center"><b>📚 Plan de estudios</b>${Object.keys(PLAN_NAMES).filter(k=>CURRICULA[k]).map(k=>`<button class="b mini opt ${p===k?'on':''}" onclick="setPlan('${k}')">${esc(planName(k))}</button>`).join('')}<button class="b mini" onclick="openPlanEditor('elev')" title="Para otras universidades: elige qué materias trae cada piso">✏️ ${CURRICULA.custom?'Editar mi plan':'Crear mi plan'}</button></div>`;}
 // editor de pisos: una caja por piso, una materia por renglón (máx. 10 por piso = servicios del hospital)
@@ -1900,7 +1933,7 @@ function openPlanEditor(back,src){const cp=S.customPlan||{};let F=cp.floors||{};
   modal(`<div class=win><h2>✏️ Mi plan de estudios</h2>
    <p>Para estudiantes de otras universidades: escribe las materias de cada semestre (piso), <b>una por renglón</b>, máximo ${PLAN_MAX} por piso. Deja vacío un piso que no uses.</p>
    <h3>Nombre del plan</h3><input id=cpName maxlength=40 value="${esc(nm)}" placeholder="Ej. UNAM Médico Cirujano 2010">
-   <div class=row style="flex-wrap:wrap;align-items:center"><span class=muted>Empezar desde:</span>${['2025','2018'].map(k=>`<button class="b mini" onclick="openPlanEditor('${back}','${k}')">${esc(PLAN_NAMES[k])}</button>`).join('')}</div>
+   <div class=row style="flex-wrap:wrap;align-items:center"><span class=muted>Empezar desde:</span>${Object.keys(PLAN_NAMES).filter(k=>k!=='custom').map(k=>`<button class="b mini" onclick="openPlanEditor('${back}','${k}')">${esc(PLAN_NAMES[k])}</button>`).join('')}</div>
    <div class=row style="flex-wrap:wrap;align-items:center"><span class=muted>Compartir:</span><label class="b mini" style="cursor:pointer">📥 Abrir plan<input type=file accept=".json,application/json" style="display:none" onchange="importPlan(this)"></label><button class="b mini" onclick="exportPlan()">📤 Exportar plan</button></div>
    ${Array.from({length:PLAN_FLOORS},(_,i)=>i+1).map(n=>`<h3>Piso ${n}</h3><textarea id=cpF${n} rows=3 style="width:100%;box-sizing:border-box" placeholder="Materia 1&#10;Materia 2">${esc((F[n]||[]).map(niceName).join('\n'))}</textarea>`).join('')}
    <div class=tip>Tus servicios ya abiertos no cambian: el plan solo define qué materias trae cada piso al abrirlo en el elevador.</div>
@@ -1926,7 +1959,7 @@ function savePlanCustom(back){const floors={};let tot=0,cut=0;
   if(typeof syncProfile==='function')syncProfile();
   toast('✏️ Plan «'+esc(S.customPlan.name)+'» guardado: '+Object.keys(floors).length+' pisos'+(cut?' · se quitaron '+cut+' materias (máx. '+PLAN_MAX+' por piso)':''),'gold');planEditorBack(back);}
 function delPlanCustom(back){if(!confirm('¿Borrar tu plan propio? Tus servicios ya abiertos no se tocan.'))return;delete S.customPlan;if(S.settings.plan==='custom')delete S.settings.plan;syncCustomPlan();persist();if(typeof syncProfile==='function')syncProfile();toast('Plan propio borrado');planEditorBack(back);}
-function floorPicker(){const p=curPlan(),C=CUR();return `<div id=fpick>${planPicker()}${p?`<div class=row style="flex-wrap:wrap">${Object.keys(C).map(k=>`<button class="b mini pri" onclick="loadSemester(${k})" title="${esc(C[k].map(niceName).join(' · '))}">Piso ${k}</button>`).join('')}</div>`:`<div class=tip>Elige primero tu plan de estudios (cambian las materias de cada semestre); después aparecen los pisos.</div>`}</div>`;}
+function floorPicker(){const p=curPlan(),C=CUR();return `<div id=fpick>${planPicker()}${p?`<div class=row style="flex-wrap:wrap">${Object.keys(C).map(k=>`<button class="b mini pri" onclick="loadSemester(${k})" title="${esc(C[k].map(niceName).join(' · '))}">Piso ${k}</button>`).join('')}</div>${PLAN_NOTES[p]?`<div class=tip>${PLAN_NOTES[p]}</div>`:''}`:`<div class=tip>Elige primero tu plan de estudios (cambian las materias de cada semestre); después aparecen los pisos.</div>`}</div>`;}
 const floorFree=()=>!S.cards.length&&S.subjects.every(s=>!s.topics.length); // nada que perder: se puede corregir el piso
 function openElevator(){if(!S.floor)S.floor=guessFloor();sfx('ding');
   modal(`<div class=win><h2>🛗 Elevador · Piso ${S.floor||'?'}</h2><p>Cada piso del hospital es un semestre${curPlan()?' · '+esc(planName(curPlan())):''}.</p>
