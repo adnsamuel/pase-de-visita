@@ -3467,8 +3467,8 @@ const LK_T={ag:'Agente causal',lab:'Laboratorio',es:'Estudio',pr:'Procedimiento'
 const LK_D=`ag|Helicobacter pylori|H. pylori;Helicobacter|^gastritis$;ulcerosa gastroduodenal|
 ag|Escherichia coli|E. coli||
 ag|Staphylococcus aureus|S. aureus;estafilococo;SARM;MRSA||
-ag|Streptococcus pneumoniae|S. pneumoniae;neumococo;pneumococo||
-ag|Streptococcus pyogenes|S. pyogenes;estreptococo del grupo A;estreptococo;EGA||
+ag|Streptococcus pneumoniae|S. pneumoniae;neumococo;pneumococo|neumonia adquirida;^meningitis|
+ag|Streptococcus pyogenes|S. pyogenes;estreptococo del grupo A;estreptococo;EGA|faringoamigdalitis;piodermias|
 ag|Pseudomonas aeruginosa|P. aeruginosa;Pseudomonas||
 ag|Clostridioides difficile|C. difficile;Clostridium difficile|colitis pseudomembranosa|epp
 ag|Clostridium perfringens|C. perfringens||
@@ -3630,7 +3630,7 @@ en|TOC|trastorno obsesivo-compulsivo|toc$|
 en|Neoplasia endocrina múltiple|NEM|neoplasia endocrina|
 en|Carcinoma hepatocelular|hepatocarcinoma;CHC|cirrosis hepatica|`;
 // palabras de los títulos que solas no dicen a qué apunte ir
-const LK_NO=new Set(`generalidades|clasificacion|tratamiento|diagnostico|definicion|conducta|causas|manejo|hepatitis|infeccion|enfermedades infecciosas|epidemiologia|factores|prevencion|laboratorio|fisiopatologia|complicaciones|condiciones|efectos|especiales|recursos|medicina|consulta|paciente|gastritis cronica|hernias|isquemia|crecimiento|internacional|tamizaje|enfermedades|de ayuno|estrategias|contaminacion|embolia|bioquimica|metabolismo|no especificado|nitrogeno|movimientos anormales|anorexia|signos de alarma|aneurisma|trombosis venosa|alcohol|carbono|azufre|ambiente|supervivencia|funciones superiores|estado mental|cuerpo extraño|neuroendocrinos|exploracion|ejemplos|calcio|fosforo|sensibilidad`.split('|'));
+const LK_NO=new Set(`generalidades|clasificacion|tratamiento|diagnostico|definicion|conducta|causas|manejo|hepatitis|infeccion|enfermedades infecciosas|epidemiologia|factores|prevencion|laboratorio|fisiopatologia|complicaciones|condiciones|efectos|especiales|recursos|medicina|consulta|paciente|gastritis cronica|hernias|isquemia|crecimiento|internacional|tamizaje|enfermedades|de ayuno|estrategias|contaminacion|embolia|bioquimica|metabolismo|no especificado|nitrogeno|movimientos anormales|anorexia|signos de alarma|aneurisma|aneurismas|farmacologia|trombosis venosa|alcohol|carbono|azufre|ambiente|supervivencia|funciones superiores|estado mental|cuerpo extraño|neuroendocrinos|exploracion|ejemplos|calcio|fosforo|sensibilidad`.split('|'));
 const lkS=s=>String(s||'').replace(/[\u00c0-\u024f]/g,c=>c==='ñ'||c==='Ñ'?c:c.normalize('NFD')[0]);
 const lkW=w=>/^[A-Z]{2,}[A-Za-z0-9]*$/.test(w)&&w.length<7?w:(w=w.toLowerCase(),w.length>6?w.replace(/([cs]ion)es$/,'$1').replace(/s$/,''):w);
 const lkTok=s=>{const t=lkS(s),o=[],r=/[A-Za-z0-9ñÑ]+/g;let m;while((m=r.exec(t)))o.push({w:m[0],a:m.index,b:r.lastIndex});return o;};
