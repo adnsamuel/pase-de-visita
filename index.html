@@ -393,6 +393,31 @@ body.touch #hint{display:none}
 .de-ed table [contenteditable]{min-width:90px;border:0}.de-add{text-align:center;height:14px;position:relative;z-index:1}.de-add>button{position:relative;top:-9px;width:32px;height:32px;border:2px solid #b9c6de;background:#fff;color:#3b5dc9;font:700 18px/1 var(--ui);cursor:pointer;opacity:.75}.de-add>button:hover{opacity:1;border-color:#3b5dc9}.de-add.last{height:44px;padding-top:12px}
 .de-m{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:7px;background:#e9f1fb;padding:12px;margin:8px 0}.de-m .s-b{text-align:left}.de-m small{display:block;font-weight:400;color:#465070}
 @media(max-width:760px){.dc-toc{display:none}.notes{padding:12px 14px}.win.doc{height:96dvh;max-height:96dvh}.sim{padding:12px;margin-inline:-6px}.dc-bar .b{margin:4px 3px}}
+/* apuntes: portada, listas, claves y enlaces */
+.notes{--z:1;font-size:calc(16px*var(--z));line-height:1.65;padding:0 28px 28px}.notes h3{font-size:1.3em}.notes h4{font-size:1.06em}.notes table{font-size:.94em}.notes th{font-size:.88em}
+.nh{margin:0 -28px 22px;padding:26px 28px 20px;background:var(--s);color:#fff;max-width:none!important}.notes .nh h3.h1{font-size:1.85em;line-height:1.15;margin:0;color:#fff;text-wrap:balance;max-width:24ch;letter-spacing:-.01em}.notes .nh h3:before{content:none}.nh p{margin:10px 0 0;font-size:.9em}.nh a{color:#fff;font-weight:700}
+.notes h3:not(.h1){display:flex;align-items:center;gap:10px;color:#1a1c2c;margin:32px 0 10px}.notes h3:not(.h1):before{display:block!important;content:"";flex:none;width:12px;height:12px;background:var(--c,var(--s));box-shadow:4px 4px 0 #1a1c2c26}.notes h3.sec i{display:none}
+.notes .li.bu{position:relative;padding-left:0;margin:7px 0 7px 20px}.notes .li.bu:before{content:"";position:absolute;left:-17px;top:.62em;width:6px;height:6px;background:var(--s)}
+.keys{background:#f3f6fb;padding:18px 20px 14px;margin:0 0 18px;max-width:none!important}.notes .keys h3{margin:0 0 8px}.keys>div,.keys .li{max-width:70ch}
+.notes .callout{padding:14px 18px}.notes .callout .c-h{font-family:var(--ui)}
+.notes .cloze:not(.on){background:repeating-linear-gradient(135deg,#c9d5ea 0 5px,#dbe4f3 5px 10px);border-radius:0}.notes .cloze:not(.on) *{color:transparent!important;text-decoration-color:transparent!important}.notes .cloze:not(.on):hover{background:#b9c6de}
+.notes .tbl.tapada td .lk{text-decoration:none}.notes tr:nth-child(odd) td{background:#f8fafd!important}.notes .tapada tr:nth-child(odd) td:not(:first-child):not(.on){background:#1e2140!important}
+a.lk{color:#23408f;text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:3px;text-decoration-color:#9db4e6;cursor:pointer}a.lk:hover{background:#e3ebfb}a.lk:focus-visible{outline:2px solid #3b5dc9;outline-offset:2px}
+a.lk.ag{color:#8a2f45;text-decoration-color:#e0a3b1}a.lk.lab{color:#6a3a86;text-decoration-color:#c9abdb}a.lk.es{color:#1d6470;text-decoration-color:#93c7cf}a.lk.pr{color:#8a4a12;text-decoration-color:#e2b98f}a.lk.tx{color:#256b3a;text-decoration-color:#9fd0ae}
+a.lk.lkc{display:inline-block;text-decoration:none;background:#fff;border:2px solid currentColor;padding:6px 10px;margin:0 6px 7px 0;font:600 .88em/1.25 var(--ui)}
+.rl{background:#f3f6fb;padding:4px 20px 14px;margin:32px 0 18px}.notes .rl h3{margin:16px 0 8px}.rl-g{margin:12px 0}.rl-g>b{display:block;font-size:.9em;margin-bottom:6px}
+.hit{animation:hit 2.4s ease-out}@keyframes hit{0%,55%{background:#fee761}100%{background:transparent}}
+.win.doc{position:relative}.lk-c{position:absolute;inset:0;z-index:5;background:#1a1c2c99;display:flex;align-items:center;justify-content:center;padding:20px}.lk-w{position:relative;background:#fff;border:3px solid #1a1c2c;width:min(560px,100%);max-height:100%;overflow:auto;padding:20px 22px;font:16px/1.55 var(--ui);color:#1a1c2c}.lk-w h3{font:700 23px/1.2 var(--ui);margin:0 44px 6px 0}.lk-x{position:absolute;right:10px;top:10px;width:44px;padding:0}.lk-t{margin:0 50px 4px 0;font-size:14px;font-weight:700;color:#465070}.lk-f{margin:8px 0;font-size:15px;color:#333c57}
+.lk-b{background:#f3f6fb;padding:8px 14px 8px 32px;margin:12px 0}.lk-b .li{position:relative;margin:7px 0}.lk-b .li:before{content:"";position:absolute;left:-17px;top:.6em;width:6px;height:6px;background:#3b5dc9}.lk-i{width:100%;font:16px var(--ui);padding:11px 12px;border:2px solid #b9c6de;margin:8px 0}.lk-r .s-b{display:block;width:100%;text-align:left;margin:6px 0}.lk-r small{display:block;font-weight:400;color:#465070}
+.dc-p{height:4px;background:#d5dbe8;flex:none;margin-bottom:8px}.dc-p i{display:block;height:100%;width:0;background:#3b5dc9}.dc-toc a{padding:8px 10px}.dc-toc a i{display:none}.dc-toc a.on{background:#1e2140;color:#fff;font-weight:700}.dc-z{margin-left:auto;white-space:nowrap}
+.de-b{--s:#3b5dc9}.de-b .v h3:not(.h1){margin:8px 0}
+@media(max-width:760px){.notes{padding:0 16px 20px}.nh{margin:0 -16px 16px;padding:20px 16px 16px}.notes .nh h3.h1{font-size:1.6em}.keys,.rl{margin-inline:-6px;padding-inline:14px}
+.dc-w{flex-direction:column;gap:8px}.dc-toc{display:flex;flex:none;gap:4px;overflow-x:auto;scrollbar-width:none}.dc-toc a{white-space:nowrap;padding:9px 11px}.dc-bar{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}.dc-bar>*{flex:none}.dc-z{margin-left:0}
+.lk-c{align-items:flex-end;padding:0}.lk-w{width:100%;max-height:88%;border-width:3px 0 0;padding:18px 16px}}
+@media(prefers-reduced-motion:reduce){.hit{animation:none;background:#fee761}}
+.notes .li.bu{text-indent:0}.lk-b .li{text-indent:0;padding-left:0!important}.win .lk-w h3{background:none;border:0;padding:0;color:#1a1c2c}.win .lk-w h3:before{content:none;display:none}
+.notes .de-ed .cloze:not(.on){background:#1e2140;color:#fff}.notes>.tbl,.notes>.flow,.notes>.callout,.notes>.quiz,.notes>.rl{max-width:none}
+.notes .li.bu{margin-left:6px}.notes .li.bu:before{left:-2px}
 </style>
 </head>
 <body>
@@ -2073,6 +2098,7 @@ function delCard(id){const c=S.cards.find(x=>x.id===id);if(!c||!confirm('¿Borra
 function inlineMd(s){return s
   .replace(/!\[([^\]]*)\]\((https:\/\/[^\s)]+)\)/g,'<img src="$2" alt="$1" loading=lazy>')
   .replace(/\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)/g,'<a href="$2" target=_blank rel=noopener>$1</a>')
+  .replace(/\[([^\]]+)\]\((apunte:[^\s)]+)\)/g,'<a class="lk en" href="$2">$1</a>').replace(/\[\[([^\]|]+)\]\]/g,(m,t)=>`<a class="lk en" href="${lkHref(t.replace(/&amp;/g,'&'))}">${t}</a>`)
   .replace(/`([^`]+)`/g,'<code>$1</code>')
   .replace(/\{\{(.+?)\}\}/g,'<span class=cloze title="Toca para ver" onclick="this.classList.toggle(\'on\')">$1</span>')
   .replace(/\*\*(.+?)\*\*/g,'<b>$1</b>').replace(/==(.+?)==/g,'<mark>$1</mark>').replace(/(^|[\s(])[_*]([^*_]+?)[_*](?=[\s.,;:)]|$)/g,'$1<i>$2</i>');}
@@ -2173,7 +2199,7 @@ function libPick(tid){const[t,s]=topicById(tid);if(!t)return;const L=(s.lib||[])
 function libLink(tid,lid){const[t,s]=topicById(tid);const e=s&&(s.lib||[]).find(x=>x.id===lid);if(!e)return;
   t.driveMd=e.driveMd;delete t.mdEd;delete t.base0;t.driveAt=Date.now();t.lib=e.id;const nc=S.cards.some(c=>c.topicId===t.id)?0:botCards(s,t,e.driveMd);save();
   toast('📗 Apunte vinculado'+(nc?' · 🤖 '+nc+' tarjetas':''),'gold');openNotes({tid});}
-function openLib(sid,lid){noteCtx={sid,lid,mode:'lib'};openReader();}
+function openLib(sid,lid){noteStack=[];noteCtx={sid,lid,mode:'lib'};openReader();}
 function libHtml(s){const L=s.lib||[];if(!L.length)return'';
   const st=e=>s.topics.find(t=>t.lib===e.id&&!t.archived);
   return`<details class=unit open><summary><span class=u-n>📗 Biblioteca de apuntes</span><span class=u-c>${L.length}</span></summary>
@@ -2229,10 +2255,10 @@ function noteTarget(ctx){if(ctx.lid){const s=subjById(ctx.sid),e=s&&(s.lib||[]).
   if(ctx.tid){const[t,s]=topicById(ctx.tid);return{o:t,s,title:t?t.name:'',ward:s?s.ward:0};}
   const s=subjById(ctx.sid);return{o:s,s,title:s?'Apuntes generales · '+s.name:'',ward:s?s.ward:0};}
 function openNotes(ctx,mode){const{o,s}=noteTarget(ctx);if(!o)return;
-  if(ctx.tid&&!mode&&!o.notes&&!o.driveMd&&s){const nc=attachLib(s,o);if(o.driveMd){save();if(nc)toast('🤖 '+nc+' tarjetas fabricadas de su apunte','gold');}else if((s.lib||[]).length){libPick(ctx.tid);return;}}
+  if(ctx.tid&&!mode&&!o.notes&&!o.driveMd&&s){const nc=attachLib(s,o);if(o.driveMd){save();if(nc)toast('🤖 '+nc+' tarjetas fabricadas de su apunte','gold');}else if((s.lib||[]).length){libPick(ctx.tid);return;}}noteStack=[];
     noteCtx=Object.assign({},ctx,{mode:mode||(o.notes||o.driveMd?'ver':'editar')});renderNotes();}
 function noteMode(m){noteCtx.mode=m;renderNotes();}
-function noteBack(){const c=noteCtx,{ward}=noteTarget(c);if(c.lid)openSubjectPanel(ward,'apuntes');else if(c.from==='bed'&&c.tid)openTopicPanel(c.tid,true);else openSubjectPanel(ward);}
+function noteBack(){const b=noteStack.pop();if(b){noteCtx=b.ctx;renderNotes();const e=$('#dcB');if(e)e.scrollTop=b.y;return;}const c=noteCtx,{ward}=noteTarget(c);if(c.lid)openSubjectPanel(ward,'apuntes');else if(c.from==='bed'&&c.tid)openTopicPanel(c.tid,true);else openSubjectPanel(ward);}
 function getSel(){return String(window.getSelection()||'');}
 function makeCardFrom(tid,front,back){const[t,s]=topicById(tid);if(!t)return;S.cards.push(newCard(s.id,tid,front.trim(),back.trim()));t.updated=Date.now();save();toast('🃏 Tarjeta creada en «'+esc(t.name)+'». Aparecerá como nueva al atender al paciente.','gold');}
 function selToCard(){
@@ -3111,14 +3137,14 @@ function renderNotes(){const c=noteCtx,{o,title,s}=noteTarget(c);if(!o)return;co
   if(ed)deStart(o,f,title);else DE=null;
   const html=ed?deHtml():raw?mdLite(withSims(raw,title,o,f)):'<p class=muted>Aún no hay apuntes aquí. Pulsa ✏️ Editar para empezar.</p>';
   const toc=ed?[]:[...html.matchAll(/<(h[34]) id=(h\d+)(?: class="([^"]*)")?[^>]*>([\s\S]*?)<\/\1>/g)].filter(m=>m[1]==='h3'&&m[3]!=='h1');
-  modal(`<div class="win wide doc"><h2>📝 ${esc(title)}</h2>
+  modal(`<div class="win wide doc" style="--s:${LK_C[(s?s.ward:0)%LK_C.length]}"><h2>📝 ${esc(ed||!raw?title:s.name)}</h2>
    <div class="row dc-bar"><button class="b mini opt ${ed?'':'on'}" onclick="noteMode('ver')">📖 Leer</button>${ro?'':`<button class="b mini opt ${ed?'on':''}" onclick="noteMode('editar')">✏️ Editar</button>`}
     ${o.driveMd&&o.notes&&!c.lid?`<button class="b mini opt ${f==='driveMd'?'on':''}" onclick="noteCtx.src='driveMd';renderNotes()">Apunte</button><button class="b mini opt ${f==='notes'?'on':''}" onclick="noteCtx.src='notes';renderNotes()">Mis notas</button>`:''}
     ${ed?`<button class="b mini" id=deU onclick="deUndo()" disabled>↩ Deshacer</button><span id=deF></span>${o.mdEd&&f==='driveMd'&&deOrig(o,s)?`<button class="b mini" onclick="deReset()">Volver al original</button>`:''}`
-    :c.lid||ro?'':`<button class="b mini yel" onclick="openClass()" title="Anota lo que dice el doctor y sube tus notas a Drive">🎓 Modo clase${pendCount(o)?` (${pendCount(o)}⏳)`:''}</button><button class="b mini" onmousedown="event.preventDefault()" onclick="selToCard()" title="Selecciona un fragmento del apunte y conviértelo en tarjeta">🃏 Selección → tarjeta</button>${c.tid?'':`<select id=nTopic title="Tema al que irá la tarjeta">${s.topics.filter(t=>!t.archived).map(t=>`<option value="${t.id}">${esc(t.name)}</option>`).join('')}</select>`}`}</div>
+    :c.lid||ro?'':`<button class="b mini yel" onclick="openClass()" title="Anota lo que dice el doctor y sube tus notas a Drive">🎓 Modo clase${pendCount(o)?` (${pendCount(o)}⏳)`:''}</button><button class="b mini" onmousedown="event.preventDefault()" onclick="selToCard()" title="Selecciona un fragmento del apunte y conviértelo en tarjeta">🃏 Selección → tarjeta</button>${c.tid?'':`<select id=nTopic title="Tema al que irá la tarjeta">${s.topics.filter(t=>!t.archived).map(t=>`<option value="${t.id}">${esc(t.name)}</option>`).join('')}</select>`}`}${ed?'':`<span class=dc-z><button class="b mini" onclick="noteZoom(-1)" title="Letra más chica" aria-label="Letra más chica">A−</button><button class="b mini" onclick="noteZoom(1)" title="Letra más grande" aria-label="Letra más grande">A+</button></span>`}</div>${ed?'':'<div class=dc-p><i id=dcP></i></div>'}
    <div class=dc-w>${toc.length>2?`<nav class=dc-toc>${toc.map(m=>`<a onclick="document.getElementById('${m[2]}')?.scrollIntoView({behavior:'smooth'})">${m[4]}</a>`).join('')}</nav>`:''}
-    <div class="notes dc-body" id=dcB>${html}${ed||c.lid?'':margHtml(marg,open)}</div></div>
-   <div class="row dc-f"><button class=b onclick="noteBack()">← Volver</button><span class=muted>${ed?(f==='driveMd'?'Se guarda solo en tu partida. El archivo de Drive no cambia.':'Se guarda solo.'):''}</span></div></div>`);if(ed&&DE.act>=0&&!matchMedia('(pointer:coarse)').matches)deDraw(true);}
+    <div class="notes dc-body" id=dcB style="--z:${ed?1:1+(S.settings.noteZ||0)*.12}">${html}${ed||c.lid?'':margHtml(marg,open)}</div></div>
+   <div class="row dc-f"><button class=b onclick="noteBack()">← Volver${noteStack.length?' a '+esc(noteStack.at(-1).t.length>34?noteStack.at(-1).t.slice(0,32)+'…':noteStack.at(-1).t):''}</button><span class=muted>${ed?(f==='driveMd'?'Se guarda solo en tu partida. El archivo de Drive no cambia.':'Se guarda solo.'):''}</span></div></div>`);if(ed&&DE.act>=0&&!matchMedia('(pointer:coarse)').matches)deDraw(true);if(!ed)lkEnhance();}
 function margHtml(marg,open){const fecha=ts=>new Date(ts).toLocaleDateString('es-MX',{day:'numeric',month:'short'});
   return`<details class=md-det ${open?'open':''}><summary>🗒️ Notas al margen ${open?`(${open} pendientes)`:''}</summary>
    <table>${marg.map(n=>`<tr><td style="${n.done?'text-decoration:line-through;opacity:.6':''}">${esc(n.txt)} <span class=muted>· ${fecha(n.at)}</span></td>
@@ -3193,7 +3219,7 @@ const deAdd=(i,last)=>`<div class="de-add ${last?'last':''}"><button data-dm="${
 function deHtml(){return DE.B.map((b,i)=>deAdd(i)+deBlock(b,i)).join('')+deAdd(DE.B.length,1);}
 function deBlock(b,i){if(DE.act!==i)return`<div class=de-b data-b="${i}" tabindex=0><div class=v>${mdLite(b.src,1)||'&nbsp;'}</div></div>`;
   const k=kindOf(b.src);DE.k=k;DE.m=ED[k].p(b.src);const T=k==='txt'||k==='box'||k==='det'||k==='tab';
-  return`<div class="de-b act" data-b="${i}"><div class=de-tl>${T?['<b>N</b>|b','<mark>Resaltar</mark>|mark','Tapar|cz'].map(x=>{const[a,c]=x.split('|');return btn(a,`data-fm=${c}`);}).join('')+(k==='tab'?'':btn('• Lista','data-fm=li')):''}${btn('↑','data-mv=-1 title="Subir"')}${btn('↓','data-mv=1 title="Bajar"')}${btn('Borrar','data-mv=x')}${btn('Listo','data-mv=ok','pri')}</div><div class=de-ed>${ED[k].h(DE.m)}</div></div>`;}
+  return`<div class="de-b act" data-b="${i}"><div class=de-tl>${T?['<b>N</b>|b','<mark>Resaltar</mark>|mark','Tapar|cz','Ligar|lk'].map(x=>{const[a,c]=x.split('|');return btn(a,`data-fm=${c}`);}).join('')+(k==='tab'?'':btn('• Lista','data-fm=li')):''}${btn('↑','data-mv=-1 title="Subir"')}${btn('↓','data-mv=1 title="Bajar"')}${btn('Borrar','data-mv=x')}${btn('Listo','data-mv=ok','pri')}</div><div class=de-ed>${ED[k].h(DE.m)}</div></div>`;}
 function deDraw(focus){const el=$('#dcB');if(!el)return;const y=el.scrollTop;el.innerHTML=deHtml();el.scrollTop=y;const a=el.querySelector('.act');if(a){if(focus){const f=a.querySelector('[contenteditable],input:not([type=file]),textarea');f?.focus({preventScroll:true});}const r=a.getBoundingClientRect(),q=el.getBoundingClientRect();if(r.top<q.top||r.top>q.bottom-80)a.scrollIntoView({block:'start'});}}
 function deRead(){const b=DE.B[DE.act],e=$('#dcB .act .de-ed');if(!b||!e)return;DE.m=ED[DE.k].r(e,DE.m);b.src=ED[DE.k].s(DE.m);deCommit();}
 // al salir de un bloque se vuelve a partir: un renglón en blanco o un título hacen bloques nuevos
@@ -3221,9 +3247,272 @@ function deFmt(k){const s=getSelection();if(!s.rangeCount)return;const r=s.getRa
   if(k==='li'){const all=[...host.children].filter(d=>r.intersectsNode(d)),on=all.every(d=>/[-*] $/.test(d.dataset.p||''));for(const d of all)if(on)delete d.dataset.p;else d.dataset.p='- ';deRead();return;}
   if(s.isCollapsed){toast('Primero selecciona el texto');return;}
   if(k==='b'){document.execCommand('styleWithCSS',false,false);document.execCommand('bold');deRead();return;}
-  const sel=k==='cz'?'.cloze':'mark',old=el.closest(sel);if(old&&host.contains(old)){old.replaceWith(...old.childNodes);deRead();return;}
+  const sel=k==='cz'?'.cloze':k==='lk'?'a.lk':'mark',old=el.closest(sel);if(old&&host.contains(old)){old.replaceWith(...old.childNodes);deRead();return;}
   const a=(r.startContainer.nodeType===1?r.startContainer:r.startContainer.parentElement).closest('.de-tx>div'),z=(r.endContainer.nodeType===1?r.endContainer:r.endContainer.parentElement).closest('.de-tx>div');if(a!==z){toast('Selecciona dentro de un solo renglón');return;}
+  if(k==='lk')return lkPick(r.cloneRange(),host);
   const w=document.createElement(k==='cz'?'span':'mark');if(k==='cz')w.className='cloze';w.append(r.extractContents());r.insertNode(w);deRead();}
+// ================= enlaces entre apuntes =================
+// Se calculan al abrir el apunte: no se guardan en la partida ni en el .md, y valen también para los apuntes que lleguen después.
+// Un término sale del título de cada apunte, de los temas del temario y de esta lista: tipo|nombre|sinónimos|título del apunte que lo explica (; si no hay, el siguiente · + los dos)|simulación.
+// Las siglas se buscan con sus mayúsculas exactas. Sin título, el enlace abre los apuntes que más lo mencionan.
+const LK_T={ag:'Agente causal',lab:'Laboratorio',es:'Estudio',pr:'Procedimiento',tx:'Tratamiento',en:'Tema'},LK_G={ag:'Agentes causales',lab:'Lectura de laboratorios',es:'Estudios',pr:'Procedimientos',tx:'Tratamientos',en:'Temas'};
+const LK_D=`ag|Helicobacter pylori|H. pylori;Helicobacter|^gastritis$;ulcerosa gastroduodenal|
+ag|Escherichia coli|E. coli||
+ag|Staphylococcus aureus|S. aureus;estafilococo;SARM;MRSA||
+ag|Streptococcus pneumoniae|S. pneumoniae;neumococo;pneumococo||
+ag|Streptococcus pyogenes|S. pyogenes;estreptococo del grupo A;estreptococo;EGA||
+ag|Pseudomonas aeruginosa|P. aeruginosa;Pseudomonas||
+ag|Clostridioides difficile|C. difficile;Clostridium difficile|colitis pseudomembranosa|epp
+ag|Clostridium perfringens|C. perfringens||
+ag|Clostridium tetani|C. tetani|tetanos|
+ag|Clostridium botulinum|C. botulinum|botulismo|
+ag|Entamoeba histolytica|E. histolytica;Entamoeba|^amebiasis|
+ag|Salmonella|salmonelosis||
+ag|Shigella|shigelosis||
+ag|Campylobacter jejuni|Campylobacter||
+ag|Giardia lamblia|Giardia;giardiasis||
+ag|Vibrio cholerae|Vibrio;cólera||
+ag|Listeria monocytogenes|Listeria;listeriosis||
+ag|Klebsiella|Klebsiella pneumoniae||
+ag|Haemophilus influenzae|H. influenzae;Haemophilus||
+ag|Neisseria meningitidis|N. meningitidis;meningococo|^meningitis|epp
+ag|Neisseria gonorrhoeae|N. gonorrhoeae;gonococo;gonorrea||
+ag|Chlamydia trachomatis|C. trachomatis;Chlamydia;clamidia||
+ag|Treponema pallidum|T. pallidum;Treponema|sifilis|
+ag|Mycobacterium tuberculosis|M. tuberculosis;Mycobacterium|^tuberculosis|
+ag|Brucella|M. bovis|brucelosis|
+ag|Rickettsia rickettsii|Rickettsia|rickettsiosis|
+ag|Candida|Candida albicans;C. albicans;candidosis|candidiasis|
+ag|Toxoplasma gondii|T. gondii;Toxoplasma;toxoplasmosis||
+ag|Citomegalovirus|CMV||
+ag|Virus de Epstein-Barr|Epstein-Barr;mononucleosis||
+ag|Trypanosoma cruzi|T. cruzi;Trypanosoma;enfermedad de Chagas|chagas|
+ag|Leptospira|leptospirosis||
+ag|Virus de la influenza|influenza||
+ag|SARS-CoV-2|COVID-19;COVID|covid|
+ag|Bordetella pertussis|B. pertussis;Bordetella;tos ferina||
+ag|Aspergillus|aspergilosis||
+ag|Pneumocystis jirovecii|P. jirovecii;Pneumocystis||
+ag|Taenia solium|T. solium;Taenia;cisticercosis;neurocisticercosis||
+ag|Aedes aegypti|Aedes||
+ag|Norovirus|||epp
+ag|Rotavirus|||
+ag|Virus varicela-zóster|varicela;herpes zóster||
+ag|Virus del herpes simple|herpes simple;VHS|herpes genital|
+ag|Virus del papiloma humano|VPH;papiloma humano|^vph|
+ag|Virus de la inmunodeficiencia humana|VIH|^vih|
+ag|Virus de la hepatitis A|VHA|hepatitis a$|
+ag|Virus de la hepatitis B|VHB;HBsAg;anti-HBs;anti-HBc|hepatitis b$|hepb
+ag|Virus de la hepatitis C|VHC;anti-VHC|hepatitis c$|
+ag|Virus de la hepatitis D|VHD|hepatitis d$|
+ag|Virus de la hepatitis E|VHE|hepatitis e$|
+ag|Enterococo|Enterococcus;E. faecalis||
+ag|Bacillus cereus|B. cereus||
+lab|Biometría hemática|BH;hemograma|biometria hematica|
+lab|Frotis de sangre periférica|frotis|frotis|
+lab|Reticulocitos|reticulocito|reticulocitos|
+lab|Hemoglobina glucosilada|HbA1c;hemoglobina glicada;A1C|hemoglobina glucosilada|
+lab|Hemoglobina|curva de disociación|hemoglobina y curva|hb
+lab|Gasometría|gasometría arterial;acidosis metabólica;alcalosis metabólica;acidosis respiratoria;alcalosis respiratoria;equilibrio ácido-base|gasometria|gaso
+lab|Perfil tiroideo|TSH;T4 libre;T3 libre;tirotropina|perfil tiroideo|eje:tiroides
+lab|Pruebas de función hepática|PFH;perfil hepático|pruebas de funcion hepatica|
+lab|Transaminasas|aminotransferasas;ALT;AST|patrones enzimaticos|
+lab|Bilirrubina|bilirrubinas;bilirrubina directa;bilirrubina indirecta;ictericia;hiperbilirrubinemia|bilirrubina|
+lab|Amonio|hiperamonemia;hiperamoniemia|amonio|
+lab|Fosfatasa alcalina|GGT;gammaglutamil transferasa;colestasis|colestasis|
+lab|Creatinina|depuración de creatinina;filtrado glomerular;función renal;TFG;TFGe|funcion renal|
+lab|Urea|BUN;nitrógeno ureico|urea y nitrogeno|
+lab|Ácido úrico|hiperuricemia;urato|acido urico|
+lab|Glucosa|glucemia;hiperglucemia;glucosa en ayuno|glucosa e hiperglucemia|
+lab|Triglicéridos|hipertrigliceridemia|trigliceridos|
+lab|Colesterol|LDL;HDL;colesterol LDL;perfil lipídico;hipercolesterolemia|colesterol y lipoproteinas|
+lab|Tiempos de coagulación|INR;TTP;TTPa;tiempo de protrombina|hemostasia|
+lab|Dímero D||fibrinolisis y estudio|
+lab|Plaquetas|trombocitopenia;recuento plaquetario|plaquetas|
+lab|Leucocitos|leucocitosis;leucopenia;neutrofilia;neutropenia|serie blanca|
+lab|Anemia|anemia microcítica;anemia macrocítica;ferritina|clasificacion de la anemia|
+lab|Lactato|hiperlactatemia||
+lab|Procalcitonina|||
+lab|Troponina|troponinas|sindrome isquemico|
+lab|Lipasa|amilasa|^pancreatitis aguda|
+lab|Calprotectina fecal|calprotectina||
+lab|Examen general de orina|EGO|^ivu$|
+lab|Urocultivo|urocultivos|^ivu$|
+lab|Hemocultivo|hemocultivos|endocarditis|
+lab|Coprocultivo|||
+lab|Líquido cefalorraquídeo|LCR;citoquímico de LCR|liquido cefalorraquideo|puncion
+lab|Hiponatremia|sodio sérico|siadh;antidiuretica;inapropiada|
+lab|Potasio|hipopotasemia;hipokalemia;hiperpotasemia;hiperkalemia||
+lab|Calcio sérico|hipercalcemia|hipercalcemia|
+lab|Hipocalcemia||hipocalcemia|
+lab|PTH|paratohormona;vitamina D|metabolismo oseo|
+lab|Prolactina|PRL|hiperprolactinemia|campos
+lab|Cortisol|ACTH;cortisol matutino|cushing|eje:cortisol
+lab|IGF-1|hormona de crecimiento|acromegalia|
+lab|FSH y LH|FSH;LH||eje:gonadas
+lab|Péptido C|||
+lab|Marcadores de hepatitis B|panel de hepatitis B|hepatitis b$|hepb
+lab|GASA|gradiente albúmina sérica-ascitis|^ascitis$|gasa
+es|Endoscopia|endoscopia digestiva;endoscopia superior;panendoscopia|^endoscopia;metodos diagnosticos en gastro|
+es|Colonoscopia||^colonoscopia;metodos diagnosticos en gastro|
+es|Manometría|manometría esofágica|acalasia|
+es|pH-metría|phmetría;impedancia||
+es|Esofagograma|serie esofagogastroduodenal;trago de bario|serie esofago;metodos diagnosticos en gastro|
+es|Tomografía|TAC;TC;tomografía computarizada|tac abdominal|
+es|Neuroimagen|tomografía de cráneo;TC de cráneo;TAC de cráneo|neuroimagen|
+es|Resonancia magnética|RM;resonancia||
+es|Ultrasonido|USG;ecografía|^ultrasonido;metodos diagnosticos en gastro|
+es|Electrocardiograma|ECG;EKG;electrocardiografía|electrocardiograma basico|ecg-torax
+es|Electroencefalograma|EEG;electroencefalografía|epilepsias|
+es|Electromiografía|EMG;neuroconducción||
+es|CPRE|colangiopancreatografía|coledocolitiasis|
+es|Elastografía|fibroscan||
+es|Biopsia hepática|||
+es|Gammagrafía|gammagrama||
+es|Densitometría|DXA;densitometría ósea|osteoporosis|
+es|Ecocardiograma|ecocardiografía|endocarditis|
+es|Espirometría|||
+pr|Punción lumbar||liquido cefalorraquideo|puncion
+pr|Paracentesis||^ascitis$|gasa
+pr|Punción con aguja fina|BAAF|nodulo tiroideo y tumores|
+pr|Escala de coma de Glasgow|Glasgow;escala de Glasgow|glasgow|glasgow
+pr|Prueba con monofilamento|monofilamento|pie diabetico|mono
+pr|Aislamiento|precauciones de contacto;precauciones por gotas;precauciones estándar;equipo de protección personal;N95|^aislamiento$|epp
+pr|Ligadura variceal|ligadura con bandas;ligadura endoscópica;ligadura|hemorragia variceal|
+pr|TIPS|derivación portosistémica|hipertension portal|
+pr|Catéter venoso central|CVC|cvc|
+pr|Sonda vesical|sonda Foley;sonda urinaria|sonda|
+pr|Trombólisis|fibrinólisis;alteplasa;tenecteplasa|reperfusion+evc isquemica|
+pr|Trombectomía|trombectomía mecánica|evc isquemica|
+pr|Vacunación|vacuna;vacunas|^vacunas$|
+pr|Campimetría|campos visuales|olfatorio y optico|campos
+pr|Diálisis|hemodiálisis||
+pr|Intubación|intubación orotraqueal;ventilación mecánica|insuficiencia respiratoria|
+tx|Toxina botulínica||espasticidad y toxina|
+tx|Insulina|insulinoterapia;insulina basal|insulinas y tratamiento|
+tx|Benzodiacepinas|benzodiacepina;lorazepam;diazepam;clonazepam;midazolam|benzodiacepinas|
+tx|Antipsicóticos|antipsicótico;haloperidol;clozapina;olanzapina|dopamina|
+tx|Antidepresivos|ISRS;antidepresivo;fluoxetina;sertralina|noradrenalina y serotonina|
+tx|Levotiroxina|||
+tx|Metformina||diabetes mellitus tipo 2|
+tx|Estatinas|estatina;atorvastatina;rosuvastatina|dislipidemias|
+tx|Inhibidores de bomba de protones|IBP;omeprazol;pantoprazol|reflujo gastroesofagico|
+tx|Antibióticos|antimicrobianos;vancomicina;ceftriaxona;carbapenémicos;meropenem|antibioticos y agentes|
+en|ERGE||reflujo gastroesofagico|
+en|Infección de vías urinarias|IVU;pielonefritis;cistitis|^ivu$|
+en|Enfermedad pélvica inflamatoria|EIP|^eip$|
+en|EVC|ictus;evento vascular cerebral;enfermedad vascular cerebral|evc isquemica|
+en|Diabetes mellitus tipo 2|DM2;diabetes tipo 2|diabetes mellitus tipo 2|
+en|Diabetes mellitus tipo 1|DM1;diabetes tipo 1|diabetes mellitus tipo 1|
+en|Cetoacidosis diabética|cetoacidosis;CAD;estado hiperosmolar|complicaciones agudas de la diabetes;cetoacidosis|gaso
+en|Síndrome de ovario poliquístico|SOP;SOMP|ovario poliquistico|
+en|SIADH|secreción inapropiada de hormona antidiurética|inapropiada|
+en|Hígado graso|MASLD;EHGNA;esteatosis hepática|hepatopatia grasa|
+en|Infarto agudo de miocardio|IAM;infarto de miocardio;SCA;síndrome coronario agudo|infarto agudo|ecg-torax
+en|Hipertensión intracraneal|síndrome de hipertensión intracraneal|hipertension intracraneal|glasgow
+en|Hemorragia subaracnoidea|HSA|hemorragia subaracnoidea|
+en|Colitis ulcerosa|CUCI;enfermedad de Crohn;Crohn;EII|enfermedad inflamatoria intestinal|
+en|Demencia|trastorno neurocognitivo;Alzheimer;enfermedad de Alzheimer|trastorno neurocognitivo|
+en|Enfermedad de Parkinson|Parkinson;parkinsonismo|parkinsonismo|
+en|Psicosis|trastorno psicótico;trastornos psicóticos|^trastornos psicoticos$|
+en|Dislipidemia|dislipidemias;hiperlipidemia|^dislipidemias|
+en|Anorexia nerviosa|bulimia nerviosa|conducta alimentaria|
+en|TDAH||tdah|
+en|TOC|trastorno obsesivo-compulsivo|toc$|
+en|Neoplasia endocrina múltiple|NEM|neoplasia endocrina|
+en|Carcinoma hepatocelular|hepatocarcinoma;CHC|cirrosis hepatica|`;
+// palabras de los títulos que solas no dicen a qué apunte ir
+const LK_NO=new Set(`generalidades|clasificacion|tratamiento|diagnostico|definicion|conducta|causas|manejo|hepatitis|infeccion|enfermedades infecciosas|epidemiologia|factores|prevencion|laboratorio|fisiopatologia|complicaciones|condiciones|efectos|especiales|recursos|medicina|consulta|paciente|gastritis cronica|hernias|isquemia|crecimiento|internacional|tamizaje|enfermedades|de ayuno|estrategias|contaminacion|embolia|bioquimica|metabolismo|no especificado|nitrogeno|movimientos anormales|anorexia|signos de alarma|aneurisma|trombosis venosa|alcohol|carbono|azufre|ambiente|supervivencia|funciones superiores|estado mental|cuerpo extraño|neuroendocrinos|exploracion|ejemplos|calcio|fosforo|sensibilidad`.split('|'));
+const lkS=s=>String(s||'').replace(/[\u00c0-\u024f]/g,c=>c==='ñ'||c==='Ñ'?c:c.normalize('NFD')[0]);
+const lkW=w=>/^[A-Z]{2,}[A-Za-z0-9]*$/.test(w)&&w.length<7?w:(w=w.toLowerCase(),w.length>6?w.replace(/([cs]ion)es$/,'$1').replace(/s$/,''):w);
+const lkTok=s=>{const t=lkS(s),o=[],r=/[A-Za-z0-9ñÑ]+/g;let m;while((m=r.exec(t)))o.push({w:m[0],a:m.index,b:r.lastIndex});return o;};
+let LK=null;
+const lkSig=()=>S.subjects.map(s=>[s.id,(s.lib||[]).length,(s.lib||[]).at(-1)?.at||0,s.topics.length,s.topics.filter(t=>t.driveMd||t.notes).length].join()).join(';');
+// todos los apuntes: los de la biblioteca (si ya ingresó como tema, se abre el tema, con sus cambios) y los que el alumno escribió
+function lkNotes(){const N=[],byLib={};for(const s of S.subjects)for(const t of s.topics)if(!t.archived&&(t.driveMd||t.notes)){if(t.lib)(byLib[t.lib]=byLib[t.lib]||[]).push(t);else N.push({key:'t'+t.id,ctx:{tid:t.id},t:t.name,s,md:t.driveMd||t.notes});}
+  for(const s of S.subjects)for(const e of s.lib||[]){const T=byLib[e.id]||[],t=T.find(x=>x.mdEd)||T.find(x=>normT(x.name)===normT(e.name));N.push({key:'l'+e.id,ctx:t?{tid:t.id}:{sid:s.id,lid:e.id},t:e.name,s,md:t&&t.driveMd||e.driveMd||''});}
+  for(const n of N)n.k=deacc(n.t).replace(/^\s*p\d+-\d+\s*/,'').trim();return N;}
+function lkBuild(){const sig=lkSig();if(LK&&LK.sig===sig)return LK;const N=lkNotes(),T=new Map(),F=new Map();
+  const add=(name,o)=>{const k=lkTok(name).map(x=>lkW(x.w));if(!k.length||(k.length===1&&k[0].length<2))return;const id=k.join(' ');if(F.has(id)){const x=F.get(id);if(!x.o.d&&!o.d)for(const n of o.to)if(!x.o.to.includes(n))x.o.to.push(n);return;}F.set(id,{k,o});if(!T.has(k[0]))T.set(k[0],[]);T.get(k[0]).push(F.get(id));};
+  for(const l of LK_D.split('\n')){const[ty,n,syn,to,sim]=l.split('|'),o={id:n,ty,n,d:1,to:[],sim:sim?[sim]:[]};for(const p of to?to.split(';'):[]){const r=new RegExp(p.replace(/\+/g,'|')),h=N.filter(x=>r.test(x.k));if(h.length){o.to=h;break;}}
+    for(const x of [n,...syn.split(';')])if(x)add(x,o);}
+  const auto=(name,n)=>{const c=name.replace(/^\s*P\d+-\d+\s*/,'').replace(/\([^)]*\)/g,' ').replace(/:.*$/,'').trim(),P=[c,...(/[,/]| y | e /.test(c)?c.split(/\s*[,/]\s*|\s+[ye]\s+/):[])];
+    P.forEach((p,i)=>{const k=deacc(p).trim(),w=k.split(' ').length;if(k.length<(i?7:4)||LK_NO.has(k)||(i&&(w>4||w===1&&/(ic|iv|ari|os|ad|al|ar|nt|rn|id|un)[aoe]s?$/.test(k)))||/^(tratamiento|complicaciones|factores|grupo|estado|manejo|clasificacion|evaluacion|no|de|del) /.test(k))return;add(p,{id:'·'+k,ty:'en',n:p[0].toUpperCase()+p.slice(1),to:[n],sim:[]});});};
+  for(const n of N)auto(n.t,n);
+  const by=new Map(N.filter(n=>n.key[0]==='l').map(n=>[n.key.slice(1),n]));
+  for(const s of S.subjects)for(const u of sylOf(s)||[])for(const it of u.items){const e=aliasFind(s,it.name),n=e&&by.get(e.id);if(n)auto(it.name,n);}
+  for(const v of T.values())v.sort((a,b)=>b.k.length-a.k.length);
+  return LK={sig,N,T,F};}
+// apariciones en un texto: [{a,b,o}]
+function lkFind(s){const X=LK,t=lkTok(s),out=[];const raw=lkS(s);
+  for(let i=0;i<t.length;i++){const C=X.T.get(lkW(t[i].w));if(!C)continue;
+    for(const c of C){const n=c.k.length;if(i+n>t.length)continue;let ok=1;for(let j=1;j<n&&ok;j++)if(lkW(t[i+j].w)!==c.k[j]||!/^[ .\-–/]{1,2}$/.test(raw.slice(t[i+j-1].b,t[i+j].a)))ok=0;
+      if(ok){out.push({a:t[i].a,b:t[i+n-1].b,o:c.o});i+=n-1;break;}}}
+  return out;}
+const lkPlain=md=>String(md||'').replace(/```mermaid[\s\S]*?```/g,'').replace(/```[\s\S]*?```/g,'').replace(/^> ?\[!FUENTE\].*(\n>.*)*/gm,'');
+// en qué apuntes se menciona cada término (una sola pasada por toda la biblioteca, la primera vez)
+function lkWhere(){const X=lkBuild();if(X.M)return X.M;X.M=new Map();for(const n of X.N)for(const h of lkFind(lkPlain(n.md))){let m=X.M.get(h.o.id);if(!m)X.M.set(h.o.id,m=new Map());m.set(n,(m.get(n)||0)+1);}return X.M;}
+function lkHere(c){const{o,title,s}=noteTarget(c);return{lib:c.lid||(o&&o.lib)||'',tid:c.tid||'',k:deacc(title).replace(/^\s*p\d+-\d+\s*/,'').trim(),s};}
+const lkSelf=(n,H)=>n.key==='l'+H.lib||n.key==='t'+H.tid||n.ctx.tid&&n.ctx.tid===H.tid||n.k===H.k;
+// a dónde lleva un término desde este apunte: el que lo explica (primero el de la misma materia y el más completo) y los demás que lo mencionan
+function lkGo(o,H){const rk=n=>(n.s===H.s?1e6:0)+n.md.length,to=o.to.filter(n=>!lkSelf(n,H)).sort((a,b)=>rk(b)-rk(a)),m=[...(lkWhere().get(o.id)||[])].filter(([n])=>!lkSelf(n,H)&&!to.includes(n)).sort((a,b)=>b[1]-a[1]).map(x=>x[0]);
+  if(o.d&&to.length)return{main:to[0],more:[...to.slice(1),...m]};if(!to.length&&(!o.d||o.ty!=='ag'&&o.to.some(n=>lkSelf(n,H))))return null;const a=[...to,...m];return a.length?{main:a[0],more:a.slice(1)}:null;}
+const lkTitleHas=(o,H)=>o.to.some(n=>lkSelf(n,H))&&!o.d||lkFind(H.k).some(h=>h.o===o);
+
+// --- lector: portada, listas, claves, enlaces y relacionados
+let noteStack=[],lkL=[];
+const LK_C=['#257179','#8a3d5c','#3b5dc9','#7a3b8f','#a3541f','#2f7a45','#29366f','#8a6a14','#566c86'];
+const lkA=(o,t,c='')=>`<a class="lk ${o.ty} ${c}" href="#" data-lk="${lkL.push(o)-1}">${t}</a>`;
+const LK_SKIP='h3,h4,button,a,summary,code,pre,th,input,textarea,.sim,.quiz,.flow,.im,.c-fuente,.c-h,.mmd-box';
+function lkEnhance(){const el=$('#dcB'),c=noteCtx,{o,title,s}=noteTarget(c),H=lkHere(c),f=docF(o,c),raw=o[f]||'';if(!el||!raw)return;lkL=[];lkBuild();
+  for(const d of el.querySelectorAll('.li')){const t=d.firstChild;if(t&&t.nodeType===3&&/^• /.test(t.data)){t.data=t.data.slice(2);d.classList.add('bu');}}
+  const k=[...el.children].find(x=>x.matches('h3')&&/^claves/i.test(x.textContent.trim()));if(k){const b=document.createElement('div');b.className='keys';k.before(b);let n=k;do{const x=n;n=n.nextElementSibling;b.append(x);}while(n&&!n.matches('h3,.tb-p,.tbl,.callout,details,.quiz,.flow,.sim'));}
+  // enlaces: la primera vez que sale cada término en cada sección
+  const go=new Map(),ok=x=>{if(!go.has(x))go.set(x,lkTitleHas(x,H)?null:lkGo(x,H));return go.get(x);},cnt=new Map();let sec=new Set();
+  const W=document.createTreeWalker(el,5),L=[];for(let n;(n=W.nextNode());){if(n.nodeType===1){if(n.tagName==='H3')L.push(0);}else if(n.data.trim().length>1&&!n.parentElement.closest(LK_SKIP))L.push(n);}
+  for(const n of L){if(!n){sec=new Set();continue;}const h=lkFind(n.data).filter(x=>{if(sec.has(x.o)||!ok(x.o))return false;sec.add(x.o);cnt.set(x.o,(cnt.get(x.o)||0)+1);return true;});if(!h.length)continue;
+    let r='',p=0;for(const x of h){r+=esc(n.data.slice(p,x.a))+lkA(x.o,esc(n.data.slice(x.a,x.b)));p=x.b;}const t=document.createElement('template');t.innerHTML=r+esc(n.data.slice(p));n.replaceWith(t.content);}
+  // relacionados
+  const by={};for(const x of cnt.keys())if(!Object.values(by).flat().some(y=>y===x))(by[x.ty]=by[x.ty]||[]).push(x);
+  const sims=[...el.querySelectorAll('.sim')],seen=new Set([...cnt.keys()].map(x=>go.get(x)?.main)),back=[],Me=[...LK.F.values()].map(x=>x.o).filter((x,i,a)=>x.to.some(n=>lkSelf(n,H))&&a.indexOf(x)===i),M=lkWhere();
+  for(const x of Me)for(const[n,q]of M.get(x.id)||[])if(!lkSelf(n,H)&&!seen.has(n)){seen.add(n);back.push([n,q]);}back.sort((a,b)=>b[1]-a[1]);
+  const G=['ag','lab','es','pr','tx','en'].filter(t=>by[t]).map(t=>`<div class=rl-g><b>${LK_G[t]}</b><div>${by[t].slice(0,14).map(x=>lkA(x,esc(x.n),'lkc')).join('')}</div></div>`).join('')+(back.length?`<div class=rl-g><b>Apuntes que hablan de este tema</b><div>${back.slice(0,10).map(([n])=>`<a class="lk en lkc" href="#" data-ln="${LK.N.indexOf(n)}">${esc(n.t)}</a>`).join('')}</div></div>`:'');
+  const mg=[...el.children].at(-1),box=document.createElement('section');box.className='rl';box.innerHTML='<h3 id=hRel>Relacionado</h3>'+G;if(G)mg&&mg.matches('details')&&/Notas al margen/.test(mg.textContent)?mg.before(box):el.append(box);
+  // portada
+  const min=Math.max(1,Math.round(lkPlain(raw).split(/\s+/).length/200)),hd=document.createElement('header');hd.className='nh';
+  hd.innerHTML=`<h3 class=h1>${esc(title)}</h3><p>${min} min de lectura${cnt.size?` · ${cnt.size} ${cnt.size===1?'enlace':'enlaces'}`:''}${sims.length?` · <a class=nh-s href="#">${sims.length===1?'1 simulador':sims.length+' simuladores'}</a>`:''}</p>`;
+  const h1=el.querySelector(':scope>h3.h1');if(h1)h1.remove();el.prepend(hd);const sl=hd.querySelector('.nh-s');if(sl)sl.onclick=e=>{e.preventDefault();sims[0].scrollIntoView({behavior:'smooth',block:'start'});};
+  const tc=$('.dc-toc');if(tc&&G)tc.insertAdjacentHTML('beforeend',`<a onclick="document.getElementById('hRel')?.scrollIntoView({behavior:'smooth'})">Relacionado</a>`);
+  const pr=$('#dcP'),as=tc?[...tc.querySelectorAll('a')]:[],hs=as.map(a=>document.getElementById((/'(h\w+)'/.exec(a.getAttribute('onclick'))||[])[1]));let on=-1;
+  el.onscroll=()=>{if(pr)pr.style.width=Math.min(100,el.scrollTop/Math.max(1,el.scrollHeight-el.clientHeight)*100)+'%';const y=el.getBoundingClientRect().top+60;let i=-1;hs.forEach((h,j)=>{if(h&&h.getBoundingClientRect().top<=y)i=j;});if(i!==on){as[on]?.classList.remove('on');on=i;const a=as[i];if(a){a.classList.add('on');if(tc.scrollWidth>tc.clientWidth)tc.scrollTo({left:a.offsetLeft-tc.offsetLeft-20,behavior:'smooth'});}}};}
+function lkOpen(n,o){lkClose();const el=$('#dcB');noteStack.push({ctx:Object.assign({},noteCtx),y:el?el.scrollTop:0,t:noteTarget(noteCtx).title});if(noteStack.length>30)noteStack.shift();
+  noteCtx=Object.assign({},n.ctx,{mode:n.ctx.lid?'lib':'ver'});renderNotes();
+  if(o&&!lkTitleHas(o,lkHere(noteCtx))){const x=[...document.querySelectorAll('#dcB .li,#dcB td,#dcB .callout>div,#dcB>div')].find(d=>!d.querySelector('.li,table')&&lkFind(d.textContent).some(h=>h.o===o));if(x){const d=x.closest('details');if(d)d.open=true;x.scrollIntoView({block:'center'});x.classList.add('hit');}}}
+function lkClose(){const c=$('.lk-c');if(c)c.remove();}
+function lkLayer(html){lkClose();const w=$('.win.doc');if(!w)return null;const d=document.createElement('div');d.className='lk-c';d.innerHTML=`<div class=lk-w role=dialog aria-modal=true><button class="s-b lk-x" aria-label="Cerrar">✕</button>${html}</div>`;w.append(d);
+  d.addEventListener('click',e=>{if(e.target===d||e.target.closest('.lk-x'))lkClose();});return d;}
+function lkBits(n,o){const cl=l=>l.replace(/^\s*(?:[-•*] |\d+[.)] |> ?)+/,'').replace(/^\[!\w+\]\s*/,'').replace(/\{\{|\}\}/g,''),L=lkPlain(n.md).split('\n').filter(l=>l.trim()&&!/^(#|:::|\s*\|[\s:|-]+\|\s*$)/.test(l)),row=l=>/^\s*\|/.test(l)?l.trim().replace(/^\||\|$/g,'').split('|').map(x=>x.trim()).filter(Boolean).join(': '):l;
+  let h=lkFind(n.k).some(x=>x.o===o)?[]:L.filter(l=>lkFind(l).some(x=>x.o===o));if(!h.length)h=L.filter(l=>!/^\s*\|/.test(l));return h.slice(0,3).map(l=>`<div class="li bu">${inlineMd(esc(cl(row(l))))}</div>`).join('');}
+const lkSims=(o,main)=>[...new Set([...(o?o.sim:[]),...(main?simsFor(main.t):[])])].slice(0,2);
+const lkSimN=id=>(SIM_LIST().find(x=>x[0]===id)||[0,'Simulación'])[1];
+function lkCard(o){const H=lkHere(noteCtx),g=lkGo(o,H);if(!g)return;const n=g.main,S2=lkSims(o,n),ex=o.to.includes(n);
+  const d=lkLayer(`<p class=lk-t>${LK_T[o.ty]}</p><h3>${esc(o.n)}</h3><p class=lk-f>${ex?'Apunte':'Se menciona en'}: <b>${esc(n.t)}</b>, ${esc(n.s.name)}</p><div class=lk-b>${lkBits(n,o)}</div>
+    <div class=s-r><button class="s-b pri" data-go>Abrir apunte</button>${S2.map(x=>`<button class=s-b data-sm="${x}">Practicar: ${esc(lkSimN(x))}</button>`).join('')}</div><div data-sh></div>
+    ${g.more.length?`<p class=lk-f>También en</p><div class=lk-m>${g.more.slice(0,6).map(x=>`<a class="lk en lkc" href="#" data-ln="${LK.N.indexOf(x)}">${esc(x.t)}</a>`).join('')}</div>`:''}`);if(!d)return;
+  d.lk=o;d.querySelector('[data-go]').onclick=()=>lkOpen(n,o);d.querySelector('[data-go]').focus({preventScroll:true});}
+function lkSimCard(id){lkLayer(`<p class=lk-t>Simulador</p>${simHtml(id)}`);}
+// enlaces puestos a mano: [texto](apunte:Título) o [[Título]]; a un simulador, [texto](apunte:sim=nombre)
+const lkHref=t=>'apunte:'+encodeURIComponent(t).replace(/[_*'()~!]/g,c=>'%'+c.charCodeAt(0).toString(16));
+function lkManual(h){let t='';try{t=decodeURIComponent(h.slice(7));}catch(e){}if(/^sim=/.test(t))return lkSimCard(t.slice(4));lkBuild();const k=normT(t),n=LK.N.find(x=>normT(x.t)===k)||LK.N.find(x=>x.t&&normT(x.t).includes(k)&&k.length>3);n?lkOpen(n):toast('Todavía no hay un apunte llamado «'+esc(t)+'»');}
+function lkPick(range,host){lkBuild();const q0=range.toString().trim(),names=[...LK.N.map(n=>[n.t,n.s.name,lkHref(n.t)]),...SIM_LIST().map(([k,n])=>[n,'Simulador',lkHref('sim='+k)])].filter((x,i,a)=>a.findIndex(y=>y[2]===x[2])===i);
+  const d=lkLayer(`<h3>Ligar «${esc(q0)}» con</h3><input class=lk-i placeholder="Busca un apunte o simulador" value="${esc(q0)}" aria-label="Busca un apunte o simulador"><div class=lk-r></div>`);if(!d)return;const i=d.querySelector('input'),r=d.querySelector('.lk-r');
+  const dr=()=>{const w=normT(i.value).split(' ').filter(Boolean),m=names.map(x=>{const k=normT(x[0]);return[x,w.filter(y=>k.includes(y)).length];}).filter(x=>x[1]||!w.length).sort((a,b)=>b[1]-a[1]).slice(0,12);r.innerHTML=m.map(([x])=>`<button class=s-b data-h="${esc(x[2])}">${esc(x[0])}<small>${esc(x[1])}</small></button>`).join('')||'<p class=muted>No encontré apuntes con ese nombre.</p>';};dr();i.oninput=dr;if(!matchMedia('(pointer:coarse)').matches)i.select();
+  d.addEventListener('click',e=>{e.stopPropagation();const b=e.target.closest('[data-h]');if(!b)return;const a=document.createElement('a');a.className='lk en';a.setAttribute('href',b.dataset.h);lkClose();if(!host.isConnected)return;a.append(range.extractContents());range.insertNode(a);deRead();});}
+function noteZoom(d){S.settings.noteZ=Math.max(0,Math.min(3,(S.settings.noteZ||0)+d));save();const e=$('#dcB');if(e)e.style.setProperty('--z',1+S.settings.noteZ*.12);}
+document.addEventListener('click',e=>{const a=e.target.closest?.('a.lk');if(!a)return;e.preventDefault();if(a.closest('.de-b,.de-ed'))return;const z=a.closest('.cloze,.tapada td:not(:first-child)');if(z&&!z.classList.contains('on'))return;e.stopPropagation();
+  if(a.dataset.lk!=null)return lkCard(lkL[+a.dataset.lk]);if(a.dataset.ln!=null)return lkOpen(LK.N[+a.dataset.ln],$('.lk-c')?.lk);const h=a.getAttribute('href')||'';if(/^apunte:/.test(h))lkManual(h);},true);
+document.addEventListener('click',e=>{const b=e.target.closest?.('.lk-c [data-sm]');if(b)b.closest('.lk-w').querySelector('[data-sh]').innerHTML=simHtml(b.dataset.sm);});
+window.addEventListener('keydown',e=>{if(e.key==='Escape'&&$('.lk-c')){e.preventDefault();e.stopImmediatePropagation();lkClose();}},true);
 // ================= simulaciones de los apuntes =================
 // Cada una: n nombre · re temas donde sale sola · i(arg) estado inicial · h(s) dibujo · a acciones de sus botones · f fuente
 const sB=(t,a,on,c='')=>`<button class="s-b ${on?'on':''} ${c}" data-s="${a}" ${on==null?'':`aria-pressed="${!!on}"`}>${t}</button>`;
