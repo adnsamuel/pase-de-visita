@@ -1361,20 +1361,20 @@ function decClick(e){if(!DEC.on||ui.open||homeOn)return;const r=g.getBoundingCli
   c.decos.push({k:DEC.sel,x:tx,y:ty});sfx('ok');save();}
 addEventListener('pointerdown',e=>{if(DEC.on&&(e.target===g||e.target===o))decClick(e);});
 // ---------- 👀 visitas: el hospital de otro jugador, de solo lectura (nada se guarda mientras estás de visita)
-var VISIT=null,hospT=null,hospSig='';
+var VISIT=null,hospT=null,hospSig='',hospP=null;
 function hospSnapshot(){const c=CUSTOM();
   return{v:1,name:hospName(),owner:S.player?.name||S.account?.name||'MIP',floor:S.floor||null,plan:curPlan(),
     custom:{tema:c.tema,hora:c.hora,luz:c.luz,pared:c.pared,pasillo:c.pasillo,lobby:c.lobby,musica:c.musica,salas:c.salas,decos:c.decos.slice(0,150)},
     wards:S.subjects.filter(s=>s.ward>=0).map(s=>({w:s.ward,name:s.name,theme:themeKey(s),doctor:s.doctor||null,grade:+(cache.subj.get(s.id)?.grade||0).toFixed(1),
       topics:(cache.ward[s.ward]||[]).slice(0,8).map(t=>({n:t.name,c:t.color}))})),
     chaos:{floor:CH.floor,ward:Object.fromEntries(Object.entries(CH.ward).map(([w,x])=>[w,{v:x.v,lvl:x.lvl,why:(x.why||[]).slice(0,2)}]))}};}
-async function syncHospital(){if(VISIT||!S.player||!S.account||!gTok||Date.now()>=gExp)return;const snap=hospSnapshot(),sig=JSON.stringify(snap);if(sig===hospSig)return;
-  try{await net('/api/hospital',snap);hospSig=sig;}catch(e){}}
+async function syncHospital(){if(VISIT||S.settings.noServer||!S.player||!S.account||!gTok||Date.now()>=gExp)return;const snap=hospSnapshot(),sig=JSON.stringify(snap);if(sig===hospSig)return;
+  try{await (hospP=net('/api/hospital',snap));hospSig=sig;}catch(e){}}
 function syncHospitalSoon(){clearTimeout(hospT);hospT=setTimeout(syncHospital,4000);}
 async function visitHospital(code){if(!S.player){toast('Primero crea a tu médico.');return;}if(VISIT)exitVisit(true);
   toast('🚶 Caminando al hospital de tu compañero…');let d=null;
   try{d=(await net('/api/hospital?code='+encodeURIComponent(code))).hospital;}catch(e){toast('No pude abrir ese hospital ('+esc(e.message)+').','red');return;}
-  if(!d){toast('Ese jugador aún no comparte su hospital: tiene que abrir el juego (versión nueva) con su cuenta de Google.','red');return;}
+  if(!d){toast('No se puede ver ese hospital: su dueño aún no lo comparte, o tiene el perfil privado y no te ha agregado como amigo.','red');return;}
   persist();const real=S;
   const fake=Object.assign(defaultState(),{player:real.player,pet:null,layout:LAYOUT,floor:d.floor,settings:Object.assign({},real.settings,{hospital:d.name}),custom:d.custom||{},
     subjects:(d.wards||[]).filter(x=>x.w>=0&&x.w<NW).map((x,i)=>({id:'v'+i,name:String(x.name||'Servicio').slice(0,60),ward:x.w,theme:x.theme,doctor:x.doctor||undefined,exams:[],
@@ -2581,7 +2581,7 @@ function exportData(){persist();const blob=new Blob([JSON.stringify(S,null,1)],{
 function importData(inp){const f=inp.files[0];inp.value='';if(!f)return;const r=new FileReader();r.onload=()=>{try{const d=JSON.parse(r.result);if(!Array.isArray(d.subjects)||!Array.isArray(d.cards))throw new Error('formato inválido');
   if(!confirm(`Esto reemplaza tus datos actuales por el respaldo (${d.subjects.length} materias, ${d.cards.length} tarjetas). ¿Continuar?`))return;
   // applyState migra, guarda y reconstruye el hospital (antes las materias importadas no salían hasta recargar)
-  const acct=S.account;applyState(d);S.account=acct||S.account;
+  const acct=S.account,ns=S.settings.noServer;applyState(d);S.account=acct||S.account;if(ns)S.settings.noServer=true;
   save();persist();closeModal();toast('✅ Respaldo importado');if(!S.player)openCreator({kind:'player'});}catch(e){toast('⚠️ No pude leer el archivo: '+esc(e.message),'red');}};r.readAsText(f);}
 function resetAll(){if(!confirm('¿Borrar TODO (personaje, materias, tarjetas y progreso)? No se puede deshacer.'))return;if(!confirm('¿Seguro? Última oportunidad.'))return;
   localStorage.removeItem(KEY);S=defaultState();save();$('#modal').className='hidden';ui.open=false;guide=null;openCreator({kind:'player'});}
@@ -2825,7 +2825,9 @@ function applyState(d){const def=defaultState();S=Object.assign(def,d,{settings:
   for(const s of S.subjects)if(!s.exams){s.exams=s.examDate?[{id:uid(),name:'P1',date:s.examDate}]:[];delete s.examDate;}
   if(S.player)S.player=normLook(S.player);if(S.player&&!S.pet)S.pet=JSON.parse(JSON.stringify(PET_DEF));
   persist();invalidate();buildWorld();refreshCache();if(homeOn)renderHome();seedOpen();}
-async function cloudPull(){cloudChecked=true;try{const id=await cloudFind();
+let cloudP=null;
+function cloudPull(){return cloudP=cloudPullNow();}
+async function cloudPullNow(){cloudChecked=true;try{const id=await cloudFind();
     if(!id){S.settings.cloudId=null;cloudReady=true;await cloudPush();if(S.player)toast('☁️ Tu partida quedó guardada en tu Drive','gold');return;}
     const d=JSON.parse(await driveFetch(id));if(!Array.isArray(d.subjects))return;
     const mine=S.settings.cloudId===id,cloudNewer=(d.savedAt||0)>(S.savedAt||0);
@@ -2835,7 +2837,45 @@ async function cloudPull(){cloudChecked=true;try{const id=await cloudFind();
   catch(e){console.warn('nube',e);toast('⚠️ No pude revisar tu partida en Drive: '+esc(e.message),'red');}}
 function homeSignOut(){if(gTok&&window.google)try{google.accounts.oauth2.revoke(gTok,()=>{});}catch(e){}gTok=null;gExp=0;S.account=null;save();renderHome();toast('Sesión cerrada. Todo sigue guardado en este equipo.');}
 let lastSync=0;
-async function syncProfile(){if(VISIT||!S.account||!gTok||Date.now()>=gExp)return;lastSync=Date.now();syncHospitalSoon();try{await net('/api/profile',Object.assign(myEntry(),{classCode:S.settings.classCode||'',hospital:hospName(),friends:(S.friends||[]).map(f=>f.code)}));}catch(e){}}
+const canSync=()=>!VISIT&&!S.settings.noServer&&!!S.account&&!!gTok&&Date.now()<gExp;
+function sendProfile(extra){lastSync=Date.now();return profP=net('/api/profile',Object.assign(myEntry(),{classCode:S.settings.classCode||'',hospital:hospName(),friends:(S.friends||[]).map(f=>f.code)},extra||{}));}
+async function syncProfile(){if(!canSync())return;
+  await (cloudChecked?cloudP:cloudPull()); // primero la partida de Drive: ahí puede decir que este jugador borró sus datos del servidor
+  if(!canSync())return;const n=privSeq;syncHospitalSoon();
+  try{const r=await sendProfile();if(n===privSeq)readPriv(r);}catch(e){}}
+// ---------- 🔒 privacidad: perfil privado y borrar mis datos del servidor
+// PRIV: true/false según el servidor · null = aún no se sabe. privOld = el servidor publicado todavía no tiene estas opciones.
+let PRIV=null,privOld=false,privBusy=false,privSeq=0,profP=null;
+function readPriv(r){privOld=!('private' in r);PRIV=privOld?null:!!r.private;if(homeOn&&(homeView==='privacidad'||homeView==='top'))renderHome();}
+const privErr=e=>/servidor 401/.test(e.message)?'tu sesión de Google expiró; vuelve a entrar':/sin internet|Failed to fetch|NetworkError|Load failed/i.test(e.message)?'no hay conexión con el servidor':e.message;
+async function privDo(fn){if(privBusy)return;privBusy=true;renderHome();try{await fn();}finally{privBusy=false;if(homeOn)renderHome();}}
+async function privSession(){if(!(await gToken(true)))return false;await (cloudChecked?cloudP:cloudPull());if(!S.account)await gProfile();return !!S.account;}
+function openPrivacy(){showHome('privacidad');if(PRIV===null&&!privOld)syncProfile();}
+function setPriv(v){return privDo(async()=>{if(!(await privSession()))return;
+  if(S.settings.noServer)return;privSeq++;
+  try{readPriv(await sendProfile({private:v}));if(privOld)toast('Esta opción aún no está activa en el servidor. Tu perfil sigue siendo público.','red');
+    else toast(PRIV?'🔒 Perfil privado: ya solo te ven los amigos que tú agregaste':'🌎 Perfil público: ya sales en los tops','gold');}
+  catch(e){toast('No se pudo cambiar: '+esc(privErr(e))+'.','red');}});}
+function wipeServer(){return privDo(async()=>{if(!(await privSession()))return;
+  if(!confirm('¿Borrar tus datos del servidor?\n\nSe borran tu perfil de los tops y la foto de tu hospital. Tus compañeros ya no podrán verte ni visitarte.\n\nTus materias, tarjetas y avance NO se borran: siguen en este equipo y en tu Drive.'))return;
+  const had=!!S.settings.noServer;S.settings.noServer=true;clearTimeout(hospT); // desde aquí ya no se envía nada nuevo
+  await Promise.allSettled([profP,hospP]); // y lo que iba en camino llega antes del borrado, no después
+  try{await net('/api/borrar',{confirmar:true});privSeq++;PRIV=null;hospSig='';save();persist();toast('🧹 Listo: tus datos ya no están en el servidor. Tu partida sigue igual.','gold');}
+  catch(e){if(!had)delete S.settings.noServer;persist();toast(/servidor 404/.test(e.message)?'El servidor aún no tiene esta opción. No se borró nada.':'No se pudo confirmar el borrado: '+esc(privErr(e))+'. Inténtalo otra vez.','red');}});}
+function rejoinServer(v){return privDo(async()=>{if(!(await privSession()))return;privSeq++;
+  try{const r=await sendProfile({private:v});if(v&&!r.private)throw new Error('el servidor no confirmó el perfil privado');
+    delete S.settings.noServer;readPriv(r);save();syncHospitalSoon();toast(v?'🔒 De vuelta, con perfil privado':'🌎 De vuelta en los tops','gold');}
+  catch(e){toast('No se pudo: '+esc(privErr(e))+'.','red');}});}
+function privacyHTML(){const A=S.account,off=S.settings.noServer,dis=privBusy?'disabled':'';
+  const link=`<h3>Aviso de privacidad</h3><div class=muted>Qué se guarda, dónde y quién lo ve.</div><button class="b" onclick="window.open('aviso-privacidad.html','_blank','noopener')">📄 Leer el aviso</button>`;
+  const wipe=`<h3>Borrar mis datos del servidor</h3><div class=tip>Quita tu perfil y la foto de tu hospital. Tus materias, tarjetas y avance no se tocan: siguen en este equipo y en tu Drive.</div><button class="b red" ${dis} onclick="wipeServer()">🧹 Borrar mis datos del servidor</button>`;
+  let who;
+  if(off)who=`<h3>No estás en el servidor</h3><div class=tip>Borraste tus datos y el juego ya no envía nada tuyo a los tops. Puedes volver cuando quieras.</div>
+     <button class="b" ${dis} onclick="rejoinServer(true)">🔒 Volver con perfil privado</button><button class="b" ${dis} onclick="rejoinServer(false)">🌎 Volver con perfil público</button>`;
+  else if(!A)who=`<h3>¿Quién te ve?</h3><div class=tip>Sin cuenta de Google nadie te ve: el juego no envía tus datos a los tops. Entra con Google para elegir.</div>`;
+  else who=`<h3>¿Quién te ve?</h3><div class=row style="flex-wrap:wrap"><button class="b mini opt ${PRIV===false||privOld?'on':''}" aria-pressed="${PRIV===false||privOld}" ${dis} onclick="setPriv(false)">🌎 Público</button><button class="b mini opt ${PRIV?'on':''}" aria-pressed="${!!PRIV}" ${dis} onclick="setPriv(true)">🔒 Privado</button></div>
+     <div class=tip>${privBusy?'Un momento…':privOld?'El perfil privado aún no está activo en el servidor. Por ahora tu perfil es público.':PRIV===null?'Aún no sé cómo está tu perfil. Elige una opción para guardarla.':PRIV?'No sales en el top global ni en el de tu salón. Solo te ven y te visitan los amigos que tú agregaste en 👥 Amigos.':'Sales en el top global y en el de tu salón, y cualquiera puede visitar tu hospital.'}</div>`;
+  return `<h1>🔒 PRIVACIDAD</h1>${who}${wipe}${link}`;}
 let topAuthTried=false;
 async function loadTop(tab){
   // con sesión de Google pero token vencido: lo renueva una vez por visita (el clic en «Top» permite abrir la ventanita de Google)
@@ -2846,7 +2886,7 @@ async function loadTop(tab){
   try{const q=tab==='salon'?'&class='+encodeURIComponent(S.settings.classCode||''):tab==='amigos'?'&friends='+encodeURIComponent([me.code].concat((S.friends||[]).map(f=>f.code)).join(',')):'';
     rows=(await net('/api/top?scope='+tab+q)).rows;live=true;rows.forEach(r=>r.me=r.code===me.code);
     const mi=rows.findIndex(r=>r.me);if(mi>=0)rows[mi]=me;else if(tab!=='salon'||S.settings.classCode)rows.push(me); // tus números siempre al día
-    if(tab==='amigos')for(const f of S.friends||[])if(!rows.some(r=>r.code===f.code))rows.push({code:f.code,name:f.name||f.code,xp:null,week:null,streak:null,rank:'aún no entra'});}
+    if(tab==='amigos')for(const f of S.friends||[])if(!rows.some(r=>r.code===f.code))rows.push({code:f.code,name:f.name||f.code,xp:null,week:null,streak:null,rank:'aún no entra o es privado'});}
   catch(e){rows=[me];if(tab==='amigos')rows=rows.concat((S.friends||[]).map(f=>({code:f.code,name:f.name||f.code,xp:null,week:null,streak:null,rank:'—'})));}
   topData={rows:rows.sort((a,b)=>(b.week??-1)-(a.week??-1)||(b.xp??-1)-(a.xp??-1)),live};if(homeOn&&homeView==='top')renderHome();}
 function addFriend(){const el=$('#frCode'),nm=$('#frName');let c=(el?.value||'').trim().toUpperCase().replace(/\s+/g,'');if(!c)return;if(!c.startsWith('MIP-'))c='MIP-'+c;
@@ -2854,7 +2894,7 @@ function addFriend(){const el=$('#frCode'),nm=$('#frName');let c=(el?.value||'')
   if(c===friendCode()){toast('Ese es tu propio código 🙂');return;}
   S.friends=S.friends||[];if(S.friends.some(f=>f.code===c)){toast('Ya lo tienes en tus amigos');return;}
   S.friends.push({code:c,name:(nm?.value||'').trim().slice(0,22),added:Date.now()});save();syncProfile();toast('👥 Amigo agregado');renderHome();}
-function delFriend(c){if(!confirm('¿Quitar a este amigo de tu lista?'))return;S.friends=(S.friends||[]).filter(f=>f.code!==c);save();renderHome();}
+function delFriend(c){if(!confirm('¿Quitar a este amigo de tu lista?'))return;S.friends=(S.friends||[]).filter(f=>f.code!==c);save();syncProfile();renderHome();}
 function copyTxt(t,msg){(navigator.clipboard?navigator.clipboard.writeText(t):Promise.reject()).then(()=>toast(msg||'📋 Copiado'),()=>prompt('Copia esto:',t));}
 const inviteLink=()=>(location.protocol==='file:'?'':location.origin+location.pathname)+'?amigo='+friendCode();
 function renderHome(){
@@ -2873,6 +2913,7 @@ function renderHome(){
      <button class="b" onclick="showHome('hospital')">🏥 Mi hospital<br><small>Nombre, salón, tema, hora, luz, música y adornos</small></button>
      ${S.player?`<button class="b" onclick="openCreator({kind:'player'})">👔 Vestidor<br><small>Cambia el look de tu MIP</small></button>`:''}
      <button class="b" onclick="openReception()">⚙️ Ajustes<br><small>Repasos por día, sonido, Google Drive</small></button>
+     <button class="b" onclick="openPrivacy()">🔒 Privacidad<br><small>Quién te ve, borrar tus datos y aviso</small></button>
      <div class=tip>🔥 Guardia: ${me.streak} d · 📅 Esta semana: ${me.week} repasos · ${S.xp} XP</div>`;}
   else if(homeView==='top'){
     const tab=(k,l)=>`<button class="b mini ${topTab===k?'yel':''}" onclick="loadTop('${k}')">${l}</button>`;
@@ -2881,6 +2922,7 @@ function renderHome(){
      ${topTab==='salon'&&!S.settings.classCode?`<div class=tip>Aún no tienes salón. Ponle un código en 🏥 Mi hospital (el mismo para todo tu grupo, ej. «MED-6A-2027»).</div>`:''}
      <table><tr><th>#</th><th>MIP</th><th title="Repasos en los últimos 7 días">Semana</th><th>Guardia</th><th>XP</th></tr>${rows}</table>
      <div class=tip>Se ordena por repasos de los últimos 7 días (así cuenta la constancia, no solo quién empezó antes).</div>
+     ${topData?.live&&S.settings.noServer?'<div class=tip>🧹 Tus datos no están en el servidor: tu fila solo la ves tú.</div>':topData?.live&&PRIV&&topTab!=='amigos'?'<div class=tip>🔒 Tu perfil es privado: aquí tu fila solo la ves tú.</div>':''}
      ${topData&&!topData.live?`<div class=tip>🔌 No pude conectar con el top. Revisa tu internet y vuelve a intentarlo. Por ahora solo apareces tú${topTab==='amigos'&&(S.friends||[]).length?' y tus amigos (sin puntaje todavía)':''}.</div>`:''}${back}`;}
   else if(homeView==='amigos'){
     h=`<h1>👥 AMIGOS</h1>
@@ -2890,6 +2932,7 @@ function renderHome(){
      <button class="b pri" onclick="addFriend()">+ Agregar</button>
      <table>${(S.friends||[]).map(f=>`<tr><td>${esc(f.name||'Amigo')}<br><span class=muted>${f.code}</span></td><td><button class="b mini inl" onclick="visitHospital('${f.code}')">👀 Visitar</button><button class="b mini inl red" onclick="delFriend('${f.code}')">✕</button></td></tr>`).join('')||'<tr><td class=muted>Aún no agregas a nadie.</td></tr>'}</table>
      <div class=tip>👀 «Visitar» te lleva a su hospital tal como lo decoró, con su nombre y el estado de sus servicios. Solo puedes mirar.</div>${back}`;}
+  else if(homeView==='privacidad')h=privacyHTML()+back;
   else if(homeView==='hospital'){
     h=`<h1>🏥 MI HOSPITAL</h1>
      <h3>Nombre del letrero</h3><input id=hName maxlength=28 value="${esc(hospName())}" data-focus oninput="S.settings.hospital=this.value.trim();save()">
