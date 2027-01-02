@@ -344,6 +344,15 @@ input,textarea,select{border:3px solid var(--ink);box-shadow:inset 3px 3px 0 #00
 }
 @media (prefers-reduced-motion:reduce){#homeUI h1,#prompt,.b:before{animation:none!important}}
 
+/* control de PlayStation / Xbox */
+body.pad #tc{display:none!important}
+body.pad .pad-f{outline:4px solid #fee761!important;outline-offset:2px;box-shadow:0 0 0 3px #1a1c2c,0 0 0 9px #f77622!important;scroll-margin:84px 12px}
+body.pad .pad-e{outline-color:#63c74d!important;background:#d9f7cf!important}
+.pk{display:inline-block;min-width:22px;height:22px;box-sizing:border-box;padding:0 5px;margin-right:6px;border-radius:11px;background:#1a1c2c;color:#fff;font:bold 13px/22px system-ui,sans-serif;text-align:center;vertical-align:middle;box-shadow:0 0 0 2px #fff}
+body.pad .win h2 .x{position:relative}
+.x .pk{position:absolute;right:100%;top:50%;transform:translateY(-50%)}
+#padC{position:fixed;left:-13px;top:-13px;width:26px;height:26px;box-sizing:border-box;border:4px solid #fee761;border-radius:50%;box-shadow:0 0 0 3px #1a1c2c,inset 0 0 0 2px #1a1c2c;pointer-events:none;z-index:60}
+#padT{position:fixed;box-sizing:border-box;border:3px dashed #fee761;pointer-events:none;z-index:4}
 /* controles táctiles */
 #tc{display:none;position:absolute;inset:0;pointer-events:none;z-index:6}
 body.touch #tc{display:block}
@@ -478,7 +487,7 @@ function hash(str){let h=2166136261;for(const ch of String(str)){h^=ch.charCodeA
 function shade(hex,amt){if(typeof hex!=='string'||hex[0]!=='#')hex='#888888';const n=parseInt(hex.slice(1),16);let r=(n>>16)+amt,g=((n>>8)&255)+amt,b=(n&255)+amt;r=clamp(r,0,255);g=clamp(g,0,255);b=clamp(b,0,255);return'#'+((1<<24)|(r<<16)|(g<<8)|b).toString(16).slice(1);}
 function shuffle(a){for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a;}
 const pick=a=>a[Math.floor(Math.random()*a.length)];
-function toast(msg,cls=''){const t=document.createElement('div');t.className='toast '+cls;t.innerHTML=msg;$('#toasts').appendChild(t);setTimeout(()=>t.remove(),4200);}
+function toast(msg,cls=''){const t=document.createElement('div');t.className='toast '+cls;t.innerHTML=padTxt(msg);$('#toasts').appendChild(t);setTimeout(()=>t.remove(),4200);}
 
 // ---------- estado (localStorage)
 const KEY='pase_de_visita_v1';
@@ -1191,8 +1200,9 @@ function update(dt){
   let dx=0,dy=0;
   if(keys.a||keys.arrowleft)dx--;if(keys.d||keys.arrowright)dx++;if(keys.w||keys.arrowup)dy--;if(keys.s||keys.arrowdown)dy++;
   if(joy.on&&Math.hypot(joy.x,joy.y)>0.18){dx=joy.x;dy=joy.y;}
+  if(PG.mx||PG.my){dx=PG.mx;dy=PG.my;}
   P.moving=!!(dx||dy);
-  if(P.moving){const l=Math.hypot(dx,dy),mag=Math.min(1,l),sp=(keys.shift||joy.run?1.7:1)*72,vx=dx/l*sp*mag*dt,vy=dy/l*sp*mag*dt;
+  if(P.moving){const l=Math.hypot(dx,dy),mag=Math.min(1,l),sp=(keys.shift||joy.run||PG.run?1.7:1)*72,vx=dx/l*sp*mag*dt,vy=dy/l*sp*mag*dt;
     if(!blocked(P.x+vx,P.y))P.x+=vx;if(!blocked(P.x,P.y+vy))P.y+=vy;
     P.dir=dx&&Math.abs(dx)>=Math.abs(dy)?(dx<0?2:3):(dy<0?1:0);const fr0=Math.floor(P.anim);P.anim+=dt*8*Math.max(.5,mag);
     if(Math.floor(P.anim)!==fr0&&Math.floor(P.anim)%2===1)sfx('step');}else P.anim=0;
@@ -1440,7 +1450,8 @@ function decBar(){let b=$('#decbar');if(!b){b=document.createElement('div');b.id
 function decSala(w,v){const c=CUSTOM();if(v==='auto')delete c.salas[w];else c.salas[w]=v;save();renderMap();decBar();}
 function decTheme(w,v){const s=subjOfWard(w);if(!s||!THEMES[v])return;s.theme=v;save();invalidate();refreshCache();renderMap();}
 function decClick(e){if(!DEC.on||ui.open||homeOn)return;const r=g.getBoundingClientRect();if(e.clientY>r.bottom-1)return;
-  const wx=cam.x+(e.clientX-r.left)/r.width*g.width/2,wy=cam.y+(e.clientY-r.top)/r.height*g.height/2,tx=Math.floor(wx/T),ty=Math.floor(wy/T),c=CUSTOM();
+  const wx=cam.x+(e.clientX-r.left)/r.width*g.width/2,wy=cam.y+(e.clientY-r.top)/r.height*g.height/2,tx=Math.floor(wx/T),ty=Math.floor(wy/T);decPut(tx,ty);}
+function decPut(tx,ty){const c=CUSTOM();
   const i=c.decos.findIndex(d=>d.x===tx&&d.y===ty);
   if(i>=0||DEC.sel==='borrar'){if(i>=0){c.decos.splice(i,1);sfx('close');save();}return;}
   const t=gt(tx,ty);if(t!==WD&&t!==HL&&t!==LB){toast('Ahí no cabe: ponlo sobre el piso (pasillo, lobby o un servicio).');return;}
@@ -1526,10 +1537,11 @@ function render(){
     if(S.pet){const st={toLab:'🧪 llevando muestras',lab:'🔬 analizando…',back:'📄 ¡resultados!',come:'🏃 ¡voy!',idle:pet.spot?pet.spot.l:''}[pet.state];
       label(st?S.pet.name+' · '+st:S.pet.name,pet.x,pet.y-30,st?'#6a4fb3ee':'#1a1c2c99','#fff',9);}}
   const pr=$('#prompt');
-  if(near&&!ui.open&&!VISIT){pr.innerHTML='<b>E</b>'+esc(near.lab);pr.classList.remove('hidden');}else pr.classList.add('hidden');
+  if(near&&!ui.open&&!VISIT){pr.innerHTML='<b>'+(PG.on?padL(0):'E')+'</b>'+esc(near.lab);pr.classList.remove('hidden');}else pr.classList.add('hidden');
 }
 const isTouch=()=>matchMedia('(pointer:coarse)').matches;
-function hintText(){if(VISIT&&!ui.open)return`👀 De visita en «${VISIT.data.name}» (de ${VISIT.data.owner}). Pasea y mira sus servicios: solo lectura. WASD/flechas: caminar · M: mapa.`;if(DEC.on&&!ui.open)return'🛠️ Decorando: elige un adorno en la barra y haz clic en el piso. Clic sobre un adorno lo quita. Dentro de un servicio puedes cambiar su piso y mobiliario.';
+function hintText(){return padTxt(hintBase());}
+function hintBase(){if(VISIT&&!ui.open)return`👀 De visita en «${VISIT.data.name}» (de ${VISIT.data.owner}). Pasea y mira sus servicios: solo lectura. WASD/flechas: caminar · M: mapa.`;if(DEC.on&&!ui.open)return PG.on?`🛠️ Decorando: cruceta ◀ ▶ elegir adorno · ${padL(0)}: poner o quitar en el cuadro amarillo · ${padL(3)}: ir a la barra · ${padL(1)}: terminar.`:'🛠️ Decorando: elige un adorno en la barra y haz clic en el piso. Clic sobre un adorno lo quita. Dentro de un servicio puedes cambiar su piso y mobiliario.';
   if(!S.player)return'Crea a tu personaje para entrar al hospital.';
   if(ui.open)return dlg?'💬 Conversación: Espacio o Enter para avanzar · si hay opciones, elige con clic o con las teclas 1-9 · Esc para salir.':sess?'🩺 Piensa la respuesta ANTES de mostrarla. Luego califícate con honestidad: así el algoritmo sabe cuándo volver a preguntarte.':(isTouch()?'Toca ✕ o Cerrar para volver al hospital.':'Esc o el botón Cerrar para volver al hospital.');
   if(guide)return guide.arrived?(guide.tid?`🧭 Llegaste. Presiona E frente a la ${guide.bed?'cama':'estación'} para atender «${guide.label}».`:`📍 Llegaste a «${guide.label}». Presiona E para interactuar.`):`🧭 Sigue las huellas amarillas hasta «${guide.label}»${guide.service?' ('+guide.service+')':''}. La flecha marca el destino.`;
@@ -1792,14 +1804,14 @@ function closeModal(){if(!S.player&&!homeOn)return;if(ui.open)sfx('close');const
 
 // ---------- diálogos con retrato animado
 let dlg=null;
-const KEYTIP=matchMedia('(pointer:coarse)').matches?'Toca el cuadro: ':'Espacio / Enter: ';
+const keyTip=()=>PG.on?padL(0)+': ':isTouch()?'Toca el cuadro: ':'Espacio / Enter: ';
 function talk(who,lines){
   dlg={who,lines,i:0,n:0,t:0,done:false};
   modal(`<div class=dlg style="cursor:pointer" onclick="if(!event.target.closest('button'))dlgAdvance()"><canvas id=portrait width=42 height=42></canvas><div class=dcol><div><span class=dname>${esc(who.name)}</span> <span class=muted>${esc(who.sub||'')}</span></div>
    <div id=dtx></div><div id=dch></div><div class=tip id=dtip></div></div></div>`,'bottom');
   showLine();
 }
-function showLine(){dlg.n=0;dlg.t=0;dlg.done=false;$('#dtx').textContent='';$('#dch').innerHTML='';$('#dtip').textContent=KEYTIP+'mostrar todo el texto';}
+function showLine(){dlg.n=0;dlg.t=0;dlg.done=false;$('#dtx').textContent='';$('#dch').innerHTML='';$('#dtip').textContent=keyTip()+'mostrar todo el texto';}
 function tickDlg(dt){
   if(!dlg||!$('#dtx')||dlg.done)return;const ln=dlg.lines[dlg.i];dlg.t+=dt;
   const tgt=Math.min(ln.t.length,Math.floor(dlg.t*42));
@@ -1808,8 +1820,8 @@ function tickDlg(dt){
 }
 function finishLine(){const ln=dlg.lines[dlg.i];dlg.n=ln.t.length;dlg.done=true;$('#dtx').textContent=ln.t;
   if(ln.choices){$('#dch').innerHTML=ln.choices.map((ch,i)=>`<button class="b ${i===0?'pri':''}" onclick="dlgChoose(${i})">${i+1} · ${esc(ch.l)}${ch.d?`<br><small>${esc(ch.d)}</small>`:''}</button>`).join('');
-    $('#dtip').textContent='Elige una opción con clic o con las teclas 1-'+ln.choices.length+'.';}
-  else $('#dtip').textContent=dlg.i<dlg.lines.length-1?KEYTIP+'continuar ▶':KEYTIP+'terminar la conversación';}
+    $('#dtip').textContent=PG.on?'Elige con la cruceta y acepta con '+padL(0)+'.':'Elige una opción con clic o con las teclas 1-'+ln.choices.length+'.';}
+  else $('#dtip').textContent=dlg.i<dlg.lines.length-1?keyTip()+'continuar ▶':keyTip()+'terminar la conversación';}
 function dlgAdvance(){if(!dlg)return;if(!dlg.done){finishLine();return;}if(dlg.lines[dlg.i].choices)return;nextLine();}
 function nextLine(){dlg.i++;if(dlg.i>=dlg.lines.length){closeModal();return;}showLine();}
 function dlgChoose(i){if(!dlg||!dlg.done)return;const ln=dlg.lines[dlg.i],ch=ln.choices&&ln.choices[i];if(!ch)return;
@@ -2816,7 +2828,7 @@ function openReception(){
    <li>El color de cada cama es su <b>triage</b>: rojo urgente, naranja hoy, amarillo pronto, verde estable, azul dominado.</li>
    <li>Cada tarjeta usa <b>FSRS</b> (el algoritmo de Anki): te pregunta justo antes de que la olvides y nunca después de tu examen.</li>
    <li>Tu <b>estudiante</b> anda en sus cosas por el lobby; con Q lo llamas y viene hasta ti. Lleva tus repasos al laboratorio y te dice qué tema va más flojo.</li></ul>
-   <h3>Controles</h3><p>WASD / flechas · Shift correr · E interactuar · Q llamar a tu estudiante · M mapa · C calendario · +/− zoom · Esc cerrar.<br>Estudiando: Espacio muestra la respuesta; 1-2-3-4 califica (Espacio = Bien).</p>
+   <h3>Controles</h3><p>WASD / flechas · Shift correr · E interactuar · Q llamar a tu estudiante · M mapa · C calendario · +/− zoom · Esc cerrar.<br>Estudiando: Espacio muestra la respuesta; 1-2-3-4 califica (Espacio = Bien).</p>${padHelp()}
    <div class=row style="justify-content:flex-end"><button class=b data-focus onclick="closeModal()">Cerrar</button></div></div>`);
   // al redibujar Recepción (botones de sonido, etc.) conserva el scroll para que no brinque
   const w1=$('#modal .win');if(w1){w1.dataset.rec='1';if(recKeep!=null){w1.classList.add('noanim');w1.scrollTop=recKeep;}}
@@ -3266,6 +3278,129 @@ function checkInvite(){const m=/[?&]amigo=(MIP-[0-9A-Z]{6})/i.exec(location.sear
   history.replaceState(null,'',location.pathname);S.friends=S.friends||[];
   if(c!==friendCode()&&!S.friends.some(f=>f.code===c)){S.friends.push({code:c,name:'',added:Date.now()});save();toast('👥 Agregaste a '+c+' a tus amigos','gold');}}
 
+// ================= 🎮 control de PlayStation o Xbox (Gamepad API) =================
+// Se lee una vez por cuadro desde loop(). En el piso camina; en las ventanas mueve un recuadro entre botones; en el mapa, un cursor.
+// Botones en orden estándar: 0 ✕/A · 1 ○/B · 2 □/X · 3 △/Y · 4 L1 · 5 R1 · 6 L2 · 7 R2 · 8 Create/Vista · 9 Options/Menú · 10 L3 · 11 R3 · 12-15 cruceta
+var PG={on:false,ps:false,prev:{},mx:0,my:0,run:false,cur:null,idx:0,sig:'',txt:'',first:null,root:null,dir:'',dirT:0,cm:false,cx:0,cy:0,bar:false,sc:null,tile:null,ed:null,old:''};
+const PADL={ps:['✕','○','□','△','L1','R1','L2','R2','CREATE','OPTIONS','L3','R3'],xb:['A','B','X','Y','LB','RB','LT','RT','VISTA','MENÚ','LS','RS']};
+function padL(i){return PADL[PG.ps?'ps':'xb'][i];}
+// cambia las teclas de los avisos por los botones del control que traes en la mano
+function padTxt(s){if(typeof PG==='undefined'||!PG||!PG.on)return s;
+  return String(s).replace(/(presiona (?:<b>)?)E\b/gi,(m,a)=>a+padL(0)).replace(/(presiona (?:<b>)?|, o |con )Q\b/gi,(m,a)=>a+padL(2))
+    .replace(/(WASD\/flechas|Joystick): caminar.*$/,`Palanca: caminar · ${padL(7)}: correr · ${padL(0)}: interactuar · ${padL(2)}: tu estudiante · ${padL(3)}: mapa · ${padL(8)}: calendario · ${padL(9)}: menú`)
+    .replace('Espacio o Enter para avanzar',padL(0)+' para avanzar').replace('con clic o con las teclas 1-9','con la cruceta y '+padL(0)).replace(/Esc para salir/,padL(1)+' para salir').replace(/^(Esc o el botón|Toca ✕ o) Cerrar/,padL(1)+' o el botón Cerrar');}
+function padHelp(){const t=(n,ps)=>{const L=PADL[ps?'ps':'xb'];return`<b>${n}:</b> palanca izquierda caminar · ${L[7]} correr · ${L[0]} interactuar · ${L[2]} llamar a tu estudiante · ${L[3]} mapa · ${L[8]} calendario · ${L[9]} menú · ${L[4]}/${L[5]} zoom.<br>En ventanas: cruceta elegir · ${L[0]} aceptar · ${L[1]} cerrar · listas y fechas: ${L[0]}, cambiar con la cruceta y ${L[0]} otra vez · palanca derecha bajar y subir · ${L[4]}/${L[5]} cambiar pestaña · ${L[11]} cursor libre.<br>Estudiando: ${L[0]} muestra la respuesta; luego ${L[1]} Otra vez, ${L[2]} Difícil, ${L[0]} Bien, ${L[3]} Fácil · ${L[9]} salir.`;};
+  return`<h3>🎮 Control</h3><p>Conéctalo por cable o Bluetooth y presiona cualquier botón. Para escribir y para las ventanas de confirmar del navegador, usa teclado, mouse o la pantalla.</p><p>${t('PlayStation',1)}</p><p>${t('Xbox',0)}</p>`;}
+function padMode(on){if(PG.on===on)return;PG.on=on;document.body.classList.toggle('pad',on);if(!on){padEdit(true);padFocus(null);PG.mx=PG.my=0;PG.run=false;padCursor(false);PG.bar=false;}PG.first=null;if(dlg&&dlg.done)finishLine();}
+// Firefox no siempre ordena los botones del control de PlayStation: se acomodan aquí
+function padRead(gp){let b=Array.from(gp.buttons,x=>x.pressed||x.value>.5),a=Array.from(gp.axes);const sony=/054c|dualsense|dualshock|playstation|^wireless controller/i.test(gp.id);
+  if(gp.mapping!=='standard'){if(sony&&b.length>=12&&b.length<16){b=[b[1],b[2],b[0],b[3],...b.slice(4,12)];a=[a[0],a[1],a[2],a[5],...a.slice(6)];}
+    const h=gp.axes[9];if(h!=null&&h>=-1.01&&h<=1.01&&!b[12]&&gp.axes.length>=10){const k=Math.round((h+1)*3.5);b[12]=k===7||k<=1;b[15]=k>=1&&k<=3;b[13]=k>=3&&k<=5;b[14]=k>=5&&k<=7;}}
+  return{b,a,sony};}
+const padDead=(x,y)=>{const l=Math.hypot(x||0,y||0);if(l<.24)return[0,0];const k=Math.min(1,(l-.24)/.7)/l;return[x*k,y*k];};
+function padRoot(){const m=$('#modal');if(ui.open)return m.querySelector('.lk-c')||m;if(homeOn)return $('#homeUI');if(DEC.on&&PG.bar)return $('#decbar');return null;}
+const PADSEL='button,a[href],a.lk,input,select,textarea,summary,label.b,[onclick],[tabindex="0"],.tbl.tapada td:not(:first-child)';
+function padList(r){return[...r.querySelectorAll(PADSEL)].filter(e=>!e.disabled&&!e.matches('.win,.dlg,canvas,[type=hidden],[data-ec]')&&e.getClientRects().length&&!(e.matches('a.lk')&&e.closest('.cloze:not(.on),.tapada td:not(:first-child):not(.on)')));}
+function padFocus(e,see){if(PG.cur&&PG.cur!==e)PG.cur.classList.remove('pad-f');PG.cur=e||null;if(!e)return;e.classList.add('pad-f');
+  PG.txt=e.textContent.trim().slice(0,40);const L=PG.root?padList(PG.root):[];PG.idx=Math.max(0,L.indexOf(e));
+  if(!/INPUT|TEXTAREA|SELECT/.test(e.tagName)&&e.focus)e.focus({preventScroll:true});else document.activeElement?.blur?.();
+  if(see)e.scrollIntoView({block:'nearest',inline:'nearest'});}
+function padDress(r){document.querySelectorAll('.pk').forEach(x=>x.remove());if(!PG.on||!r)return;const put=(e,i)=>{if(e)e.insertAdjacentHTML('afterbegin',`<span class=pk>${padL(i)}</span>`);};
+  if(sess&&!sess.finished){if(sess.shown)[...r.querySelectorAll('.rates button')].forEach((e,i)=>put(e,[1,2,0,3][i]));else put(r.querySelector('button.yel[data-focus]'),0);
+    put([...r.querySelectorAll('button')].find(e=>/^Salir/.test(e.textContent)),9);}
+  else put(r.querySelector('.win>h2 .x,.lk-x'),1);}
+// ventana nueva o redibujada: conserva el botón donde estabas
+function padSync(){const r=padRoot(),first=r&&r.firstElementChild;if(r===PG.root&&first===PG.first&&(!PG.cur||PG.cur.isConnected))return r;
+  const sig=r?r.id+(r.querySelector('h1,h2')?.textContent||'').replace(/[○B]?✕$/,''):'',same=sig===PG.sig&&!!PG.cur;
+  const fresh=first!==PG.first||r!==PG.root;PG.root=r;PG.first=first;PG.sig=sig;PG.sc=null;if(fresh)padDress(r);
+  padCursor(!!(r&&mapOpen));
+  if(!r||mapOpen||(sess&&!sess.finished)){padFocus(null);return r;}
+  const L=padList(r),key=e=>{const k=e.cloneNode(true);k.querySelectorAll?.('.pk').forEach(x=>x.remove());return k.textContent.trim().slice(0,40);};
+  if(same)padFocus(L.find((e,i)=>i===PG.idx&&key(e)===PG.txt)||L.find(e=>PG.txt&&key(e)===PG.txt)||L[Math.min(PG.idx,L.length-1)]);
+  else{const d=r.querySelector('[data-focus]');padFocus(d&&L.includes(d)?d:L.find(e=>e.matches('.pri'))||L.find(e=>!e.matches('.x,.lk-x'))||L[0]);}
+  return r;}
+function padScroller(r){if(PG.sc&&PG.sc.isConnected)return PG.sc;const ok=e=>e.scrollHeight>e.clientHeight+4&&/auto|scroll/.test(getComputedStyle(e).overflowY);
+  for(let e=PG.cur;e&&e!==r.parentElement;e=e.parentElement)if(ok(e))return e;
+  return PG.sc=[r,...r.querySelectorAll('div,section,article')].filter(ok).sort((a,b)=>b.clientHeight*b.clientWidth-a.clientHeight*a.clientWidth)[0]||null;}
+function padMove(r,d){const c=PG.cur,sg=d==='r'||d==='d'?1:-1,hor=d==='l'||d==='r';
+  if(c&&hor&&padAdjust(c,sg))return;
+  const L=padList(r).filter(e=>e!==c);if(!c||!c.isConnected){if(L.length)padFocus(sess&&!sess.finished?L.find(e=>!e.matches('.x'))||L[0]:L[0],true);return;}
+  const sc=padScroller(r),v=sc?sc.getBoundingClientRect():{top:0,bottom:innerHeight};let o=c.getBoundingClientRect();
+  if(!hor&&sc&&sc.contains(c)&&(o.bottom<v.top||o.top>v.bottom)){const y=sg>0?v.top:v.bottom;o={left:o.left,right:o.right,top:y,bottom:y,width:o.width,height:0};}
+  const ox=(o.left+o.right)/2,oy=(o.top+o.bottom)/2;let best=null,bd=1e9;
+  for(const e of L){const q=e.getBoundingClientRect(),x=(q.left+q.right)/2,y=(q.top+q.bottom)/2;
+    const main=hor?sg>0?q.left-o.right:o.left-q.right:sg>0?q.top-o.bottom:o.top-q.bottom,cen=hor?(x-ox)*sg:(y-oy)*sg;if(cen<=2||main<-Math.min(hor?o.width:o.height,hor?q.width:q.height)*.6)continue;
+    const gap=hor?Math.max(0,q.top-o.bottom,o.top-q.bottom):Math.max(0,q.left-o.right,o.left-q.right);if(hor&&gap>4)continue;
+    const s=Math.max(0,main)+gap*2+Math.abs(hor?y-oy:x-ox)*.15;if(s<bd){bd=s;best=e;}}
+  // texto largo sin botones cerca: primero lo recorre, no salta al final
+  if(!hor&&sc){const room=sg>0?sc.scrollHeight-sc.clientHeight-sc.scrollTop:sc.scrollTop,q=best&&best.getBoundingClientRect();
+    if(room>2&&(!q||(sc.contains(best)&&(sg>0?q.top>v.bottom+60:q.bottom<v.top-60)))){sc.scrollBy({top:sg*sc.clientHeight*.45});return;}}
+  if(best)padFocus(best,true);}
+// las barras se cambian con izquierda y derecha; listas y fechas solo después de aceptar, para no cambiarlas al pasar por encima
+const PADED=e=>e.tagName==='SELECT'||(e.tagName==='INPUT'&&/^(number|date)$/.test(e.type));
+function padStep(e,sg){if(e.tagName==='SELECT'){e.selectedIndex=clamp(e.selectedIndex+sg,0,e.options.length-1);return;}
+  if(e.type==='date'&&!e.value)e.value=todayKey();else try{sg>0?e.stepUp():e.stepDown();}catch(x){}}
+function padEdit(keep){const e=PG.ed;PG.ed=null;if(!e)return;e.classList.remove('pad-e');if(!e.isConnected)return;if(!keep){e.value=PG.old;return;}
+  if(e.value!==PG.old)for(const n of['input','change'])e.dispatchEvent(new Event(n,{bubbles:true}));}
+function padAdjust(e,sg){if(e.tagName!=='INPUT'||e.type!=='range')return false;const old=e.value;sg>0?e.stepUp():e.stepDown();
+  if(e.value!==old)for(const n of['input','change'])e.dispatchEvent(new Event(n,{bubbles:true}));return true;}
+function padClick(e){if(!e)return;if(PADED(e)){PG.ed=e;PG.old=e.value;e.classList.add('pad-e');return;}
+  if(/^(TEXTAREA|INPUT)$/.test(e.tagName)&&!/^(checkbox|radio|button|submit|range|file)$/.test(e.type)){e.focus();return;}
+  if(e.click)e.click();else{const q=e.getBoundingClientRect();e.dispatchEvent(new MouseEvent('click',{bubbles:true,cancelable:true,clientX:q.left+q.width/2,clientY:q.top+q.height/2}));}}
+function padEsc(){if(typeof DE!=='undefined'&&DE&&DE.act>=0){deClose();deDraw();return;}document.activeElement?.blur?.();document.body.dispatchEvent(new KeyboardEvent('keydown',{key:'Escape',bubbles:true,cancelable:true}));}
+function padCursor(on){let c=$('#padC');if(on&&!PG.cm){const m=$('#mapv');if(m){const q=m.getBoundingClientRect();PG.cx=q.left+P.x/m.width*q.width;PG.cy=q.top+P.y/m.height*q.height;}else{const q=PG.cur?.getBoundingClientRect();PG.cx=q?q.left+q.width/2:innerWidth/2;PG.cy=q?q.top+q.height/2:innerHeight/2;}
+    if(!c){c=document.createElement('div');c.id='padC';document.body.appendChild(c);}}
+  PG.cm=on;if(c){c.style.display=on?'block':'none';c.style.transform=`translate(${PG.cx}px,${PG.cy}px)`;}}
+function padTab(r,sg){const t=r.querySelector('.st-tabs,.tabs');if(!t)return;const B=[...t.querySelectorAll('button')],i=B.findIndex(b=>b.matches('.on,.yel'));B[(Math.max(0,i)+sg+B.length)%B.length]?.click();}
+// decorar: la casilla que tienes enfrente
+function padTile(){let t=$('#padT');const on=PG.on&&DEC.on&&!ui.open&&!homeOn&&!PG.bar;if(!on){PG.tile=null;if(t)t.style.display='none';return;}
+  const[a,b]=[[0,1],[0,-1],[-1,0],[1,0]][P.dir]||[0,1],x=Math.floor(P.x/T)+a,y=Math.floor((P.y-3)/T)+b;PG.tile=[x,y];if(!t){t=document.createElement('div');t.id='padT';document.body.appendChild(t);}
+  const q=g.getBoundingClientRect(),k=q.width/(g.width/2);t.style.cssText=`display:block;width:${T*k}px;height:${T*k}px;left:${q.left+(x*T-cam.x)*k}px;top:${q.top+(y*T-cam.y)*k}px`;}
+function padTick(dt){
+  PG.mx=PG.my=0;PG.run=false;if(!navigator.getGamepads||!document.hasFocus())return;let pads;try{pads=navigator.getGamepads();}catch(e){return;}
+  let D=null,hit=[],any=false;
+  for(const gp of pads||[]){if(!gp||!gp.connected||gp.buttons.length<8)continue;any=true;const d=padRead(gp),p=PG.prev[gp.index]||[];PG.prev[gp.index]=d.b;
+    const h=d.b.map((x,i)=>!!x&&!p[i]);if(h.some(Boolean)||(!D&&(d.b.some(Boolean)||d.a.slice(0,4).some(x=>Math.abs(x)>.5)))){if(!D||h.some(Boolean)){D=d;hit=h;}}else if(!D&&PG.on)D=d;}
+  if(!any){if(PG.on)padMode(false);padTile();return;}if(!D){padTile();return;}
+  const used=hit.some(Boolean)||D.b.some(Boolean)||D.a.slice(0,4).some(x=>Math.abs(x)>.5);
+  if(used){if(PG.ps!==D.sony){PG.ps=D.sony;PG.first=null;}if(hit.some(Boolean)){audioOK=true;if(actx&&actx.state==='suspended')try{actx.resume().catch(()=>{});}catch(e){}}
+    if(!PG.on){padMode(true);if(!PG.hi){PG.hi=true;toast(`🎮 Control de ${PG.ps?'PlayStation':'Xbox'} listo. Los botones están en ⚙️ Ajustes.`,'gold');}}}
+  if(!PG.on){padTile();return;}
+  const b=D.b,[lx,ly]=padDead(D.a[0],D.a[1]),[,ry]=padDead(0,D.a[3]),r=padSync();
+  if(dlg&&dlg.done&&!PG.cm&&!(PG.cur&&PG.cur.isConnected))padFocus($('#dch button'),true);
+  // dirección con repetición (cruceta o palanca)
+  let d=b[12]?'u':b[13]?'d':b[14]?'l':b[15]?'r':'';if(!d&&r&&!PG.cm&&Math.hypot(lx,ly)>.45)d=Math.abs(lx)>Math.abs(ly)?lx<0?'l':'r':ly<0?'u':'d';
+  let go='';if(d!==PG.dir){PG.dir=d;PG.dirT=.38;go=d;}else if(d&&(PG.dirT-=dt)<=0){PG.dirT=.1;go=d;}
+  if(PG.ed){if(!r||!PG.ed.isConnected)PG.ed=null;else{if(go)padStep(PG.ed,go==='r'||go==='d'?1:-1);if(hit[0])padEdit(true);else if(hit[1])padEdit(false);return;}}
+  if(r){
+    const st=sess&&!sess.finished;
+    if(ry){const s=padScroller(r);if(s)s.scrollTop+=ry*900*dt;}
+    if(hit[11]&&!mapOpen){padCursor(!PG.cm);if(PG.cm)toast('🎮 Cursor libre: muévelo con la palanca. Otra vez '+padL(11)+' para quitarlo.');}
+    if(PG.cm){const v=Math.max(320,innerWidth*.55)*dt,dx=b[14]?-.5:b[15]?.5:lx,dy=b[12]?-.5:b[13]?.5:ly;PG.cx=clamp(PG.cx+dx*v,2,innerWidth-2);PG.cy=clamp(PG.cy+dy*v,2,innerHeight-2);padCursor(true);
+      if(hit[0]){const e=document.elementFromPoint(PG.cx,PG.cy);if(e&&r.contains(e))e.dispatchEvent(new MouseEvent('click',{bubbles:true,cancelable:true,clientX:PG.cx,clientY:PG.cy}));return;}
+      if(mapOpen){if(hit[1]||hit[3]||hit[9])closeModal();return;}}
+    else if(go)padMove(r,go);
+    if(hit[9]){if(homeOn&&!ui.open){if(S.player)goFloor();}else if(PG.bar)PG.bar=false;else padEsc();return;}
+    if(hit[4]||hit[5]){padTab(r,hit[5]?1:-1);return;}
+    if(st){if(PG.cm&&hit[0])return;if(hit[0]){if(PG.cur&&PG.cur.isConnected)padClick(PG.cur);else if(!sess.shown)reveal();else rate(3);}
+      else if(sess.shown){if(hit[1])rate(1);else if(hit[2])rate(2);else if(hit[3])rate(4);}return;}
+    if(hit[1]){if(PG.bar&&!ui.open&&!homeOn)PG.bar=false;else padEsc();return;}
+    if(hit[3]&&PG.bar&&!ui.open&&!homeOn){PG.bar=false;return;}
+    if(hit[0]){if(dlg&&!(dlg.done&&dlg.lines[dlg.i].choices)){dlgAdvance();return;}if(!PG.cur||!PG.cur.isConnected){padFocus(padList(r).find(e=>!e.matches('.x')),true);if(!dlg)return;}padClick(PG.cur);}
+    return;}
+  // en el piso
+  if(!S.player)return;
+  if(DEC.on&&go&&(b[14]||b[15])){const K=[...Object.keys(DECOS),'borrar'];DEC.sel=K[(K.indexOf(DEC.sel)+(go==='r'?1:-1)+K.length)%K.length];decBar();$('#decbar .decrow .yel')?.scrollIntoView({block:'nearest',inline:'center'});}
+  PG.mx=b[14]&&!DEC.on?-1:b[15]&&!DEC.on?1:lx;PG.my=b[12]?-1:b[13]?1:ly;PG.run=!!(b[6]||b[7]||b[10]);padTile();
+  if(DEC.on){if(hit[0]&&PG.tile)decPut(...PG.tile);else if(hit[1])stopDecor();else if(hit[3])PG.bar=true;}
+  else if(hit[0])interact();else if(hit[1]){if(VISIT)exitVisit();}else if(hit[2]){if(!VISIT)callPet();}else if(hit[3])openMap();else if(hit[8]){if(!VISIT)openCalendar();}
+  if(hit[9])showHome();else if(hit[4])setZoom(ZOOM-2);else if(hit[5])setZoom(ZOOM+2);}
+// al volver al mouse o al teclado se quitan el recuadro y los botones dibujados
+document.addEventListener('pointermove',e=>{if(PG.on&&e.isTrusted&&Math.abs(e.movementX)+Math.abs(e.movementY)>3)padMode(false);});
+document.addEventListener('pointerdown',e=>{if(PG.on&&e.isTrusted)padMode(false);},true);
+document.addEventListener('keydown',e=>{if(PG.on&&e.isTrusted&&!/INPUT|TEXTAREA/.test(e.target.tagName)&&!e.target.isContentEditable)padMode(false);},true);
+addEventListener('gamepaddisconnected',()=>{if(PG.on){padMode(false);toast('🎮 Se desconectó el control. Tu avance está guardado.');}});
+
 // ---------- arranque
 migrateWards();if(mergeSubjects().length)persist();
 for(const s of S.subjects)if(!s.exams){s.exams=s.examDate?[{id:uid(),name:'P1',date:s.examDate}]:[];delete s.examDate;}
@@ -3279,6 +3414,7 @@ function loop(now){
   const dt=Math.min(0.05,(now-lastT)/1000);lastT=now;tAnim+=dt;
   const safe=(f)=>{try{f();}catch(e){if(!loop.err){loop.err=1;console.error(e);}}};
   safe(()=>{if(cache.dirty||Date.now()-cache.at>20000)refreshCache();});
+  safe(()=>padTick(dt));
   if(homeOn)safe(drawHome);
   else{
     safe(()=>{if(!ui.open&&S.player)update(dt);else{near=null;if(S.player)updatePet(dt);}});
